@@ -20,7 +20,7 @@ class LessonScreen extends StatefulWidget {
 
 class _LessonScreenState extends State<LessonScreen> {
   late final List<Stage> stages = List.of(widget.lesson.stages);
-  int si = 0, qi = 0, earned = 0, ok = 0, bad = 0, popId = 0, lastPts = 0;
+  int si = 0, qi = 0, earned = 0, ok = 0, bad = 0, popId = 0, lastPts = 0, shakeId = 0;
   String val = '';
   bool done = false, correct = false, showIntro = true, review = false, finished = false;
   final wrong = <Q>[];
@@ -74,12 +74,15 @@ class _LessonScreenState extends State<LessonScreen> {
       pts = correct ? app.plus : -app.minus;
     }
     if (correct) {
+      HapticFeedback.mediumImpact();
       ok++;
       praise = pick(_praise);
       final x = review ? 5 : 10;
       app.xp += x;
       xpEarned += x;
     } else {
+      HapticFeedback.heavyImpact();
+      shakeId++;
       bad++;
       if (!review) wrong.add(question);
     }
@@ -245,7 +248,7 @@ class _LessonScreenState extends State<LessonScreen> {
           child: Row(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.end, children: [
             Text(question.pre, style: eqStyle),
             const SizedBox(width: 12),
-            slot,
+            Shake(trigger: shakeId, child: slot),
             if (question.post.isNotEmpty) ...[const SizedBox(width: 12), Text(question.post, style: eqStyle)],
           ]),
         ),

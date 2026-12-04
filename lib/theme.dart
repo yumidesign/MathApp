@@ -46,7 +46,7 @@ TextStyle nunito(double size, {FontWeight weight = FontWeight.w400, Color color 
 
 ThemeData appTheme() => ThemeData(
       useMaterial3: true,
-      scaffoldBackgroundColor: C.night,
+      scaffoldBackgroundColor: Colors.transparent,
       colorScheme: ColorScheme.fromSeed(seedColor: C.sky, surface: C.bg),
       fontFamily: 'Nunito',
       textTheme: TextTheme(bodyMedium: nunito(17)),

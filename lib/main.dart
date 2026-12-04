@@ -4,6 +4,7 @@ import 'home.dart';
 import 'onboarding.dart';
 import 'state.dart';
 import 'theme.dart';
+import 'widgets.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -18,6 +19,7 @@ class TabliczkaApp extends StatelessWidget {
         title: 'Tabliczka',
         debugShowCheckedModeBanner: false,
         theme: appTheme(),
+        builder: (context, child) => Velvet(child: child ?? const SizedBox.shrink()),
         home: app.onboarded ? const HomeScreen() : const OnboardingScreen(),
       );
 }
