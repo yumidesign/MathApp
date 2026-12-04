@@ -267,26 +267,60 @@ class HomeScreen extends StatelessWidget {
     app.checkBadges();
     showDialog<void>(
       context: context,
-      builder: (ctx) => Dialog(
-        backgroundColor: Colors.transparent,
-        child: TweenAnimationBuilder<double>(
-          tween: Tween(begin: .6, end: 1),
-          duration: const Duration(milliseconds: 450),
-          curve: Curves.elasticOut,
-          builder: (_, v, child) => Transform.scale(scale: v, child: child),
-          child: Panel(
-            padding: const EdgeInsets.all(24),
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-              const Text('🎁', style: TextStyle(fontSize: 72)),
-              Text('Skrzynia otwarta!', style: baloo(32), textAlign: TextAlign.center),
-              const SizedBox(height: 8),
-              Text(reward, textAlign: TextAlign.center, style: nunito(22, weight: FontWeight.w800, color: C.gem)),
-              Text('+20 XP', style: nunito(16, weight: FontWeight.w700, color: C.ok)),
-              const SizedBox(height: 16),
-              Btn('Super!', () => Navigator.of(ctx).pop(), expand: true),
-            ]),
-          ),
-        ),
+      builder: (ctx) => _ChestDialog(reward: reward),
+    );
+  }
+}
+
+class _ChestDialog extends StatefulWidget {
+  final String reward;
+  const _ChestDialog({required this.reward});
+  @override
+  State<_ChestDialog> createState() => _ChestDialogState();
+}
+
+class _ChestDialogState extends State<_ChestDialog> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 1400))
+    ..forward();
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Dialog(
+      backgroundColor: Colors.transparent,
+      child: AnimatedBuilder(
+        animation: _c,
+        builder: (_, __) {
+          final t = _c.value;
+          // shake for the first 45 %, then the lid opens
+          final shake = t < .45 ? (t * 60).remainder(2) < 1 ? -4.0 : 4.0 : 0.0;
+          final open = Curves.easeOutBack.transform(((t - .45) / .55).clamp(0.0, 1.0).toDouble());
+          return Stack(alignment: Alignment.center, children: [
+            Panel(
+              padding: const EdgeInsets.all(24),
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                Transform.translate(offset: Offset(shake, 0), child: ChestArt(open: open, size: 150)),
+                Text(t < .6 ? 'Otwieram…' : 'Skrzynia otwarta!', style: baloo(32), textAlign: TextAlign.center),
+                const SizedBox(height: 8),
+                Opacity(
+                  opacity: ((t - .6) / .4).clamp(0.0, 1.0).toDouble(),
+                  child: Column(children: [
+                    Text(widget.reward,
+                        textAlign: TextAlign.center, style: nunito(22, weight: FontWeight.w800, color: C.gem)),
+                    Text('+20 XP', style: nunito(16, weight: FontWeight.w700, color: C.ok)),
+                  ]),
+                ),
+                const SizedBox(height: 16),
+                Btn('Super!', t < 1 ? null : () => Navigator.of(context).pop(), expand: true),
+              ]),
+            ),
+            if (t > .6) const Positioned.fill(child: ConfettiBurst(count: 50)),
+          ]);
+        },
       ),
     );
   }

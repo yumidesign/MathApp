@@ -312,11 +312,12 @@ class GemChip extends StatelessWidget {
 
 class CloseBtn extends StatelessWidget {
   final VoidCallback onTap;
-  const CloseBtn({super.key, required this.onTap});
+  final String label;
+  const CloseBtn({super.key, required this.onTap, this.label = '✕'});
   @override
   Widget build(BuildContext context) => Semantics(
         button: true,
-        label: 'Zamknij',
+        label: label == '✕' ? 'Zamknij' : 'Wstecz',
         child: GestureDetector(
           onTap: onTap,
           child: Container(
@@ -324,7 +325,7 @@ class CloseBtn extends StatelessWidget {
             height: 44,
             alignment: Alignment.center,
             decoration: BoxDecoration(color: C.card, borderRadius: BorderRadius.circular(12)),
-            child: Text('✕', style: nunito(18, weight: FontWeight.w800)),
+            child: Text(label, style: nunito(label == '✕' ? 18 : 28, weight: FontWeight.w800)),
           ),
         ),
       );

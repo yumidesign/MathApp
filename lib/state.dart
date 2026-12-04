@@ -49,7 +49,8 @@ class AppState extends ChangeNotifier {
   // ---------- game ----------
   int gems = 0, xp = 0, casesSolved = 0;
   List<String> owned = ['hair', 'blue', 'none', 'sky'];
-  Map<String, String> wear = {'head': 'hair', 'shirt': 'blue', 'extra': 'none', 'bg': 'sky'};
+  Map<String, String> wear = {'head': 'hair', 'shirt': 'blue', 'extra': 'none', 'bg': 'sky', 'skin': '0', 'hairc': '0'};
+  bool onboarded = false;
   List<String> badges = [];
   String chestDay = '';
   Map<String, int> anomalyGems = {}; // day -> gems earned in anomaly game
@@ -89,6 +90,7 @@ class AppState extends ChangeNotifier {
         'chestDay': chestDay,
         'anomalyGems': anomalyGems,
         'anomalyPerfect': anomalyPerfect,
+        'onboarded': onboarded,
       };
 
   void fromJson(Map j) {
@@ -119,7 +121,10 @@ class AppState extends ChangeNotifier {
       'shirt': (w['shirt'] ?? 'blue') as String,
       'extra': (w['extra'] ?? 'none') as String,
       'bg': (w['bg'] ?? 'sky') as String,
+      'skin': (w['skin'] ?? '0') as String,
+      'hairc': (w['hairc'] ?? '0') as String,
     };
+    onboarded = j['onboarded'] == true;
     badges = ((j['badges'] ?? []) as List).map((e) => e as String).toList();
     chestDay = (j['chestDay'] ?? '') as String;
     anomalyGems = ((j['anomalyGems'] ?? {}) as Map).map((k, v) => MapEntry(k as String, (v as num).toInt()));

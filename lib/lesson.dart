@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'avatar.dart';
 import 'detective.dart';
 import 'questions.dart';
 import 'state.dart';
@@ -204,6 +205,9 @@ class _LessonScreenState extends State<LessonScreen> {
                 ]),
                 if (popId > 0 && !finished && !showCase)
                   IgnorePointer(child: PointsPop(lastPts, key: ValueKey(popId))),
+                if (popId > 0 && lastPts > 0 && done && correct && !finished && !showCase)
+                  Positioned.fill(child: ConfettiBurst(key: ValueKey('c$popId'), count: 24)),
+                if (finished) const Positioned.fill(child: ConfettiBurst(count: 70)),
               ]),
             ),
           ),

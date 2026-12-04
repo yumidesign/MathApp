@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'avatar.dart';
+import 'onboarding.dart';
 import 'state.dart';
 import 'theme.dart';
 import 'widgets.dart';
@@ -12,7 +13,7 @@ class WardrobeScreen extends StatefulWidget {
 }
 
 class _WardrobeScreenState extends State<WardrobeScreen> {
-  String slot = 'head';
+  String slot = 'me';
   String msg = '';
 
   void _tap(ShopItem it) {
@@ -67,6 +68,9 @@ class _WardrobeScreenState extends State<WardrobeScreen> {
                     ),
                 ]),
                 const SizedBox(height: 12),
+                if (slot == 'me')
+                  HeroEditor(onChanged: () => setState(() {}))
+                else
                 GridView.count(
                   crossAxisCount: 3,
                   shrinkWrap: true,

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'home.dart';
+import 'onboarding.dart';
 import 'state.dart';
 import 'theme.dart';
 
@@ -17,6 +18,6 @@ class TabliczkaApp extends StatelessWidget {
         title: 'Tabliczka',
         debugShowCheckedModeBanner: false,
         theme: appTheme(),
-        home: const HomeScreen(),
+        home: app.onboarded ? const HomeScreen() : const OnboardingScreen(),
       );
 }
