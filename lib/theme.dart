@@ -1,0 +1,49 @@
+import 'dart:ui' show FontVariation;
+import 'package:flutter/material.dart';
+
+/// Colour tokens — same names as the Figma "Tokens" collection.
+class C {
+  static const bg = Color(0xFFE6F4FF);
+  static const sky = Color(0xFF2AA7F5);
+  static const card = Color(0xFFFFFFFF);
+  static const ink = Color(0xFF10243A);
+  static const muted = Color(0xFF4E6378);
+  static const line = Color(0xFFCFE3F3);
+  static const coin = Color(0xFFFFC928);
+  static const coinDark = Color(0xFFE09A00);
+  static const red = Color(0xFFFF5A3C);
+  static const redDark = Color(0xFFB8341F);
+  static const ok = Color(0xFF1F9D55);
+  static const okDark = Color(0xFF157443);
+  static const okBg = Color(0xFFE2F7EA);
+  static const bad = Color(0xFFD93A24);
+  static const badBg = Color(0xFFFFE9E4);
+}
+
+/// Rounded display face (Latin only — use [nunito] for Cyrillic text).
+TextStyle baloo(double size, {Color color = C.ink, double height = 1.05}) => TextStyle(
+      fontFamily: 'Baloo2',
+      fontSize: size,
+      height: height,
+      color: color,
+      fontWeight: FontWeight.w800,
+      fontVariations: const [FontVariation('wght', 800)],
+    );
+
+TextStyle nunito(double size, {FontWeight weight = FontWeight.w400, Color color = C.ink, double height = 1.4}) =>
+    TextStyle(
+      fontFamily: 'Nunito',
+      fontSize: size,
+      height: height,
+      color: color,
+      fontWeight: weight,
+      fontVariations: [FontVariation('wght', weight.value.toDouble())],
+    );
+
+ThemeData appTheme() => ThemeData(
+      useMaterial3: true,
+      scaffoldBackgroundColor: C.bg,
+      colorScheme: ColorScheme.fromSeed(seedColor: C.sky, surface: C.bg),
+      fontFamily: 'Nunito',
+      textTheme: TextTheme(bodyMedium: nunito(17)),
+    );

@@ -1,0 +1,210 @@
+import 'dart:convert';
+import 'dart:math';
+
+import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+String ymd(DateTime d) =>
+    '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+String today() => ymd(DateTime.now());
+DateTime mondayOf(DateTime d) {
+  final x = DateTime(d.year, d.month, d.day);
+  return x.subtract(Duration(days: x.weekday - 1));
+}
+
+/// Order in which the times tables are learned.
+const tableOrder = [2, 10, 5, 3, 4, 6, 7, 8, 9];
+
+class DayLog {
+  bool lesson;
+  int pts, ok, bad, min;
+  DayLog({this.lesson = false, this.pts = 0, this.ok = 0, this.bad = 0, this.min = 0});
+  Map<String, dynamic> toJson() => {'lesson': lesson, 'pts': pts, 'ok': ok, 'bad': bad, 'min': min};
+  factory DayLog.fromJson(Map j) => DayLog(
+        lesson: j['lesson'] == true,
+        pts: (j['pts'] ?? 0) as int,
+        ok: (j['ok'] ?? 0) as int,
+        bad: (j['bad'] ?? 0) as int,
+        min: (j['min'] ?? 0) as int,
+      );
+}
+
+/// All progress. The JSON format is the same as the web version's backup code,
+/// so a backup code from the browser version can be restored here.
+class AppState extends ChangeNotifier {
+  static const _key = 'mathrobux_v1';
+  final _rng = Random();
+
+  String name = '';
+  String pin = '1234';
+  bool pinSet = false;
+  int ratePts = 1500, rateRobux = 400, plus = 10, minus = 2, bal = 0;
+  Map<String, int> facts = {};
+  List<int> intro = [];
+  Map<String, DayLog> days = {};
+  List<Map<String, dynamic>> log = [];
+  Map<String, List<int>> stats = {}; // key -> [ok, bad]
+  bool saveOk = true;
+
+  SharedPreferences? _prefs;
+
+  Future<void> load() async {
+    try {
+      _prefs = await SharedPreferences.getInstance();
+      final s = _prefs!.getString(_key);
+      if (s != null) fromJson(jsonDecode(s) as Map);
+    } catch (_) {
+      saveOk = false;
+    }
+  }
+
+  Map<String, dynamic> toJson() => {
+        'name': name,
+        'pin': pin,
+        'pinSet': pinSet,
+        'rate': {'pts': ratePts, 'robux': rateRobux},
+        'plus': plus,
+        'minus': minus,
+        'bal': bal,
+        'facts': facts,
+        'intro': intro,
+        'days': days.map((k, v) => MapEntry(k, v.toJson())),
+        'log': log,
+        'stats': stats.map((k, v) => MapEntry(k, {'ok': v[0], 'bad': v[1]})),
+      };
+
+  void fromJson(Map j) {
+    name = (j['name'] ?? '') as String;
+    pin = (j['pin'] ?? '1234') as String;
+    pinSet = j['pinSet'] == true;
+    final rate = (j['rate'] ?? {}) as Map;
+    ratePts = (rate['pts'] ?? 1500) as int;
+    rateRobux = (rate['robux'] ?? 400) as int;
+    plus = (j['plus'] ?? 10) as int;
+    minus = (j['minus'] ?? 2) as int;
+    bal = (j['bal'] ?? 0) as int;
+    facts = ((j['facts'] ?? {}) as Map).map((k, v) => MapEntry(k as String, (v as num).toInt()));
+    intro = ((j['intro'] ?? []) as List).map((e) => (e as num).toInt()).toList();
+    days = ((j['days'] ?? {}) as Map).map((k, v) => MapEntry(k as String, DayLog.fromJson(v as Map)));
+    log = ((j['log'] ?? []) as List).map((e) => Map<String, dynamic>.from(e as Map)).toList();
+    stats = ((j['stats'] ?? {}) as Map).map((k, v) {
+      final m = v as Map;
+      return MapEntry(k as String, [(m['ok'] ?? 0) as int, (m['bad'] ?? 0) as int]);
+    });
+  }
+
+  void save() {
+    try {
+      _prefs?.setString(_key, jsonEncode(toJson()));
+    } catch (_) {
+      saveOk = false;
+    }
+    notifyListeners();
+  }
+
+  // ---------- backup ----------
+  String backupCode() => base64Encode(utf8.encode(jsonEncode(toJson())));
+  bool restore(String code) {
+    try {
+      final m = jsonDecode(utf8.decode(base64Decode(code.trim()))) as Map;
+      if (m['bal'] is! num) return false;
+      fromJson(m);
+      save();
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  // ---------- days & points ----------
+  DayLog day([String? d]) => days.putIfAbsent(d ?? today(), () => DayLog());
+
+  void addPts(int n) {
+    bal = max(0, bal + n);
+    day().pts += n;
+    save();
+  }
+
+  int weekPts() {
+    final m = mondayOf(DateTime.now());
+    var s = 0;
+    for (var i = 0; i < 7; i++) {
+      s += days[ymd(m.add(Duration(days: i)))]?.pts ?? 0;
+    }
+    return s;
+  }
+
+  int streak() {
+    var n = 0;
+    var x = DateTime.now();
+    if (!(days[today()]?.lesson ?? false)) x = x.subtract(const Duration(days: 1));
+    while (days[ymd(x)]?.lesson ?? false) {
+      n++;
+      x = x.subtract(const Duration(days: 1));
+    }
+    return n;
+  }
+
+  bool redeem() {
+    if (bal < ratePts) return false;
+    bal -= ratePts;
+    log.add({'d': today(), 'pts': ratePts, 'robux': rateRobux});
+    save();
+    return true;
+  }
+
+  // ---------- mastery ----------
+  String fk(int t, int k) => '${t}x$k';
+  int box(int t, int k) => facts[fk(t, k)] ?? 0;
+  double mastery(int t) {
+    var s = 0;
+    for (var k = 1; k <= 10; k++) {
+      s += box(t, k);
+    }
+    return s / 50;
+  }
+
+  /// First table that is not introduced yet or not mastered (80 %). 0 = all done.
+  int current() {
+    for (final t in tableOrder) {
+      if (!intro.contains(t) || mastery(t) < .8) return t;
+    }
+    return 0;
+  }
+
+  void introduce(int t) {
+    if (intro.contains(t)) return;
+    for (var k = 1; k <= 10; k++) {
+      final m = facts[fk(k, t)];
+      if (m != null && m > 0) facts[fk(t, k)] = max(0, m - 1);
+    }
+    intro.add(t);
+    save();
+  }
+
+  /// n factors for table t, weakest first, shuffled.
+  List<int> weightedK(int t, int n) {
+    final ks = [for (var k = 1; k <= 10; k++) k]..shuffle(_rng);
+    ks.sort((a, b) => box(t, a).compareTo(box(t, b)));
+    final out = <int>[];
+    while (out.length < n) {
+      out.addAll(ks.take(n - out.length));
+    }
+    return out..shuffle(_rng);
+  }
+
+  void record(String key, bool ok, {required bool updateBox}) {
+    final st = stats.putIfAbsent(key, () => [0, 0]);
+    if (ok) {
+      st[0]++;
+      day().ok++;
+      if (updateBox) facts[key] = min(5, (facts[key] ?? 0) + 1);
+    } else {
+      st[1]++;
+      day().bad++;
+      facts[key] = 0;
+    }
+  }
+}
+
+final app = AppState();
