@@ -129,7 +129,7 @@ class HomeScreen extends StatelessWidget {
                                   : 'Masz dość na ${app.rateRobux} Robux! Pokaż mamie 🎉',
                               style: nunito(16, weight: FontWeight.w800)),
                         ),
-                        CoinJar(fill, width: 44),
+                        const CoinIcon(size: 34),
                       ]),
                       const SizedBox(height: 6),
                       ClipRRect(

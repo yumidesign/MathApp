@@ -1,4 +1,3 @@
-import 'dart:ui' show FontVariation;
 import 'package:flutter/material.dart';
 
 /// Colour tokens — same names as the Figma "Tokens" collection.
