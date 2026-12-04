@@ -75,6 +75,7 @@ class _ParentScreenState extends State<ParentScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: C.bg,
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
@@ -163,6 +164,8 @@ class _ParentScreenState extends State<ParentScreen> {
           ]),
           const SizedBox(height: 4),
           Text('За цей тиждень: ${app.weekPts()} · уроків: $lessons із 7', style: nunito(14, weight: FontWeight.w700, color: C.muted)),
+          Text('Рівень ${app.level} · кристалів ${app.gems} 💎 · розкрито справ: ${app.casesSolved}',
+              style: nunito(14, weight: FontWeight.w700, color: C.muted)),
           const SizedBox(height: 12),
           Btn('Обміняти ${app.ratePts} балів → ${app.rateRobux} Robux', app.bal >= app.ratePts ? () => app.redeem() : null,
               kind: BtnKind.success, expand: true),

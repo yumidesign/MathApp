@@ -1,155 +1,315 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 
+import 'anomaly.dart';
+import 'avatar.dart';
 import 'lesson.dart';
 import 'parent.dart';
 import 'questions.dart';
 import 'state.dart';
 import 'theme.dart';
+import 'wardrobe.dart';
 import 'widgets.dart';
-
-class AppScaffold extends StatelessWidget {
-  final List<Widget> children;
-  final Widget? top;
-  const AppScaffold({super.key, required this.children, this.top});
-  @override
-  Widget build(BuildContext context) => Scaffold(
-        body: SafeArea(
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 560),
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(18, 12, 18, 34),
-                children: [if (top != null) top!, ...children],
-              ),
-            ),
-          ),
-        ),
-      );
-}
-
-class TopBar extends StatelessWidget {
-  const TopBar({super.key});
-  @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(bottom: 14),
-        child: Row(children: [
-          Expanded(child: Text('Tabliczka × Robuxy', style: nunito(17, weight: FontWeight.w800))),
-          BalancePill(app.bal),
-        ]),
-      );
-}
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
 
-  void _start(BuildContext context, Lesson l) =>
-      Navigator.of(context).push(MaterialPageRoute(builder: (_) => LessonScreen(lesson: l)));
+  Future<void> _go(BuildContext context, Widget w) =>
+      Navigator.of(context).push(MaterialPageRoute(builder: (_) => w));
 
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
       listenable: app,
       builder: (context, _) {
-        final d = app.days[today()];
-        final done = d?.lesson ?? false;
-        final need = (app.ratePts - app.bal).clamp(0, 1 << 30);
-        final fill = app.bal / app.ratePts;
-        final cur = app.current();
+        final done = app.days[today()]?.lesson ?? false;
+        final need = max(0, app.ratePts - app.bal);
+        final fill = (app.bal / app.ratePts).clamp(0.0, 1.0).toDouble();
+        final lvl = app.level;
+        final xpLo = app.xpFor(lvl), xpHi = app.xpFor(lvl + 1);
         final streak = app.streak();
+        final cur = app.current();
         final mon = mondayOf(DateTime.now());
         const wd = ['Pn', 'Wt', 'Śr', 'Cz', 'Pt', 'So', 'Nd'];
-        return AppScaffold(top: const TopBar(), children: [
-          // ---------- hero ----------
-          Container(
-            padding: const EdgeInsets.all(22),
-            decoration: BoxDecoration(color: C.sky, borderRadius: BorderRadius.circular(26)),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Center(child: CoinJar(fill, width: 130)),
-              const SizedBox(height: 10),
-              Text('Cześć${app.name.isNotEmpty ? ', ${app.name}' : ''}!', style: baloo(44, color: Colors.white)),
-              const SizedBox(height: 6),
-              Text(done ? 'Dzisiejsza lekcja zrobiona. Jesteś super!' : 'Dzisiejsza lekcja czeka: około 20 minut.',
-                  style: nunito(17, color: Colors.white)),
-              const SizedBox(height: 14),
-              done
-                  ? Btn('Trening dodatkowy', () => _start(context, buildExtra()))
-                  : Btn('Zacznij lekcję', () => _start(context, buildLesson())),
-              const SizedBox(height: 14),
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                decoration: BoxDecoration(color: Colors.white.withValues(alpha: .22), borderRadius: BorderRadius.circular(14)),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        return Scaffold(
+          body: SafeArea(
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 560),
+                child: ListView(padding: const EdgeInsets.fromLTRB(16, 12, 16, 34), children: [
+                  // ---------- currencies ----------
+                  Row(children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                      decoration: BoxDecoration(color: C.xp, borderRadius: BorderRadius.circular(99)),
+                      child: Text('Poziom $lvl', style: nunito(16, weight: FontWeight.w800, color: Colors.white)),
+                    ),
+                    const Spacer(),
+                    BalancePill(app.bal),
+                    const SizedBox(width: 8),
+                    GemChip(app.gems),
+                  ]),
+                  const SizedBox(height: 12),
+                  // ---------- avatar stage ----------
+                  AvatarStage(
+                    look: myLook,
+                    bg: app.wear['bg'] ?? 'sky',
+                    height: 250,
+                    overlay: Padding(
+                      padding: const EdgeInsets.all(14),
+                      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Expanded(
+                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            Text(app.name.isEmpty ? 'Cześć!' : app.name, style: baloo(28, color: Colors.white)),
+                            const SizedBox(height: 6),
+                            SizedBox(
+                              width: 150,
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(99),
+                                child: LinearProgressIndicator(
+                                  value: ((app.xp - xpLo) / (xpHi - xpLo)).clamp(0.0, 1.0).toDouble(),
+                                  minHeight: 12,
+                                  backgroundColor: Colors.black26,
+                                  valueColor: const AlwaysStoppedAnimation(C.xp),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text('${app.xp - xpLo} / ${xpHi - xpLo} XP',
+                                style: nunito(13, weight: FontWeight.w700, color: Colors.white)),
+                          ]),
+                        ),
+                        _pillButton('👕 Szafa', () => _go(context, const WardrobeScreen())),
+                      ]),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  // ---------- today's case ----------
+                  Panel(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(done ? '✅ Dzisiejsza sprawa rozwiązana' : '🔍 Sprawa dnia', style: baloo(28)),
+                      const SizedBox(height: 4),
+                      Text(
+                          done
+                              ? 'Super! Możesz poćwiczyć jeszcze trochę albo zagrać w Anomalie.'
+                              : 'Rozwiązuj zadania, zbieraj wskazówki i znajdź sprawcę. Około 20 minut.',
+                          style: nunito(16, color: C.muted)),
+                      const SizedBox(height: 12),
+                      done
+                          ? Btn('Trening dodatkowy', () => _go(context, LessonScreen(lesson: buildExtra())), expand: true)
+                          : Btn('Zacznij śledztwo', () => _go(context, LessonScreen(lesson: buildLesson())), expand: true),
+                    ]),
+                  ),
+                  const SizedBox(height: 12),
+                  // ---------- modes ----------
+                  Row(children: [
+                    Expanded(
+                      child: _modeCard('👀 Anomalie', 'Znajdź błąd', C.gem, () => _go(context, const AnomalyScreen())),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: _modeCard(
+                        '🎁 Skrzynia',
+                        app.chestReady ? 'Otwórz teraz!' : (app.chestDay == today() ? 'Jutro kolejna' : 'Otwórz po lekcji'),
+                        app.chestReady ? C.gold : C.muted,
+                        app.chestReady ? () => _openChest(context) : null,
+                      ),
+                    ),
+                  ]),
+                  const SizedBox(height: 12),
+                  // ---------- robux goal ----------
+                  Panel(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Row(children: [
+                        Expanded(
+                          child: Text(
+                              need > 0
+                                  ? 'Do ${app.rateRobux} Robux brakuje $need pkt'
+                                  : 'Masz dość na ${app.rateRobux} Robux! Pokaż mamie 🎉',
+                              style: nunito(16, weight: FontWeight.w800)),
+                        ),
+                        CoinJar(fill, width: 44),
+                      ]),
+                      const SizedBox(height: 6),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(99),
+                        child: LinearProgressIndicator(
+                          value: fill,
+                          minHeight: 14,
+                          backgroundColor: C.line,
+                          valueColor: const AlwaysStoppedAnimation(C.coin),
+                        ),
+                      ),
+                    ]),
+                  ),
+                  const SizedBox(height: 12),
+                  // ---------- week ----------
+                  Panel(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text('Ten tydzień${streak > 1 ? ' · $streak dni z rzędu 🔥' : ''}', style: baloo(24)),
+                      const SizedBox(height: 10),
+                      Row(children: [
+                        for (var i = 0; i < 7; i++) _dayChip(i, ymd(mon.add(Duration(days: i))), wd[i]),
+                      ]),
+                    ]),
+                  ),
+                  const SizedBox(height: 12),
+                  // ---------- tables ----------
+                  Panel(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text('Tabliczka mnożenia', style: baloo(24)),
+                      const SizedBox(height: 4),
+                      Text(cur > 0 ? 'Teraz ćwiczysz: przez $cur' : 'Wszystko opanowane — mistrzyni!',
+                          style: nunito(14, weight: FontWeight.w700, color: C.muted)),
+                      const SizedBox(height: 10),
+                      GridView.count(
+                        crossAxisCount: 3,
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        mainAxisSpacing: 8,
+                        crossAxisSpacing: 8,
+                        childAspectRatio: 1.25,
+                        children: [for (final t in tableOrder) _TableTile(t, current: t == cur)],
+                      ),
+                    ]),
+                  ),
+                  const SizedBox(height: 12),
+                  // ---------- badges ----------
+                  Text('Odznaki', style: baloo(24, color: Colors.white)),
+                  const SizedBox(height: 8),
+                  Wrap(spacing: 8, runSpacing: 8, children: [
+                    for (final b in AppState.badgeList)
+                      Tooltip(
+                        message: b.$3,
+                        child: Container(
+                          width: 62,
+                          height: 62,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: app.badges.contains(b.$1) ? C.card : Colors.white.withValues(alpha: .12),
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                          child: Opacity(
+                            opacity: app.badges.contains(b.$1) ? 1 : .35,
+                            child: Text(app.badges.contains(b.$1) ? b.$2 : '🔒', style: const TextStyle(fontSize: 28)),
+                          ),
+                        ),
+                      ),
+                  ]),
+                  const SizedBox(height: 16),
                   Text(
-                      need > 0
-                          ? 'Do ${app.rateRobux} Robux brakuje $need pkt'
-                          : 'Masz dość punktów na ${app.rateRobux} Robux! Pokaż mamie 🎉',
-                      style: nunito(16, weight: FontWeight.w800, color: Colors.white)),
-                  const SizedBox(height: 6),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(99),
-                    child: LinearProgressIndicator(
-                      value: fill.clamp(0, 1).toDouble(),
-                      minHeight: 14,
-                      backgroundColor: Colors.black.withValues(alpha: .18),
-                      valueColor: const AlwaysStoppedAnimation(C.coin),
+                      'Dobra odpowiedź: +${app.plus} pkt, +1 💎, +10 XP. Błąd: −${app.minus} pkt — nie zgaduj, tylko pomyśl!',
+                      style: nunito(14, color: Colors.white70)),
+                  const SizedBox(height: 16),
+                  Center(
+                    child: TextButton(
+                      onPressed: () => _go(context, const ParentScreen()),
+                      child: Text('Dla rodzica',
+                          style: nunito(15, color: Colors.white70).copyWith(decoration: TextDecoration.underline)),
                     ),
                   ),
                 ]),
               ),
-            ]),
-          ),
-          const SizedBox(height: 14),
-          // ---------- week ----------
-          Panel(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('Ten tydzień', style: baloo(26)),
-              const SizedBox(height: 4),
-              Text('${app.weekPts()} pkt w tym tygodniu${streak > 1 ? ' · $streak dni z rzędu 🔥' : ''}',
-                  style: nunito(14, weight: FontWeight.w700, color: C.muted)),
-              const SizedBox(height: 10),
-              Row(children: [
-                for (var i = 0; i < 7; i++)
-                  _dayChip(i, ymd(mon.add(Duration(days: i))), wd[i]),
-              ]),
-            ]),
-          ),
-          const SizedBox(height: 14),
-          // ---------- tables ----------
-          Panel(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('Tabliczka mnożenia', style: baloo(26)),
-              const SizedBox(height: 4),
-              Text(cur > 0 ? 'Teraz ćwiczysz: przez $cur' : 'Wszystko opanowane — mistrzyni!',
-                  style: nunito(14, weight: FontWeight.w700, color: C.muted)),
-              const SizedBox(height: 10),
-              GridView.count(
-                crossAxisCount: 3,
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                mainAxisSpacing: 8,
-                crossAxisSpacing: 8,
-                childAspectRatio: 1.25,
-                children: [for (final t in tableOrder) _TableTile(t, current: t == cur)],
-              ),
-            ]),
-          ),
-          const SizedBox(height: 14),
-          Text(
-              'Za dobrą odpowiedź: +${app.plus} pkt. Za błąd: −${app.minus} pkt — więc nie zgaduj, tylko pomyśl! Za całą lekcję: +20 pkt.',
-              style: nunito(14, color: C.muted)),
-          const SizedBox(height: 20),
-          Center(
-            child: TextButton(
-              onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ParentScreen())),
-              child: Text('Dla rodzica',
-                  style: nunito(15, color: C.muted).copyWith(decoration: TextDecoration.underline)),
             ),
           ),
-        ]);
+        );
       },
     );
   }
+
+  Widget _pillButton(String label, VoidCallback onTap) => GestureDetector(
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          decoration: BoxDecoration(
+            color: C.card,
+            borderRadius: BorderRadius.circular(14),
+            boxShadow: const [BoxShadow(color: Colors.black26, offset: Offset(0, 3))],
+          ),
+          child: Text(label, style: nunito(16, weight: FontWeight.w800)),
+        ),
+      );
+
+  Widget _modeCard(String title, String sub, Color color, VoidCallback? onTap) => GestureDetector(
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: color,
+            borderRadius: BorderRadius.circular(20),
+            boxShadow: const [BoxShadow(color: Colors.black38, offset: Offset(0, 5))],
+          ),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(title, style: nunito(18, weight: FontWeight.w800, color: Colors.white)),
+            Text(sub, style: nunito(14, weight: FontWeight.w700, color: Colors.white)),
+          ]),
+        ),
+      );
+
+  void _openChest(BuildContext context) {
+    if (!app.chestReady) return;
+    final rnd = Random();
+    String reward;
+    final gifts = shopItems.where((i) => i.price > 0 && i.price <= 50 && !app.owned.contains(i.id)).toList();
+    if (gifts.isNotEmpty && rnd.nextInt(10) < 3) {
+      final g = gifts[rnd.nextInt(gifts.length)];
+      app.owned.add(g.id);
+      reward = '${g.emoji} ${g.name}\nNowa rzecz w Szafie!';
+    } else {
+      final n = 5 + rnd.nextInt(16);
+      app.gems += n;
+      reward = '+$n 💎';
+    }
+    app.xp += 20;
+    app.chestDay = today();
+    app.save();
+    app.checkBadges();
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => Dialog(
+        backgroundColor: Colors.transparent,
+        child: TweenAnimationBuilder<double>(
+          tween: Tween(begin: .6, end: 1),
+          duration: const Duration(milliseconds: 450),
+          curve: Curves.elasticOut,
+          builder: (_, v, child) => Transform.scale(scale: v, child: child),
+          child: Panel(
+            padding: const EdgeInsets.all(24),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              const Text('🎁', style: TextStyle(fontSize: 72)),
+              Text('Skrzynia otwarta!', style: baloo(32), textAlign: TextAlign.center),
+              const SizedBox(height: 8),
+              Text(reward, textAlign: TextAlign.center, style: nunito(22, weight: FontWeight.w800, color: C.gem)),
+              Text('+20 XP', style: nunito(16, weight: FontWeight.w700, color: C.ok)),
+              const SizedBox(height: 16),
+              Btn('Super!', () => Navigator.of(ctx).pop(), expand: true),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+Widget _dayChip(int i, String key, String label) {
+  final on = app.days[key]?.lesson ?? false;
+  final isToday = key == today();
+  return Expanded(
+    child: Container(
+      margin: EdgeInsets.only(left: i == 0 ? 0 : 5),
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      decoration: BoxDecoration(
+        color: on ? C.okBg : C.bg,
+        borderRadius: BorderRadius.circular(12),
+        border: isToday ? Border.all(color: C.sky, width: 2) : null,
+      ),
+      child: Column(children: [
+        Text(label, style: nunito(13, weight: FontWeight.w700, color: on ? C.ok : C.ink)),
+        Text(on ? '✓' : '·', style: baloo(22, color: on ? C.ok : C.muted)),
+      ]),
+    ),
+  );
 }
 
 class _TableTile extends StatelessWidget {
@@ -183,24 +343,4 @@ class _TableTile extends StatelessWidget {
       ]),
     );
   }
-}
-
-Widget _dayChip(int i, String key, String label) {
-  final on = app.days[key]?.lesson ?? false;
-  final isToday = key == today();
-  return Expanded(
-    child: Container(
-      margin: EdgeInsets.only(left: i == 0 ? 0 : 5),
-      padding: const EdgeInsets.symmetric(vertical: 6),
-      decoration: BoxDecoration(
-        color: on ? C.okBg : C.bg,
-        borderRadius: BorderRadius.circular(12),
-        border: isToday ? Border.all(color: C.sky, width: 2) : null,
-      ),
-      child: Column(children: [
-        Text(label, style: nunito(13, weight: FontWeight.w700, color: on ? C.ok : C.ink)),
-        Text(on ? '✓' : '·', style: baloo(22, color: on ? C.ok : C.muted)),
-      ]),
-    ),
-  );
 }

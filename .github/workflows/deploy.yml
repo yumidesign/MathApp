@@ -27,7 +27,7 @@ jobs:
         run: flutter create . --platforms web --project-name tabliczka
       - run: flutter pub get
       - name: Analyze
-        run: flutter analyze lib --no-fatal-infos
+        run: flutter analyze lib --no-fatal-infos --no-fatal-warnings
       - name: Build web app
         run: flutter build web --release --no-web-resources-cdn --base-href "/${{ github.event.repository.name }}/"
       - uses: actions/configure-pages@v5

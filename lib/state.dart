@@ -46,6 +46,15 @@ class AppState extends ChangeNotifier {
   Map<String, List<int>> stats = {}; // key -> [ok, bad]
   bool saveOk = true;
 
+  // ---------- game ----------
+  int gems = 0, xp = 0, casesSolved = 0;
+  List<String> owned = ['hair', 'blue', 'none', 'sky'];
+  Map<String, String> wear = {'head': 'hair', 'shirt': 'blue', 'extra': 'none', 'bg': 'sky'};
+  List<String> badges = [];
+  String chestDay = '';
+  Map<String, int> anomalyGems = {}; // day -> gems earned in anomaly game
+  int anomalyPerfect = 0;
+
   SharedPreferences? _prefs;
 
   Future<void> load() async {
@@ -71,6 +80,15 @@ class AppState extends ChangeNotifier {
         'days': days.map((k, v) => MapEntry(k, v.toJson())),
         'log': log,
         'stats': stats.map((k, v) => MapEntry(k, {'ok': v[0], 'bad': v[1]})),
+        'gems': gems,
+        'xp': xp,
+        'casesSolved': casesSolved,
+        'owned': owned,
+        'wear': wear,
+        'badges': badges,
+        'chestDay': chestDay,
+        'anomalyGems': anomalyGems,
+        'anomalyPerfect': anomalyPerfect,
       };
 
   void fromJson(Map j) {
@@ -91,7 +109,77 @@ class AppState extends ChangeNotifier {
       final m = v as Map;
       return MapEntry(k as String, [(m['ok'] ?? 0) as int, (m['bad'] ?? 0) as int]);
     });
+    gems = (j['gems'] ?? 0) as int;
+    xp = (j['xp'] ?? 0) as int;
+    casesSolved = (j['casesSolved'] ?? 0) as int;
+    owned = ((j['owned'] ?? ['hair', 'blue', 'none', 'sky']) as List).map((e) => e as String).toList();
+    final w = (j['wear'] ?? {}) as Map;
+    wear = {
+      'head': (w['head'] ?? 'hair') as String,
+      'shirt': (w['shirt'] ?? 'blue') as String,
+      'extra': (w['extra'] ?? 'none') as String,
+      'bg': (w['bg'] ?? 'sky') as String,
+    };
+    badges = ((j['badges'] ?? []) as List).map((e) => e as String).toList();
+    chestDay = (j['chestDay'] ?? '') as String;
+    anomalyGems = ((j['anomalyGems'] ?? {}) as Map).map((k, v) => MapEntry(k as String, (v as num).toInt()));
+    anomalyPerfect = (j['anomalyPerfect'] ?? 0) as int;
   }
+
+  // ---------- levels ----------
+  int get level => 1 + sqrt(xp / 50).floor();
+  int xpFor(int lvl) => 50 * (lvl - 1) * (lvl - 1);
+
+  // ---------- badges ----------
+  static const badgeList = [
+    ('first', '🎉', 'Pierwsza lekcja'),
+    ('streak3', '🔥', '3 dni z rzędu'),
+    ('streak7', '🌟', '7 dni z rzędu'),
+    ('detective', '🕵️', 'Pierwsza sprawa'),
+    ('detective5', '🏅', '5 spraw'),
+    ('table', '⭐', 'Mistrzyni tabliczki'),
+    ('anomaly', '👀', 'Bez błędu w Anomaliach'),
+    ('level5', '🏆', 'Poziom 5'),
+  ];
+
+  /// Grants badges whose condition is met; returns the newly earned ones.
+  List<(String, String, String)> checkBadges() {
+    final cond = <String, bool>{
+      'first': days.values.any((d) => d.lesson),
+      'streak3': streak() >= 3,
+      'streak7': streak() >= 7,
+      'detective': casesSolved >= 1,
+      'detective5': casesSolved >= 5,
+      'table': tableOrder.any((t) => intro.contains(t) && mastery(t) >= .8),
+      'anomaly': anomalyPerfect >= 1,
+      'level5': level >= 5,
+    };
+    final fresh = <(String, String, String)>[];
+    for (final b in badgeList) {
+      if ((cond[b.$1] ?? false) && !badges.contains(b.$1)) {
+        badges.add(b.$1);
+        fresh.add(b);
+      }
+    }
+    if (fresh.isNotEmpty) save();
+    return fresh;
+  }
+
+  // ---------- shop ----------
+  bool buy(String id, int price) {
+    if (owned.contains(id) || gems < price) return false;
+    gems -= price;
+    owned.add(id);
+    save();
+    return true;
+  }
+
+  void equip(String slot, String id) {
+    wear[slot] = id;
+    save();
+  }
+
+  bool get chestReady => (days[today()]?.lesson ?? false) && chestDay != today();
 
   void save() {
     try {

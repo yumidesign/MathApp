@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'detective.dart';
 import 'questions.dart';
 import 'state.dart';
 import 'theme.dart';
@@ -27,6 +28,11 @@ class _LessonScreenState extends State<LessonScreen> {
   Timer? _auto;
   final _focus = FocusNode();
   String praise = _praise.first;
+  late final Case? kase = widget.lesson.extra ? null : Case.random();
+  bool showCase = false, caseDone = false, caseSolved = false;
+  int gemsEarned = 0, xpEarned = 0;
+  late final int levelBefore = app.level;
+  List<(String, String, String)> newBadges = [];
 
   bool get extra => widget.lesson.extra;
   Stage? get stage => si < stages.length ? stages[si] : null;
@@ -72,6 +78,11 @@ class _LessonScreenState extends State<LessonScreen> {
     if (correct) {
       ok++;
       praise = pick(_praise);
+      final g = review ? 0 : 1, x = review ? 5 : 10;
+      app.gems += g;
+      app.xp += x;
+      gemsEarned += g;
+      xpEarned += x;
     } else {
       bad++;
       if (!review) wrong.add(question);
@@ -114,6 +125,32 @@ class _LessonScreenState extends State<LessonScreen> {
           tip: 'Teraz jeszcze raz zadania, w których była pomyłka. Za każdą dobrą odpowiedź +5 pkt, za błąd nic nie tracisz.'));
       return;
     }
+    if (kase != null && !caseDone) {
+      showCase = true;
+      return;
+    }
+    _finish();
+  }
+
+  void _caseDone(bool solved) {
+    setState(() {
+      caseDone = true;
+      showCase = false;
+      caseSolved = solved;
+      if (solved) {
+        app.casesSolved++;
+        app.gems += 10;
+        gemsEarned += 10;
+        app.xp += 30;
+        xpEarned += 30;
+        app.addPts(30);
+        earned += 30;
+      }
+      _finish();
+    });
+  }
+
+  void _finish() {
     finished = true;
     final d = app.day();
     if (!extra && !d.lesson) {
@@ -123,6 +160,7 @@ class _LessonScreenState extends State<LessonScreen> {
     }
     d.min += DateTime.now().difference(t0).inMinutes;
     app.save();
+    newBadges = app.checkBadges();
   }
 
   KeyEventResult _onHardwareKey(FocusNode _, KeyEvent e) {
@@ -153,15 +191,42 @@ class _LessonScreenState extends State<LessonScreen> {
               constraints: const BoxConstraints(maxWidth: 560),
               child: Stack(alignment: Alignment.center, children: [
                 ListView(padding: const EdgeInsets.fromLTRB(18, 12, 18, 34), children: [
-                  if (finished) _result() else ...[_header(), const SizedBox(height: 10), _body()],
+                  if (finished)
+                    _result()
+                  else if (showCase)
+                    CaseBoard(kase: kase!, onDone: _caseDone)
+                  else ...[
+                    _header(),
+                    if (kase != null && si >= 1) ...[const SizedBox(height: 10), _clueBanner()],
+                    const SizedBox(height: 10),
+                    _body(),
+                  ],
                 ]),
-                if (popId > 0 && !finished)
+                if (popId > 0 && !finished && !showCase)
                   IgnorePointer(child: PointsPop(lastPts, key: ValueKey(popId))),
               ]),
             ),
           ),
         ),
       ),
+    );
+  }
+
+  Widget _clueBanner() {
+    final n = si.clamp(1, 4).toInt();
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      decoration: BoxDecoration(color: C.gold, borderRadius: BorderRadius.circular(16)),
+      child: Row(children: [
+        Text('🔍', style: baloo(26)),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('${kase!.title} · wskazówka $n z 4', style: nunito(13, weight: FontWeight.w700)),
+            Text(kase!.clues[n - 1], style: nunito(17, weight: FontWeight.w800)),
+          ]),
+        ),
+      ]),
     );
   }
 
@@ -333,6 +398,27 @@ class _LessonScreenState extends State<LessonScreen> {
               ),
             ),
         ]),
+        const SizedBox(height: 10),
+        Text('+$gemsEarned 💎 · +$xpEarned XP', style: nunito(18, weight: FontWeight.w800, color: C.gem)),
+        if (app.level > levelBefore) ...[
+          const SizedBox(height: 10),
+          Panel(
+              color: C.okBg,
+              padding: const EdgeInsets.all(12),
+              child: Text('🎉 Nowy poziom: ${app.level}!',
+                  textAlign: TextAlign.center, style: baloo(28, color: C.ok))),
+        ],
+        for (final b in newBadges) ...[
+          const SizedBox(height: 8),
+          Panel(
+              color: C.bg,
+              padding: const EdgeInsets.all(12),
+              child: Text('${b.$2} Nowa odznaka: ${b.$3}', textAlign: TextAlign.center, style: nunito(17, weight: FontWeight.w800))),
+        ],
+        if (app.chestReady) ...[
+          const SizedBox(height: 8),
+          Text('🎁 Skrzynia czeka na ciebie w menu!', style: nunito(16, weight: FontWeight.w800, color: C.coinDark)),
+        ],
         const SizedBox(height: 14),
         Text(
             need > 0

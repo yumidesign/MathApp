@@ -18,6 +18,11 @@ class C {
   static const okBg = Color(0xFFE2F7EA);
   static const bad = Color(0xFFD93A24);
   static const badBg = Color(0xFFFFE9E4);
+  static const night = Color(0xFF1B2A4A);
+  static const gem = Color(0xFF7C5CFF);
+  static const gemDark = Color(0xFF5B3FD6);
+  static const gold = Color(0xFFFFB800);
+  static const xp = Color(0xFF22C55E);
 }
 
 /// Rounded display face (Latin only — use [nunito] for Cyrillic text).
@@ -42,7 +47,7 @@ TextStyle nunito(double size, {FontWeight weight = FontWeight.w400, Color color 
 
 ThemeData appTheme() => ThemeData(
       useMaterial3: true,
-      scaffoldBackgroundColor: C.bg,
+      scaffoldBackgroundColor: C.night,
       colorScheme: ColorScheme.fromSeed(seedColor: C.sky, surface: C.bg),
       fontFamily: 'Nunito',
       textTheme: TextTheme(bodyMedium: nunito(17)),

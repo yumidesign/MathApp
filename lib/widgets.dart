@@ -2,7 +2,6 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
-import 'state.dart';
 import 'theme.dart';
 
 enum BtnKind { primary, secondary, success }
@@ -295,4 +294,38 @@ class PointsPop extends StatelessWidget {
       );
 }
 
-String dayLabel(DateTime d) => ymd(d);
+
+class GemChip extends StatelessWidget {
+  final int gems;
+  const GemChip(this.gems, {super.key});
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.fromLTRB(10, 6, 14, 6),
+        decoration: BoxDecoration(color: C.card, borderRadius: BorderRadius.circular(99)),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          const Text('💎', style: TextStyle(fontSize: 18)),
+          const SizedBox(width: 6),
+          Text('$gems', style: nunito(17, weight: FontWeight.w800)),
+        ]),
+      );
+}
+
+class CloseBtn extends StatelessWidget {
+  final VoidCallback onTap;
+  const CloseBtn({super.key, required this.onTap});
+  @override
+  Widget build(BuildContext context) => Semantics(
+        button: true,
+        label: 'Zamknij',
+        child: GestureDetector(
+          onTap: onTap,
+          child: Container(
+            width: 44,
+            height: 44,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(color: C.card, borderRadius: BorderRadius.circular(12)),
+            child: Text('✕', style: nunito(18, weight: FontWeight.w800)),
+          ),
+        ),
+      );
+}
