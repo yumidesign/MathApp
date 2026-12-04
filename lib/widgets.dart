@@ -295,21 +295,6 @@ class PointsPop extends StatelessWidget {
 }
 
 
-class GemChip extends StatelessWidget {
-  final int gems;
-  const GemChip(this.gems, {super.key});
-  @override
-  Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.fromLTRB(10, 6, 14, 6),
-        decoration: BoxDecoration(color: C.card, borderRadius: BorderRadius.circular(99)),
-        child: Row(mainAxisSize: MainAxisSize.min, children: [
-          const Text('💎', style: TextStyle(fontSize: 18)),
-          const SizedBox(width: 6),
-          Text('$gems', style: nunito(17, weight: FontWeight.w800)),
-        ]),
-      );
-}
-
 class CloseBtn extends StatelessWidget {
   final VoidCallback onTap;
   final String label;

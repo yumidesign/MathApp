@@ -2,14 +2,12 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
-import 'anomaly.dart';
-import 'avatar.dart';
+import 'effects.dart';
 import 'lesson.dart';
 import 'parent.dart';
 import 'questions.dart';
 import 'state.dart';
 import 'theme.dart';
-import 'wardrobe.dart';
 import 'widgets.dart';
 
 class HomeScreen extends StatelessWidget {
@@ -47,101 +45,119 @@ class HomeScreen extends StatelessWidget {
                     ),
                     const Spacer(),
                     BalancePill(app.bal),
-                    const SizedBox(width: 8),
-                    GemChip(app.gems),
                   ]),
                   const SizedBox(height: 12),
-                  // ---------- avatar stage ----------
-                  AvatarStage(
-                    look: myLook,
-                    bg: app.wear['bg'] ?? 'sky',
-                    height: 250,
-                    overlay: Padding(
-                      padding: const EdgeInsets.all(14),
-                      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  // ---------- robux hero ----------
+                  Container(
+                    padding: const EdgeInsets.all(20),
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(
+                          begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [C.sky, C.gem]),
+                      borderRadius: BorderRadius.circular(24),
+                    ),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
                         Expanded(
                           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            Text(app.name.isEmpty ? 'Cześć!' : app.name, style: baloo(28, color: Colors.white)),
-                            const SizedBox(height: 6),
-                            SizedBox(
-                              width: 150,
-                              child: ClipRRect(
-                                borderRadius: BorderRadius.circular(99),
-                                child: LinearProgressIndicator(
-                                  value: ((app.xp - xpLo) / (xpHi - xpLo)).clamp(0.0, 1.0).toDouble(),
-                                  minHeight: 12,
-                                  backgroundColor: Colors.black26,
-                                  valueColor: const AlwaysStoppedAnimation(C.xp),
-                                ),
-                              ),
-                            ),
+                            Text('Cześć${app.name.isEmpty ? '' : ', ${app.name}'}!', style: baloo(34, color: Colors.white)),
                             const SizedBox(height: 4),
-                            Text('${app.xp - xpLo} / ${xpHi - xpLo} XP',
-                                style: nunito(13, weight: FontWeight.w700, color: Colors.white)),
+                            Text('Masz', style: nunito(15, weight: FontWeight.w700, color: Colors.white70)),
+                            Row(children: [
+                              const CoinIcon(size: 34),
+                              const SizedBox(width: 8),
+                              Text('${app.bal} pkt', style: baloo(40, color: Colors.white)),
+                            ]),
                           ]),
                         ),
-                        _pillButton('👕 Szafa', () => _go(context, const WardrobeScreen())),
+                        CoinJar(fill, width: 118),
                       ]),
-                    ),
+                      const SizedBox(height: 12),
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                        decoration: BoxDecoration(color: Colors.white.withValues(alpha: .2), borderRadius: BorderRadius.circular(14)),
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text(
+                              need > 0
+                                  ? 'Do ${app.rateRobux} Robux brakuje $need pkt'
+                                  : 'Masz dość na ${app.rateRobux} Robux! Pokaż mamie 🎉',
+                              style: nunito(16, weight: FontWeight.w800, color: Colors.white)),
+                          const SizedBox(height: 6),
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(99),
+                            child: LinearProgressIndicator(
+                              value: fill,
+                              minHeight: 14,
+                              backgroundColor: Colors.black26,
+                              valueColor: const AlwaysStoppedAnimation(C.coin),
+                            ),
+                          ),
+                        ]),
+                      ),
+                      const SizedBox(height: 10),
+                      Row(children: [
+                        Text('XP', style: nunito(13, weight: FontWeight.w800, color: Colors.white)),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(99),
+                            child: LinearProgressIndicator(
+                              value: ((app.xp - xpLo) / (xpHi - xpLo)).clamp(0.0, 1.0).toDouble(),
+                              minHeight: 10,
+                              backgroundColor: Colors.black26,
+                              valueColor: const AlwaysStoppedAnimation(C.xp),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Text('${app.xp - xpLo}/${xpHi - xpLo} do poziomu ${lvl + 1}',
+                            style: nunito(13, weight: FontWeight.w700, color: Colors.white)),
+                      ]),
+                    ]),
                   ),
                   const SizedBox(height: 12),
                   // ---------- today's case ----------
                   Panel(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(done ? '✅ Dzisiejsza sprawa rozwiązana' : '🔍 Sprawa dnia', style: baloo(28)),
+                      Text(done ? '✅ Lekcja na dziś zrobiona' : '📚 Lekcja na dziś', style: baloo(28)),
                       const SizedBox(height: 4),
                       Text(
                           done
-                              ? 'Super! Możesz poćwiczyć jeszcze trochę albo zagrać w Anomalie.'
-                              : 'Rozwiązuj zadania, zbieraj wskazówki i znajdź sprawcę. Około 20 minut.',
+                              ? 'Super! Możesz jeszcze poćwiczyć — za trening też są punkty.'
+                              : 'Około 20 minut: rozgrzewka, tabliczka, dzielenie i zadania z treścią.',
                           style: nunito(16, color: C.muted)),
                       const SizedBox(height: 12),
                       done
                           ? Btn('Trening dodatkowy', () => _go(context, LessonScreen(lesson: buildExtra())), expand: true)
-                          : Btn('Zacznij śledztwo', () => _go(context, LessonScreen(lesson: buildLesson())), expand: true),
+                          : Btn('Zacznij lekcję', () => _go(context, LessonScreen(lesson: buildLesson())), expand: true),
                     ]),
                   ),
                   const SizedBox(height: 12),
-                  // ---------- modes ----------
-                  Row(children: [
-                    Expanded(
-                      child: _modeCard('👀 Anomalie', 'Znajdź błąd', C.gem, () => _go(context, const AnomalyScreen())),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: _modeCard(
-                        '🎁 Skrzynia',
-                        app.chestReady ? 'Otwórz teraz!' : (app.chestDay == today() ? 'Jutro kolejna' : 'Otwórz po lekcji'),
-                        app.chestReady ? C.gold : C.muted,
-                        app.chestReady ? () => _openChest(context) : null,
+                  // ---------- chest ----------
+                  GestureDetector(
+                    onTap: app.chestReady ? () => _openChest(context) : null,
+                    child: Container(
+                      padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+                      decoration: BoxDecoration(
+                        color: app.chestReady ? C.gold : Colors.white.withValues(alpha: .12),
+                        borderRadius: BorderRadius.circular(20),
+                        boxShadow: app.chestReady ? const [BoxShadow(color: Colors.black38, offset: Offset(0, 5))] : null,
                       ),
-                    ),
-                  ]),
-                  const SizedBox(height: 12),
-                  // ---------- robux goal ----------
-                  Panel(
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Row(children: [
+                      child: Row(children: [
+                        const ChestArt(size: 64),
+                        const SizedBox(width: 12),
                         Expanded(
-                          child: Text(
-                              need > 0
-                                  ? 'Do ${app.rateRobux} Robux brakuje $need pkt'
-                                  : 'Masz dość na ${app.rateRobux} Robux! Pokaż mamie 🎉',
-                              style: nunito(16, weight: FontWeight.w800)),
+                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            Text('Skrzynia z bonusem', style: nunito(18, weight: FontWeight.w800, color: app.chestReady ? C.ink : Colors.white)),
+                            Text(
+                                app.chestReady
+                                    ? 'Otwórz teraz! W środku 10–40 pkt'
+                                    : (app.chestDay == today() ? 'Otwarta. Jutro kolejna!' : 'Otworzysz po dzisiejszej lekcji'),
+                                style: nunito(14, weight: FontWeight.w700, color: app.chestReady ? C.ink : Colors.white70)),
+                          ]),
                         ),
-                        const CoinIcon(size: 34),
                       ]),
-                      const SizedBox(height: 6),
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(99),
-                        child: LinearProgressIndicator(
-                          value: fill,
-                          minHeight: 14,
-                          backgroundColor: C.line,
-                          valueColor: const AlwaysStoppedAnimation(C.coin),
-                        ),
-                      ),
-                    ]),
+                    ),
                   ),
                   const SizedBox(height: 12),
                   // ---------- week ----------
@@ -199,7 +215,7 @@ class HomeScreen extends StatelessWidget {
                   ]),
                   const SizedBox(height: 16),
                   Text(
-                      'Dobra odpowiedź: +${app.plus} pkt, +1 💎, +10 XP. Błąd: −${app.minus} pkt — nie zgaduj, tylko pomyśl!',
+                      'Dobra odpowiedź: +${app.plus} pkt i +10 XP. Błąd: −${app.minus} pkt — nie zgaduj, tylko pomyśl! Za całą lekcję +20 pkt.',
                       style: nunito(14, color: Colors.white70)),
                   const SizedBox(height: 16),
                   Center(
@@ -218,49 +234,11 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
-  Widget _pillButton(String label, VoidCallback onTap) => GestureDetector(
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          decoration: BoxDecoration(
-            color: C.card,
-            borderRadius: BorderRadius.circular(14),
-            boxShadow: const [BoxShadow(color: Colors.black26, offset: Offset(0, 3))],
-          ),
-          child: Text(label, style: nunito(16, weight: FontWeight.w800)),
-        ),
-      );
-
-  Widget _modeCard(String title, String sub, Color color, VoidCallback? onTap) => GestureDetector(
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: color,
-            borderRadius: BorderRadius.circular(20),
-            boxShadow: const [BoxShadow(color: Colors.black38, offset: Offset(0, 5))],
-          ),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(title, style: nunito(18, weight: FontWeight.w800, color: Colors.white)),
-            Text(sub, style: nunito(14, weight: FontWeight.w700, color: Colors.white)),
-          ]),
-        ),
-      );
-
   void _openChest(BuildContext context) {
     if (!app.chestReady) return;
-    final rnd = Random();
-    String reward;
-    final gifts = shopItems.where((i) => i.price > 0 && i.price <= 50 && !app.owned.contains(i.id)).toList();
-    if (gifts.isNotEmpty && rnd.nextInt(10) < 3) {
-      final g = gifts[rnd.nextInt(gifts.length)];
-      app.owned.add(g.id);
-      reward = '${g.emoji} ${g.name}\nNowa rzecz w Szafie!';
-    } else {
-      final n = 5 + rnd.nextInt(16);
-      app.gems += n;
-      reward = '+$n 💎';
-    }
+    final n = 10 + Random().nextInt(31);
+    app.addPts(n);
+    final reward = '+$n pkt';
     app.xp += 20;
     app.chestDay = today();
     app.save();
@@ -310,7 +288,7 @@ class _ChestDialogState extends State<_ChestDialog> with SingleTickerProviderSta
                   opacity: ((t - .6) / .4).clamp(0.0, 1.0).toDouble(),
                   child: Column(children: [
                     Text(widget.reward,
-                        textAlign: TextAlign.center, style: nunito(22, weight: FontWeight.w800, color: C.gem)),
+                        textAlign: TextAlign.center, style: nunito(22, weight: FontWeight.w800, color: C.coinDark)),
                     Text('+20 XP', style: nunito(16, weight: FontWeight.w700, color: C.ok)),
                   ]),
                 ),

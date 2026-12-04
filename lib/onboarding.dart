@@ -1,84 +1,10 @@
 import 'package:flutter/material.dart';
 
-import 'avatar.dart';
+import 'effects.dart';
 import 'home.dart';
 import 'state.dart';
 import 'theme.dart';
 import 'widgets.dart';
-
-/// Skin, hair and shirt pickers — used in onboarding and in the wardrobe "Ja" tab.
-class HeroEditor extends StatelessWidget {
-  final VoidCallback onChanged;
-  const HeroEditor({super.key, required this.onChanged});
-
-  Widget _swatches(String label, List<Color> colors, String key) => Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(label, style: nunito(15, weight: FontWeight.w800, color: Colors.white)),
-          const SizedBox(height: 8),
-          Wrap(spacing: 10, runSpacing: 10, children: [
-            for (var i = 0; i < colors.length; i++)
-              Semantics(
-                button: true,
-                selected: app.wear[key] == '$i',
-                label: '$label ${i + 1}',
-                child: GestureDetector(
-                  onTap: () {
-                    app.wear[key] = '$i';
-                    app.save();
-                    onChanged();
-                  },
-                  child: Container(
-                    width: 48,
-                    height: 48,
-                    decoration: BoxDecoration(
-                      color: colors[i],
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: app.wear[key] == '$i' ? Colors.white : Colors.transparent, width: 4),
-                      boxShadow: const [BoxShadow(color: Colors.black38, offset: Offset(0, 4))],
-                    ),
-                  ),
-                ),
-              ),
-          ]),
-        ],
-      );
-
-  @override
-  Widget build(BuildContext context) {
-    const freeShirts = ['blue', 'red', 'green'];
-    final ownedShirts = [for (final s in shirtColors.keys) if (freeShirts.contains(s) || app.owned.contains(s)) s];
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      _swatches('Kolor skóry', skinTones, 'skin'),
-      const SizedBox(height: 16),
-      _swatches('Kolor włosów', hairColors, 'hairc'),
-      const SizedBox(height: 16),
-      Text('Koszulka', style: nunito(15, weight: FontWeight.w800, color: Colors.white)),
-      const SizedBox(height: 8),
-      Wrap(spacing: 10, runSpacing: 10, children: [
-        for (final s in ownedShirts)
-          GestureDetector(
-            onTap: () {
-              if (!app.owned.contains(s)) app.owned.add(s);
-              app.equip('shirt', s);
-              onChanged();
-            },
-            child: Container(
-              width: 48,
-              height: 48,
-              decoration: BoxDecoration(
-                color: shirtColors[s],
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: app.wear['shirt'] == s ? Colors.white : Colors.transparent, width: 4),
-                boxShadow: const [BoxShadow(color: Colors.black38, offset: Offset(0, 4))],
-              ),
-              child: s == 'star' ? const Center(child: Text('⭐')) : null,
-            ),
-          ),
-      ]),
-    ]);
-  }
-}
 
 class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({super.key});
@@ -89,7 +15,7 @@ class OnboardingScreen extends StatefulWidget {
 class _OnboardingScreenState extends State<OnboardingScreen> {
   int step = 0;
   late final nameC = TextEditingController(text: app.name);
-  static const steps = 5;
+  static const steps = 4;
 
   @override
   void dispose() {
@@ -126,7 +52,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           ),
       ]);
 
-  Widget _rule(String emoji, String title, String text, Color color) => Container(
+  Widget _rule(Widget icon, String title, String text, Color color) => Container(
         margin: const EdgeInsets.only(bottom: 10),
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
@@ -136,11 +62,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         ),
         child: Row(children: [
           Container(
-            width: 52,
-            height: 52,
+            width: 56,
+            height: 56,
             alignment: Alignment.center,
             decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(14)),
-            child: Text(emoji, style: const TextStyle(fontSize: 28)),
+            child: icon,
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -152,16 +78,26 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         ]),
       );
 
+  Widget _hero(double jar) => Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(vertical: 24),
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [C.sky, C.gem]),
+          borderRadius: BorderRadius.circular(24),
+        ),
+        child: Center(child: CoinJar(.55, width: jar)),
+      );
+
   Widget _page() {
     final name = app.name.isEmpty ? '' : ', ${app.name}';
     switch (step) {
       case 0:
         return Column(children: [
-          AvatarStage(look: myLook, bg: 'sky', height: 300),
+          _hero(190),
           const SizedBox(height: 18),
           Text('Witaj w Tabliczce!', textAlign: TextAlign.center, style: baloo(40, color: Colors.white)),
           const SizedBox(height: 8),
-          Text('Tu mnożenie i dzielenie to gra: rozwiązujesz zagadki, zbierasz kryształy i ubierasz swojego bohatera.',
+          Text('Ćwiczysz mnożenie i dzielenie, zbierasz punkty, a za punkty dostajesz prawdziwe Robuxy.',
               textAlign: TextAlign.center, style: nunito(18, color: Colors.white)),
         ]);
       case 1:
@@ -184,41 +120,34 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             ),
           ),
           const SizedBox(height: 10),
-          Text('Imię zobaczysz na swojej scenie. Możesz je pominąć.', style: nunito(15, color: Colors.white70)),
+          Text('Imię zobaczysz na ekranie głównym. Możesz je pominąć.', style: nunito(15, color: Colors.white70)),
         ]);
       case 2:
         return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('Stwórz bohatera$name!', style: baloo(36, color: Colors.white)),
-          const SizedBox(height: 12),
-          AvatarStage(look: myLook, bg: 'sky', height: 230),
-          const SizedBox(height: 16),
-          HeroEditor(onChanged: () => setState(() {})),
-        ]);
-      case 3:
-        return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('Jak to działa?', style: baloo(40, color: Colors.white)),
+          Text('Jak to działa$name?', style: baloo(36, color: Colors.white)),
           const SizedBox(height: 14),
-          _rule('🔍', 'Codzienne śledztwo', 'Około 20 minut zadań. Za każdy etap dostajesz wskazówkę i na końcu łapiesz sprawcę.',
-              C.gold),
-          _rule('🪙', 'Punkty → Robux', 'Dobra odpowiedź +${app.plus} pkt, błąd −${app.minus} pkt. Za punkty mama kupuje Robux.',
-              C.coin),
-          _rule('💎', 'Kryształy → Szafa', 'Za dobre odpowiedzi, skrzynie i Anomalie. Kupujesz za nie ubrania i dodatki.', C.gem),
-          _rule('🎁', 'Skrzynia i odznaki', 'Po każdej lekcji otwierasz skrzynię. Za serie dni zdobywasz odznaki.', C.xp),
+          _rule(const Text('📚', style: TextStyle(fontSize: 28)), 'Codzienna lekcja',
+              'Około 20 minut: tabliczka, dzielenie i zadania z treścią.', C.sky),
+          _rule(const CoinIcon(size: 34), 'Punkty',
+              'Dobra odpowiedź +${app.plus} pkt, błąd −${app.minus} pkt. Za całą lekcję +20 pkt. Nie zgaduj — pomyśl!', C.coin),
+          _rule(const Text('🎮', style: TextStyle(fontSize: 28)), 'Robuxy',
+              '${app.ratePts} pkt = ${app.rateRobux} Robux. Kiedy uzbierasz, pokaż mamie — ona kupi Robuxy.', C.gem),
+          _rule(const ChestArt(size: 48), 'Skrzynia, poziomy, odznaki',
+              'Po lekcji skrzynia z bonusem 10–40 pkt. Za naukę rośnie Twój poziom i zdobywasz odznaki.', C.gold),
         ]);
       default:
         return Column(children: [
           SizedBox(
-            height: 300,
+            height: 260,
             child: Stack(alignment: Alignment.center, children: [
-              AvatarStage(look: myLook, bg: 'sunset', height: 300),
+              _hero(170),
               const Positioned.fill(child: ConfettiBurst(count: 60)),
             ]),
           ),
           const SizedBox(height: 18),
           Text('Gotowe$name!', textAlign: TextAlign.center, style: baloo(42, color: Colors.white)),
           const SizedBox(height: 8),
-          Text('Na start dostajesz 20 💎. Pierwsza sprawa już czeka!',
-              textAlign: TextAlign.center, style: nunito(18, color: Colors.white)),
+          Text('Pierwsza lekcja już czeka. Powodzenia!', textAlign: TextAlign.center, style: nunito(18, color: Colors.white)),
         ]);
     }
   }
@@ -243,7 +172,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 ]),
               ),
               Expanded(
-                child: ListView(padding: const EdgeInsets.fromLTRB(18, 18, 18, 18), children: [
+                child: ListView(padding: const EdgeInsets.all(18), children: [
                   AnimatedSwitcher(
                     duration: const Duration(milliseconds: 250),
                     child: KeyedSubtree(key: ValueKey(step), child: _page()),
@@ -256,15 +185,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   switch (step) {
                     0 => 'Zaczynamy!',
                     1 => nameC.text.trim().isEmpty ? 'Pomiń' : 'Dalej',
-                    4 => 'Do gry!',
+                    3 => 'Do lekcji!',
                     _ => 'Dalej',
                   },
-                  () {
-                    if (step == steps - 1 && !app.onboarded) {
-                      app.gems += 20;
-                    }
-                    _next();
-                  },
+                  _next,
                   expand: true,
                 ),
               ),

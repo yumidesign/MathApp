@@ -140,10 +140,9 @@ class AppState extends ChangeNotifier {
     ('first', '🎉', 'Pierwsza lekcja'),
     ('streak3', '🔥', '3 dni z rzędu'),
     ('streak7', '🌟', '7 dni z rzędu'),
-    ('detective', '🕵️', 'Pierwsza sprawa'),
-    ('detective5', '🏅', '5 spraw'),
+    ('lessons10', '🏅', '10 lekcji'),
     ('table', '⭐', 'Mistrzyni tabliczki'),
-    ('anomaly', '👀', 'Bez błędu w Anomaliach'),
+    ('robux', '💰', 'Pierwsze Robuxy'),
     ('level5', '🏆', 'Poziom 5'),
   ];
 
@@ -153,10 +152,9 @@ class AppState extends ChangeNotifier {
       'first': days.values.any((d) => d.lesson),
       'streak3': streak() >= 3,
       'streak7': streak() >= 7,
-      'detective': casesSolved >= 1,
-      'detective5': casesSolved >= 5,
+      'lessons10': days.values.where((d) => d.lesson).length >= 10,
       'table': tableOrder.any((t) => intro.contains(t) && mastery(t) >= .8),
-      'anomaly': anomalyPerfect >= 1,
+      'robux': log.isNotEmpty,
       'level5': level >= 5,
     };
     final fresh = <(String, String, String)>[];
@@ -243,6 +241,7 @@ class AppState extends ChangeNotifier {
     bal -= ratePts;
     log.add({'d': today(), 'pts': ratePts, 'robux': rateRobux});
     save();
+    checkBadges();
     return true;
   }
 
