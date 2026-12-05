@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
 
 import 'home.dart';
+import 'lesson.dart';
 import 'onboarding.dart';
+import 'pet.dart';
+import 'planet.dart';
 import 'state.dart';
 import 'theme.dart';
 import 'widgets.dart';
+import 'world.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -12,14 +16,34 @@ Future<void> main() async {
   runApp(const TabliczkaApp());
 }
 
+/// `?preview=map|planet|lesson|evolve|lumi` opens a screen directly without saving
+/// anything — used to check screens in a browser.
+Widget _start() {
+  final q = Uri.base.queryParameters;
+  final p = ((int.tryParse(q['p'] ?? '') ?? 1).clamp(1, 10)).toInt();
+  switch (q['preview']) {
+    case 'map':
+      return const HomeScreen();
+    case 'planet':
+      return PlanetScreen(planet: planets[p - 1]);
+    case 'lesson':
+      return LessonScreen(lesson: buildStation(planets[p - 1], 1));
+    case 'evolve':
+      return const EvolutionScreen(from: 1, to: 2);
+    case 'lumi':
+      return const LumiScreen();
+  }
+  return app.onboarded ? const HomeScreen() : const OnboardingScreen();
+}
+
 class TabliczkaApp extends StatelessWidget {
   const TabliczkaApp({super.key});
   @override
   Widget build(BuildContext context) => MaterialApp(
-        title: 'Tabliczka',
+        title: 'Lumi',
         debugShowCheckedModeBanner: false,
         theme: appTheme(),
         builder: (context, child) => SpaceBackground(child: child ?? const SizedBox.shrink()),
-        home: app.onboarded ? const HomeScreen() : const OnboardingScreen(),
+        home: _start(),
       );
 }
