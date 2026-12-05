@@ -30,6 +30,12 @@ jobs:
         run: flutter analyze lib --no-fatal-infos --no-fatal-warnings
       - name: Build web app
         run: flutter build web --release --no-web-resources-cdn --base-href "/${{ github.event.repository.name }}/"
+      - name: Cache-bust (new version shows up immediately)
+        run: |
+          V=${GITHUB_SHA::8}
+          sed -i "s|flutter_bootstrap.js|flutter_bootstrap.js?v=$V|" build/web/index.html
+          sed -i "s|main.dart.js|main.dart.js?v=$V|g" build/web/flutter_bootstrap.js
+          grep -o 'main.dart.js?v=[a-f0-9]*' build/web/flutter_bootstrap.js | head -1
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
