@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import 'effects.dart';
 import 'home.dart';
+import 'pet.dart';
+import 'world.dart';
 import 'state.dart';
 import 'theme.dart';
 import 'widgets.dart';
@@ -78,26 +80,19 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         ]),
       );
 
-  Widget _hero(double jar) => Container(
-        width: double.infinity,
-        padding: const EdgeInsets.symmetric(vertical: 24),
-        decoration: BoxDecoration(
-          gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [C.sky, C.gem]),
-          borderRadius: BorderRadius.circular(24),
-        ),
-        child: Center(child: CoinJar(.55, width: jar)),
-      );
+  Widget _hero(double size) => Center(child: LumiView(stage: 0, size: size));
 
   Widget _page() {
     final name = app.name.isEmpty ? '' : ', ${app.name}';
     switch (step) {
       case 0:
         return Column(children: [
-          _hero(190),
+          _hero(250),
           const SizedBox(height: 18),
-          Text('Witaj w Tabliczce!', textAlign: TextAlign.center, style: baloo(40, color: Colors.white)),
+          Text('To jest jajko Lumi!', textAlign: TextAlign.center, style: baloo(40, color: Colors.white)),
           const SizedBox(height: 8),
-          Text('Ćwiczysz mnożenie i dzielenie, zbierasz punkty, a za punkty dostajesz prawdziwe Robuxy.',
+          Text('Lećmy razem przez kosmos! Na każdej planecie czekają zadania z matematyki. Kiedy je rozwiążesz, '
+              'Lumi się wykluje i będzie rósł, a Ty zbierzesz punkty na prawdziwe Robuxy.',
               textAlign: TextAlign.center, style: nunito(18, color: Colors.white)),
         ]);
       case 1:
@@ -126,28 +121,31 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('Jak to działa$name?', style: baloo(36, color: Colors.white)),
           const SizedBox(height: 14),
-          _rule(const Text('📚', style: TextStyle(fontSize: 28)), 'Codzienna lekcja',
-              'Około 20 minut: tabliczka, dzielenie i zadania z treścią.', C.sky),
+          _rule(const Text('🪐', style: TextStyle(fontSize: 28)), '10 planet',
+              'Każda planeta to nowa tabliczka i nowe zadania. Na planecie jest 5 misji, ostatnia to Boss.', C.sky),
+          _rule(Image.asset(petAsset(2), width: 44), 'Lumi rośnie',
+              'Z każdą ukończoną planetą Lumi się zmienia: z jajka w kosmicznego bohatera!', C.gem),
           _rule(const CoinIcon(size: 34), 'Punkty',
               'Dobra odpowiedź +${app.plus} pkt, błąd −${app.minus} pkt. Za całą lekcję +20 pkt. Nie zgaduj — pomyśl!', C.coin),
           _rule(const Text('🎮', style: TextStyle(fontSize: 28)), 'Robuxy',
               '${app.ratePts} pkt = ${app.rateRobux} Robux. Kiedy uzbierasz, pokaż mamie — ona kupi Robuxy.', C.gem),
-          _rule(const ChestArt(size: 48), 'Skrzynia, poziomy, odznaki',
-              'Po lekcji skrzynia z bonusem 10–40 pkt. Za naukę rośnie Twój poziom i zdobywasz odznaki.', C.gold),
+          _rule(Image.asset('assets/img/chest_closed.webp', width: 44), 'Skrzynia i odznaki',
+              'Po misji otwierasz skrzynię z bonusem 10–40 pkt. Dwie misje dziennie to około 20 minut.', C.gold),
         ]);
       default:
         return Column(children: [
           SizedBox(
             height: 260,
             child: Stack(alignment: Alignment.center, children: [
-              _hero(170),
+              _hero(220),
               const Positioned.fill(child: ConfettiBurst(count: 60)),
             ]),
           ),
           const SizedBox(height: 18),
           Text('Gotowe$name!', textAlign: TextAlign.center, style: baloo(42, color: Colors.white)),
           const SizedBox(height: 8),
-          Text('Pierwsza lekcja już czeka. Powodzenia!', textAlign: TextAlign.center, style: nunito(18, color: Colors.white)),
+          Text('Pierwsza planeta — Księżyc Dwójek — już czeka. Powodzenia!',
+              textAlign: TextAlign.center, style: nunito(18, color: Colors.white)),
         ]);
     }
   }
@@ -185,7 +183,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   switch (step) {
                     0 => 'Zaczynamy!',
                     1 => nameC.text.trim().isEmpty ? 'Pomiń' : 'Dalej',
-                    3 => 'Do lekcji!',
+                    3 => 'Lecimy!',
                     _ => 'Dalej',
                   },
                   _next,

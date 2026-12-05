@@ -19,7 +19,7 @@ class TabliczkaApp extends StatelessWidget {
         title: 'Tabliczka',
         debugShowCheckedModeBanner: false,
         theme: appTheme(),
-        builder: (context, child) => Velvet(child: child ?? const SizedBox.shrink()),
+        builder: (context, child) => SpaceBackground(child: child ?? const SizedBox.shrink()),
         home: app.onboarded ? const HomeScreen() : const OnboardingScreen(),
       );
 }

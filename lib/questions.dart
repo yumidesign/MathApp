@@ -124,6 +124,60 @@ Q qStory(int t, int k) {
   return Q(key: _fk(t, k), ans: s.ans, pre: 'Odpowiedź:', story: s.txt, expl: s.ex);
 }
 
+Q qAdd(int a, int b) => Q(
+      key: 'add',
+      ans: a + b,
+      pre: '$a + $b =',
+      expl: 'Dodaj najpierw dziesiątki, potem jedności: ${a ~/ 10 * 10} + ${b ~/ 10 * 10} = ${a ~/ 10 * 10 + b ~/ 10 * 10}, '
+          '${a % 10} + ${b % 10} = ${a % 10 + b % 10}. Razem ${a + b}.',
+    );
+
+Q qSub(int a, int b) => Q(
+      key: 'sub',
+      ans: a - b,
+      pre: '$a − $b =',
+      expl: 'Sprawdź dodawaniem: ${a - b} + $b = $a. Możesz odejmować po kawałku: najpierw ${b ~/ 10 * 10}, potem ${b % 10}.',
+    );
+
+Q qDouble(int n) => Q(
+      key: 'double',
+      ans: 2 * n,
+      pre: '$n + $n =',
+      expl: 'To podwojenie: $n + $n = 2 × $n = ${2 * n}.',
+      gridRows: n <= 10 ? 2 : 0,
+      gridCols: n <= 10 ? n : 0,
+    );
+
+Q qMoney(int price, int count) {
+  final items = pick([
+    ['lizak', 'lizaki', 'lizaków'],
+    ['naklejka', 'naklejki', 'naklejek'],
+    ['batonik', 'batoniki', 'batoników'],
+    ['balon', 'balony', 'balonów'],
+  ]);
+  return Q(
+    key: '${price}x$count',
+    ans: price * count,
+    pre: 'Razem:',
+    post: 'zł',
+    story: 'Jeden ${items[0]} kosztuje $price zł. Ile zapłacisz za $count ${pl(count, items)}?',
+    expl: '$count razy po $price zł → $count × $price = ${price * count} zł.',
+  );
+}
+
+Q qTwoStep(int t, int k, int add) {
+  final plus = _r.nextBool();
+  final v = plus ? t * k + add : t * k - add;
+  if (!plus && v < 0) return qTwoStep(t, k, 1);
+  final op = plus ? '+' : '−';
+  return Q(
+    key: '${t}x$k',
+    ans: v,
+    pre: '$t × $k $op $add =',
+    expl: 'Najpierw mnożenie: $t × $k = ${t * k}. Potem ${t * k} $op $add = $v.',
+  );
+}
+
 class Stage {
   final String name;
   final int introTable; // 0 = none
@@ -135,7 +189,8 @@ class Stage {
 class Lesson {
   final List<Stage> stages;
   final bool extra;
-  Lesson(this.stages, {this.extra = false});
+  final int planet, station; // 0 = free training
+  Lesson(this.stages, {this.extra = false, this.planet = 0, this.station = 0});
 }
 
 Lesson buildLesson() {

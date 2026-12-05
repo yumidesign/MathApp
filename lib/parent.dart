@@ -164,7 +164,7 @@ class _ParentScreenState extends State<ParentScreen> {
           ]),
           const SizedBox(height: 4),
           Text('За цей тиждень: ${app.weekPts()} · уроків: $lessons із 7', style: nunito(14, weight: FontWeight.w700, color: C.muted)),
-          Text('Рівень ${app.level} · значків: ${app.badges.length} із ${AppState.badgeList.length}',
+          Text('Планета ${app.currentPlanet} із 10 · пройдено планет: ${app.planetsDone} · значків: ${app.badges.length} із ${AppState.badgeList.length}',
               style: nunito(14, weight: FontWeight.w700, color: C.muted)),
           const SizedBox(height: 12),
           Btn('Обміняти ${app.ratePts} балів → ${app.rateRobux} Robux', app.bal >= app.ratePts ? () => app.redeem() : null,

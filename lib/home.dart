@@ -1,264 +1,348 @@
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'effects.dart';
-import 'lesson.dart';
 import 'parent.dart';
-import 'questions.dart';
+import 'pet.dart';
+import 'planet.dart';
 import 'state.dart';
 import 'theme.dart';
 import 'widgets.dart';
+import 'world.dart';
 
-class HomeScreen extends StatelessWidget {
+const _rowH = 210.0;
+
+/// Home = galaxy map. Planet 1 at the bottom, the path climbs up to the Star of Masters.
+class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
 
-  Future<void> _go(BuildContext context, Widget w) =>
-      Navigator.of(context).push(MaterialPageRoute(builder: (_) => w));
+class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateMixin {
+  late final AnimationController _pulse = AnimationController(vsync: this, duration: const Duration(milliseconds: 1800))
+    ..repeat();
+  final _scroll = ScrollController();
+  bool _precached = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_precached) {
+      _precached = true;
+      for (final p in planets) {
+        precacheImage(AssetImage(p.asset), context);
+      }
+      for (var i = 0; i < 6; i++) {
+        precacheImage(AssetImage(petAsset(i)), context);
+      }
+      WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToCurrent());
+    }
+  }
+
+  void _scrollToCurrent() {
+    if (!_scroll.hasClients) return;
+    final target = max(0.0, (app.currentPlanet - 1) * _rowH - 120);
+    _scroll.jumpTo(min(target, _scroll.position.maxScrollExtent));
+  }
+
+  @override
+  void dispose() {
+    _pulse.dispose();
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  Future<void> _go(Widget w) async {
+    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => w));
+    if (!mounted) return;
+    await maybeEvolve(context);
+    if (mounted) setState(() {});
+  }
+
+  Offset _center(int i, double w) {
+    const xs = [.30, .70, .38, .72, .28, .66, .34, .74, .30, .52];
+    return Offset(w * xs[i], (9 - i) * _rowH + _rowH / 2 + 60);
+  }
 
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
       listenable: app,
       builder: (context, _) {
-        final done = app.days[today()]?.lesson ?? false;
+        final cur = app.currentPlanet;
+        final stage = petStage(app.planetsDone);
         final need = max(0, app.ratePts - app.bal);
-        final fill = (app.bal / app.ratePts).clamp(0.0, 1.0).toDouble();
-        final lvl = app.level;
-        final xpLo = app.xpFor(lvl), xpHi = app.xpFor(lvl + 1);
-        final streak = app.streak();
-        final cur = app.current();
-        final mon = mondayOf(DateTime.now());
-        const wd = ['Pn', 'Wt', 'Śr', 'Cz', 'Pt', 'So', 'Nd'];
         return Scaffold(
           body: SafeArea(
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 560),
-                child: ListView(padding: const EdgeInsets.fromLTRB(16, 12, 16, 34), children: [
-                  // ---------- currencies ----------
-                  Row(children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                      decoration: BoxDecoration(color: C.xp, borderRadius: BorderRadius.circular(99)),
-                      child: Text('Poziom $lvl', style: nunito(16, weight: FontWeight.w800, color: Colors.white)),
-                    ),
-                    const Spacer(),
-                    BalancePill(app.bal),
-                  ]),
-                  const SizedBox(height: 12),
-                  // ---------- robux hero ----------
-                  Container(
-                    padding: const EdgeInsets.all(20),
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                          begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [C.sky, C.gem]),
-                      borderRadius: BorderRadius.circular(24),
-                    ),
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
-                        Expanded(
-                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            Text('Cześć${app.name.isEmpty ? '' : ', ${app.name}'}!', style: baloo(34, color: Colors.white)),
-                            const SizedBox(height: 4),
-                            Text('Masz', style: nunito(15, weight: FontWeight.w700, color: Colors.white70)),
-                            Row(children: [
-                              const CoinIcon(size: 34),
-                              const SizedBox(width: 8),
-                              Text('${app.bal} pkt', style: baloo(40, color: Colors.white)),
-                            ]),
-                          ]),
-                        ),
-                        CoinJar(fill, width: 118),
-                      ]),
-                      const SizedBox(height: 12),
-                      Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                        decoration: BoxDecoration(color: Colors.white.withValues(alpha: .2), borderRadius: BorderRadius.circular(14)),
-                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Text(
-                              need > 0
-                                  ? 'Do ${app.rateRobux} Robux brakuje $need pkt'
-                                  : 'Masz dość na ${app.rateRobux} Robux! Pokaż mamie 🎉',
-                              style: nunito(16, weight: FontWeight.w800, color: Colors.white)),
-                          const SizedBox(height: 6),
-                          ClipRRect(
-                            borderRadius: BorderRadius.circular(99),
-                            child: LinearProgressIndicator(
-                              value: fill,
-                              minHeight: 14,
-                              backgroundColor: Colors.black26,
-                              valueColor: const AlwaysStoppedAnimation(C.coin),
-                            ),
-                          ),
-                        ]),
-                      ),
-                      const SizedBox(height: 10),
-                      Row(children: [
-                        Text('XP', style: nunito(13, weight: FontWeight.w800, color: Colors.white)),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: ClipRRect(
-                            borderRadius: BorderRadius.circular(99),
-                            child: LinearProgressIndicator(
-                              value: ((app.xp - xpLo) / (xpHi - xpLo)).clamp(0.0, 1.0).toDouble(),
-                              minHeight: 10,
-                              backgroundColor: Colors.black26,
-                              valueColor: const AlwaysStoppedAnimation(C.xp),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Text('${app.xp - xpLo}/${xpHi - xpLo} do poziomu ${lvl + 1}',
-                            style: nunito(13, weight: FontWeight.w700, color: Colors.white)),
-                      ]),
-                    ]),
-                  ),
-                  const SizedBox(height: 12),
-                  // ---------- today's case ----------
-                  Panel(
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(done ? '✅ Lekcja na dziś zrobiona' : '📚 Lekcja na dziś', style: baloo(28)),
-                      const SizedBox(height: 4),
-                      Text(
-                          done
-                              ? 'Super! Możesz jeszcze poćwiczyć — za trening też są punkty.'
-                              : 'Około 20 minut: rozgrzewka, tabliczka, dzielenie i zadania z treścią.',
-                          style: nunito(16, color: C.muted)),
-                      const SizedBox(height: 12),
-                      done
-                          ? Btn('Trening dodatkowy', () => _go(context, LessonScreen(lesson: buildExtra())), expand: true)
-                          : Btn('Zacznij lekcję', () => _go(context, LessonScreen(lesson: buildLesson())), expand: true),
-                    ]),
-                  ),
-                  const SizedBox(height: 12),
-                  // ---------- chest ----------
+            bottom: false,
+            child: Column(children: [
+              // ---------- top bar ----------
+              Padding(
+                padding: const EdgeInsets.fromLTRB(14, 8, 14, 6),
+                child: Row(children: [
                   GestureDetector(
-                    onTap: app.chestReady ? () => _openChest(context) : null,
+                    onTap: () => _go(const LumiScreen()),
                     child: Container(
-                      padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+                      width: 56,
+                      height: 56,
                       decoration: BoxDecoration(
-                        color: app.chestReady ? C.gold : Colors.white.withValues(alpha: .12),
-                        borderRadius: BorderRadius.circular(20),
-                        boxShadow: app.chestReady ? const [BoxShadow(color: Colors.black38, offset: Offset(0, 5))] : null,
+                        shape: BoxShape.circle,
+                        gradient: const RadialGradient(colors: [Color(0xFF6B4FD8), Color(0xFF2B1F6B)]),
+                        border: Border.all(color: C.coin, width: 2.5),
+                        boxShadow: [BoxShadow(color: C.gem.withValues(alpha: .6), blurRadius: 14)],
                       ),
-                      child: Row(children: [
-                        const ChestArt(size: 64),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            Text('Skrzynia z bonusem', style: nunito(18, weight: FontWeight.w800, color: app.chestReady ? C.ink : Colors.white)),
-                            Text(
-                                app.chestReady
-                                    ? 'Otwórz teraz! W środku 10–40 pkt'
-                                    : (app.chestDay == today() ? 'Otwarta. Jutro kolejna!' : 'Otworzysz po dzisiejszej lekcji'),
-                                style: nunito(14, weight: FontWeight.w700, color: app.chestReady ? C.ink : Colors.white70)),
-                          ]),
-                        ),
-                      ]),
+                      child: ClipOval(child: Image.asset(petAsset(stage), fit: BoxFit.cover)),
                     ),
                   ),
-                  const SizedBox(height: 12),
-                  // ---------- week ----------
-                  Panel(
+                  const SizedBox(width: 10),
+                  Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text('Ten tydzień${streak > 1 ? ' · $streak dni z rzędu 🔥' : ''}', style: baloo(24)),
-                      const SizedBox(height: 10),
-                      Row(children: [
-                        for (var i = 0; i < 7; i++) _dayChip(i, ymd(mon.add(Duration(days: i))), wd[i]),
-                      ]),
+                      Text(app.name.isEmpty ? 'Cześć!' : 'Cześć, ${app.name}!',
+                          maxLines: 1, overflow: TextOverflow.ellipsis, style: baloo(24, color: Colors.white)),
+                      Text('Dziś: ${min(app.todayStations, 2)}/2 misje${app.streak() > 1 ? ' · 🔥 ${app.streak()}' : ''}',
+                          style: nunito(14, weight: FontWeight.w700, color: Colors.white70)),
                     ]),
                   ),
-                  const SizedBox(height: 12),
-                  // ---------- tables ----------
-                  Panel(
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text('Tabliczka mnożenia', style: baloo(24)),
-                      const SizedBox(height: 4),
-                      Text(cur > 0 ? 'Teraz ćwiczysz: przez $cur' : 'Wszystko opanowane — mistrzyni!',
-                          style: nunito(14, weight: FontWeight.w700, color: C.muted)),
-                      const SizedBox(height: 10),
-                      GridView.count(
-                        crossAxisCount: 3,
-                        shrinkWrap: true,
-                        physics: const NeverScrollableScrollPhysics(),
-                        mainAxisSpacing: 8,
-                        crossAxisSpacing: 8,
-                        childAspectRatio: 1.25,
-                        children: [for (final t in tableOrder) _TableTile(t, current: t == cur)],
-                      ),
-                    ]),
-                  ),
-                  const SizedBox(height: 12),
-                  // ---------- badges ----------
-                  Text('Odznaki', style: baloo(24, color: Colors.white)),
-                  const SizedBox(height: 8),
-                  Wrap(spacing: 8, runSpacing: 8, children: [
-                    for (final b in AppState.badgeList)
-                      Tooltip(
-                        message: b.$3,
-                        child: Container(
-                          width: 62,
-                          height: 62,
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(
-                            color: app.badges.contains(b.$1) ? C.card : Colors.white.withValues(alpha: .12),
-                            borderRadius: BorderRadius.circular(16),
-                          ),
-                          child: Opacity(
-                            opacity: app.badges.contains(b.$1) ? 1 : .35,
-                            child: Text(app.badges.contains(b.$1) ? b.$2 : '🔒', style: const TextStyle(fontSize: 28)),
-                          ),
-                        ),
-                      ),
-                  ]),
-                  const SizedBox(height: 16),
-                  Text(
-                      'Dobra odpowiedź: +${app.plus} pkt i +10 XP. Błąd: −${app.minus} pkt — nie zgaduj, tylko pomyśl! Za całą lekcję +20 pkt.',
-                      style: nunito(14, color: Colors.white70)),
-                  const SizedBox(height: 16),
-                  Center(
-                    child: TextButton(
-                      onPressed: () => _go(context, const ParentScreen()),
-                      child: Text('Dla rodzica',
-                          style: nunito(15, color: Colors.white70).copyWith(decoration: TextDecoration.underline)),
-                    ),
-                  ),
+                  BalancePill(app.bal),
                 ]),
               ),
-            ),
+              // ---------- robux goal + chest ----------
+              Padding(
+                padding: const EdgeInsets.fromLTRB(14, 2, 14, 6),
+                child: Row(children: [
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(need > 0 ? 'Do ${app.rateRobux} Robux: jeszcze $need pkt' : 'Masz dość na ${app.rateRobux} Robux! 🎉',
+                          style: nunito(13, weight: FontWeight.w800, color: Colors.white)),
+                      const SizedBox(height: 4),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(99),
+                        child: LinearProgressIndicator(
+                          value: (app.bal / app.ratePts).clamp(0.0, 1.0).toDouble(),
+                          minHeight: 10,
+                          backgroundColor: Colors.white.withValues(alpha: .15),
+                          valueColor: const AlwaysStoppedAnimation(C.coin),
+                        ),
+                      ),
+                    ]),
+                  ),
+                  const SizedBox(width: 12),
+                  _ChestButton(onOpen: () => _openChest(context)),
+                ]),
+              ),
+              // ---------- map ----------
+              Expanded(
+                child: LayoutBuilder(builder: (context, box) {
+                  final w = min(box.maxWidth, 560.0);
+                  const h = 10 * _rowH + 200;
+                  return SingleChildScrollView(
+                    controller: _scroll,
+                    reverse: true,
+                    child: Center(
+                      child: SizedBox(
+                        width: w,
+                        height: h,
+                        child: AnimatedBuilder(
+                          animation: _pulse,
+                          builder: (context, _) => Stack(clipBehavior: Clip.none, children: [
+                            Positioned.fill(
+                              child: CustomPaint(
+                                painter: _PathPainter([for (var i = 0; i < 10; i++) _center(i, w)], app.planetsDone, _pulse.value),
+                              ),
+                            ),
+                            for (var i = 0; i < 10; i++) ..._planet(i, w, cur, stage),
+                            Positioned(
+                              left: 0,
+                              right: 0,
+                              top: 6,
+                              child: Center(
+                                child: TextButton(
+                                  onPressed: () => _go(const ParentScreen()),
+                                  child: Text('Dla rodzica',
+                                      style: nunito(14, color: Colors.white54).copyWith(decoration: TextDecoration.underline)),
+                                ),
+                              ),
+                            ),
+                          ]),
+                        ),
+                      ),
+                    ),
+                  );
+                }),
+              ),
+            ]),
           ),
         );
       },
     );
   }
 
+  List<Widget> _planet(int i, double w, int cur, int stage) {
+    final p = planets[i];
+    final c = _center(i, w);
+    final unlocked = app.planetUnlocked(p.id);
+    final done = app.planetDone(p.id);
+    final isCur = p.id == cur && !done;
+    final size = isCur ? 150.0 : 124.0;
+    final pulse = sin(_pulse.value * 2 * pi);
+    Widget img = Image.asset(p.asset, width: size, height: size, fit: BoxFit.contain);
+    if (!unlocked) {
+      img = ColorFiltered(
+        colorFilter: const ColorFilter.matrix([
+          .25, .25, .25, 0, 0, //
+          .25, .25, .3, 0, 0,
+          .3, .3, .4, 0, 0,
+          0, 0, 0, .75, 0,
+        ]),
+        child: img,
+      );
+    }
+    final stars = app.planetStars(p.id);
+    return [
+      if (isCur || done)
+        Positioned(
+          left: c.dx - size * .8,
+          top: c.dy - size * .8,
+          child: IgnorePointer(
+            child: Container(
+              width: size * 1.6,
+              height: size * 1.6,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: RadialGradient(colors: [
+                  p.glow.withValues(alpha: isCur ? .42 + .12 * pulse : .2),
+                  p.glow.withValues(alpha: 0),
+                ]),
+              ),
+            ),
+          ),
+        ),
+      Positioned(
+        left: c.dx - size / 2,
+        top: c.dy - size / 2 + (isCur ? 4 * pulse : 0),
+        child: GestureDetector(
+          onTap: () {
+            HapticFeedback.lightImpact();
+            if (!unlocked) {
+              ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                content: Text('Najpierw ukończ planetę „${planets[i - 1].name}”', style: nunito(15, color: Colors.white)),
+                backgroundColor: C.night,
+                behavior: SnackBarBehavior.floating,
+              ));
+              return;
+            }
+            _go(PlanetScreen(planet: p));
+          },
+          child: Hero(tag: 'planet-${p.id}', child: img),
+        ),
+      ),
+      Positioned(
+        left: c.dx - 90,
+        top: c.dy + size / 2 - 4,
+        width: 180,
+        child: IgnorePointer(
+          child: Column(children: [
+            Text('${p.id}. ${p.short}',
+                textAlign: TextAlign.center,
+                style: nunito(15, weight: FontWeight.w900, color: unlocked ? Colors.white : Colors.white38)
+                    .copyWith(shadows: const [Shadow(color: Colors.black, blurRadius: 6)])),
+            if (unlocked)
+              Text(isCur ? '★ $stars/15 · leć!' : '★ $stars/15',
+                  style: nunito(13, weight: FontWeight.w800, color: C.coin)),
+            if (!unlocked) const Text('🔒', style: TextStyle(fontSize: 16)),
+          ]),
+        ),
+      ),
+      if (isCur)
+        Positioned(
+          left: c.dx > w / 2 ? c.dx - size / 2 - 96 : c.dx + size / 2 - 4,
+          top: c.dy - 74 + 6 * sin(_pulse.value * 2 * pi + 1),
+          child: GestureDetector(
+            onTap: () => _go(const LumiScreen()),
+            child: Image.asset(petAsset(stage), width: 100, height: 100),
+          ),
+        ),
+    ];
+  }
+
   void _openChest(BuildContext context) {
-    if (!app.chestReady) return;
+    if (!app.chestReady) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(app.chestDay == today() ? 'Skrzynia już otwarta. Jutro kolejna!' : 'Ukończ dziś misję, a skrzynia się otworzy!',
+            style: nunito(15, color: Colors.white)),
+        backgroundColor: C.night,
+        behavior: SnackBarBehavior.floating,
+      ));
+      return;
+    }
     final n = 10 + Random().nextInt(31);
     app.addPts(n);
-    final reward = '+$n pkt';
-    app.xp += 20;
     app.chestDay = today();
     app.save();
     app.checkBadges();
-    showDialog<void>(
-      context: context,
-      builder: (ctx) => _ChestDialog(reward: reward),
+    showDialog<void>(context: context, builder: (ctx) => _ChestDialog(reward: n));
+  }
+}
+
+class _ChestButton extends StatefulWidget {
+  final VoidCallback onOpen;
+  const _ChestButton({required this.onOpen});
+  @override
+  State<_ChestButton> createState() => _ChestButtonState();
+}
+
+class _ChestButtonState extends State<_ChestButton> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 1600))..repeat();
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ready = app.chestReady;
+    return Semantics(
+      button: true,
+      label: 'Skrzynia',
+      child: GestureDetector(
+        onTap: widget.onOpen,
+        child: AnimatedBuilder(
+          animation: _c,
+          builder: (_, child) {
+            final t = _c.value;
+            final wob = ready && t < .25 ? sin(t * 4 * 2 * pi) * .08 : 0.0;
+            return Transform.rotate(
+              angle: wob,
+              child: Container(
+                decoration: ready
+                    ? BoxDecoration(shape: BoxShape.circle, boxShadow: [
+                        BoxShadow(color: C.coin.withValues(alpha: .35 + .25 * sin(t * 2 * pi)), blurRadius: 18),
+                      ])
+                    : null,
+                child: Opacity(opacity: ready ? 1 : .5, child: child),
+              ),
+            );
+          },
+          child: Image.asset('assets/img/chest_closed.webp', width: 56, height: 56),
+        ),
+      ),
     );
   }
 }
 
 class _ChestDialog extends StatefulWidget {
-  final String reward;
+  final int reward;
   const _ChestDialog({required this.reward});
   @override
   State<_ChestDialog> createState() => _ChestDialogState();
 }
 
 class _ChestDialogState extends State<_ChestDialog> with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 1400))
+  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 1600))
     ..forward();
   @override
   void dispose() {
@@ -274,29 +358,36 @@ class _ChestDialogState extends State<_ChestDialog> with SingleTickerProviderSta
         animation: _c,
         builder: (_, __) {
           final t = _c.value;
-          // shake for the first 45 %, then the lid opens
-          final shake = t < .45 ? (t * 60).remainder(2) < 1 ? -4.0 : 4.0 : 0.0;
-          final open = Curves.easeOutBack.transform(((t - .45) / .55).clamp(0.0, 1.0).toDouble());
+          final open = t > .5;
+          final shake = !open ? sin(t * 70) * 6 * (t / .5) : 0.0;
+          final pop = open ? Curves.elasticOut.transform(((t - .5) / .5).clamp(0.0, 1.0).toDouble()) : 1.0;
           return Stack(alignment: Alignment.center, children: [
             Panel(
-              padding: const EdgeInsets.all(24),
+              padding: const EdgeInsets.all(22),
               child: Column(mainAxisSize: MainAxisSize.min, children: [
-                Transform.translate(offset: Offset(shake, 0), child: ChestArt(open: open, size: 150)),
-                Text(t < .6 ? 'Otwieram…' : 'Skrzynia otwarta!', style: baloo(32), textAlign: TextAlign.center),
-                const SizedBox(height: 8),
+                Transform.translate(
+                  offset: Offset(shake, 0),
+                  child: Transform.scale(
+                    scale: open ? .85 + .15 * pop : 1,
+                    child: Image.asset(open ? 'assets/img/chest_open.webp' : 'assets/img/chest_closed.webp',
+                        width: 200, height: 190, fit: BoxFit.contain),
+                  ),
+                ),
+                Text(open ? 'Skrzynia otwarta!' : 'Otwieram…', style: baloo(30), textAlign: TextAlign.center),
+                const SizedBox(height: 6),
                 Opacity(
-                  opacity: ((t - .6) / .4).clamp(0.0, 1.0).toDouble(),
-                  child: Column(children: [
-                    Text(widget.reward,
-                        textAlign: TextAlign.center, style: nunito(22, weight: FontWeight.w800, color: C.coinDark)),
-                    Text('+20 XP', style: nunito(16, weight: FontWeight.w700, color: C.ok)),
+                  opacity: ((t - .55) / .3).clamp(0.0, 1.0).toDouble(),
+                  child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                    const CoinIcon(size: 40),
+                    const SizedBox(width: 8),
+                    Text('+${widget.reward} pkt', style: baloo(40, color: C.coinDark)),
                   ]),
                 ),
                 const SizedBox(height: 16),
                 Btn('Super!', t < 1 ? null : () => Navigator.of(context).pop(), expand: true),
               ]),
             ),
-            if (t > .6) const Positioned.fill(child: ConfettiBurst(count: 50)),
+            if (open) const Positioned.fill(child: ConfettiBurst(count: 60)),
           ]);
         },
       ),
@@ -304,55 +395,48 @@ class _ChestDialogState extends State<_ChestDialog> with SingleTickerProviderSta
   }
 }
 
-Widget _dayChip(int i, String key, String label) {
-  final on = app.days[key]?.lesson ?? false;
-  final isToday = key == today();
-  return Expanded(
-    child: Container(
-      margin: EdgeInsets.only(left: i == 0 ? 0 : 5),
-      padding: const EdgeInsets.symmetric(vertical: 6),
-      decoration: BoxDecoration(
-        color: on ? C.okBg : C.bg,
-        borderRadius: BorderRadius.circular(12),
-        border: isToday ? Border.all(color: C.sky, width: 2) : null,
-      ),
-      child: Column(children: [
-        Text(label, style: nunito(13, weight: FontWeight.w700, color: on ? C.ok : C.ink)),
-        Text(on ? '✓' : '·', style: baloo(22, color: on ? C.ok : C.muted)),
-      ]),
-    ),
-  );
-}
-
-class _TableTile extends StatelessWidget {
-  final int t;
-  final bool current;
-  const _TableTile(this.t, {required this.current});
+class _PathPainter extends CustomPainter {
+  final List<Offset> pts;
+  final int done;
+  final double t;
+  _PathPainter(this.pts, this.done, this.t);
   @override
-  Widget build(BuildContext context) {
-    final m = app.mastery(t);
-    final on = app.intro.contains(t);
-    return Container(
-      padding: const EdgeInsets.all(8),
-      decoration: BoxDecoration(
-        color: C.bg,
-        borderRadius: BorderRadius.circular(14),
-        border: current ? Border.all(color: C.red, width: 3) : null,
-      ),
-      child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-        Text('×$t${m >= .8 ? ' ⭐' : ''}', style: baloo(24)),
-        Text(on ? '${(m * 100).round()}%' : 'wkrótce', style: nunito(12, weight: FontWeight.w700, color: C.muted)),
-        const SizedBox(height: 4),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(9),
-          child: LinearProgressIndicator(
-            value: m,
-            minHeight: 6,
-            backgroundColor: C.line,
-            valueColor: const AlwaysStoppedAnimation(C.ok),
-          ),
-        ),
-      ]),
-    );
+  void paint(Canvas c, Size s) {
+    for (var i = 0; i < pts.length - 1; i++) {
+      final a = pts[i], b = pts[i + 1];
+      final ctrl = Offset((a.dx + b.dx) / 2 + (i.isEven ? 60 : -60), (a.dy + b.dy) / 2);
+      final path = Path()
+        ..moveTo(a.dx, a.dy)
+        ..quadraticBezierTo(ctrl.dx, ctrl.dy, b.dx, b.dy);
+      final lit = i < done;
+      for (final m in path.computeMetrics()) {
+        const dash = 10.0, gap = 9.0;
+        var d = lit ? (t * (dash + gap) * 2) % (dash + gap) : 0.0;
+        while (d < m.length) {
+          final seg = m.extractPath(d, min(d + dash, m.length));
+          if (lit) {
+            c.drawPath(
+                seg,
+                Paint()
+                  ..style = PaintingStyle.stroke
+                  ..strokeWidth = 9
+                  ..strokeCap = StrokeCap.round
+                  ..color = const Color(0xFFFFC928).withValues(alpha: .25)
+                  ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4));
+          }
+          c.drawPath(
+              seg,
+              Paint()
+                ..style = PaintingStyle.stroke
+                ..strokeWidth = lit ? 4 : 3
+                ..strokeCap = StrokeCap.round
+                ..color = lit ? const Color(0xFFFFE07A) : Colors.white.withValues(alpha: .22));
+          d += dash + gap;
+        }
+      }
+    }
   }
+
+  @override
+  bool shouldRepaint(covariant _PathPainter old) => old.t != t || old.done != done;
 }

@@ -8,6 +8,7 @@ import 'questions.dart';
 import 'state.dart';
 import 'theme.dart';
 import 'widgets.dart';
+import 'world.dart';
 
 const _praise = ['Brawo!', 'Super!', 'Świetnie!', 'Dokładnie tak!', 'Ekstra!', 'Mistrzowsko!'];
 
@@ -28,8 +29,8 @@ class _LessonScreenState extends State<LessonScreen> {
   Timer? _auto;
   final _focus = FocusNode();
   String praise = _praise.first;
-  int xpEarned = 0;
-  late final int levelBefore = app.level;
+  int firstOk = 0, firstBad = 0, gotStars = 0;
+  bool stationPassed = false, planetFinished = false;
   List<(String, String, String)> newBadges = [];
 
   bool get extra => widget.lesson.extra;
@@ -77,13 +78,12 @@ class _LessonScreenState extends State<LessonScreen> {
       HapticFeedback.mediumImpact();
       ok++;
       praise = pick(_praise);
-      final x = review ? 5 : 10;
-      app.xp += x;
-      xpEarned += x;
+      if (!review) firstOk++;
     } else {
       HapticFeedback.heavyImpact();
       shakeId++;
       bad++;
+      if (!review) firstBad++;
       if (!review) wrong.add(question);
     }
     if (pts != 0) {
@@ -127,13 +127,26 @@ class _LessonScreenState extends State<LessonScreen> {
     _finish();
   }
 
+  int get firstAcc => firstOk + firstBad == 0 ? 0 : (firstOk * 100 / (firstOk + firstBad)).round();
+
   void _finish() {
     finished = true;
     final d = app.day();
-    if (!extra && !d.lesson) {
-      d.lesson = true;
-      app.addPts(20);
-      earned += 20;
+    final l = widget.lesson;
+    if (l.station > 0) {
+      final (st, ok2, first, planetFin) = app.completeStation(l.planet, l.station, firstAcc,
+          pass: passPercent(l.station), newStars: starsFor(firstAcc));
+      gotStars = st;
+      stationPassed = ok2;
+      planetFinished = planetFin;
+      if (first) {
+        app.addPts(20);
+        earned += 20;
+      }
+      if (planetFin) {
+        app.addPts(50);
+        earned += 50;
+      }
     }
     d.min += DateTime.now().difference(t0).inMinutes;
     app.save();
@@ -180,7 +193,7 @@ class _LessonScreenState extends State<LessonScreen> {
                   IgnorePointer(child: PointsPop(lastPts, key: ValueKey(popId))),
                 if (popId > 0 && lastPts > 0 && done && correct && !finished)
                   Positioned.fill(child: ConfettiBurst(key: ValueKey('c$popId'), count: 24)),
-                if (finished) const Positioned.fill(child: ConfettiBurst(count: 70)),
+                if (finished && (stationPassed || widget.lesson.station == 0)) const Positioned.fill(child: ConfettiBurst(count: 70)),
               ]),
             ),
           ),
@@ -325,68 +338,86 @@ class _LessonScreenState extends State<LessonScreen> {
   }
 
   Widget _result() {
-    final total = ok + bad;
-    final acc = total == 0 ? 0 : (ok * 100 / total).round();
-    final mins = DateTime.now().difference(t0).inMinutes;
+    final l = widget.lesson;
     final need = app.ratePts - app.bal;
+    final mins = DateTime.now().difference(t0).inMinutes;
+    final title = l.station == 0
+        ? 'Trening skończony!'
+        : stationPassed
+            ? (gotStars == 3 ? 'Fantastycznie!' : 'Stacja zaliczona!')
+            : 'Prawie!';
     return Panel(
-      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 30),
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 26),
       child: Column(children: [
-        Text(acc >= 85 ? 'Fantastycznie!' : (acc >= 60 ? 'Dobra robota!' : 'Dzielnie walczysz!'),
-            textAlign: TextAlign.center, style: baloo(42)),
-        const SizedBox(height: 8),
-        Text('$ok dobrych odpowiedzi z $total', textAlign: TextAlign.center, style: nunito(17, color: C.muted)),
+        Text(title, textAlign: TextAlign.center, style: baloo(40)),
+        if (l.station > 0) ...[
+          const SizedBox(height: 10),
+          Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            for (var i = 0; i < 3; i++)
+              TweenAnimationBuilder<double>(
+                tween: Tween(begin: 0, end: 1),
+                duration: Duration(milliseconds: 500 + i * 250),
+                curve: Curves.elasticOut,
+                builder: (_, v, __) => Transform.scale(
+                  scale: i < gotStars ? v : 1,
+                  child: Padding(
+                    padding: EdgeInsets.only(bottom: i == 1 ? 14 : 0, left: 4, right: 4),
+                    child: Text('★',
+                        style: TextStyle(
+                          fontSize: i == 1 ? 64 : 50,
+                          color: i < gotStars ? C.coin : C.line,
+                          shadows: i < gotStars ? const [Shadow(color: Color(0x88E09A00), blurRadius: 12)] : null,
+                        )),
+                  ),
+                ),
+              ),
+          ]),
+          Text(
+              stationPassed
+                  ? 'Celność: $firstAcc%'
+                  : 'Celność: $firstAcc%. Potrzebujesz ${passPercent(l.station)}% — spróbuj jeszcze raz, dasz radę!',
+              textAlign: TextAlign.center,
+              style: nunito(17, weight: FontWeight.w700, color: stationPassed ? C.muted : C.bad)),
+        ],
         const SizedBox(height: 14),
         Row(mainAxisAlignment: MainAxisAlignment.center, children: [
           const CoinIcon(size: 52),
           const SizedBox(width: 10),
           Text('${earned > 0 ? '+' : ''}$earned', style: baloo(64, color: C.coinDark)),
         ]),
-        const SizedBox(height: 14),
-        Row(children: [
-          for (final (a, b) in [('$acc%', 'celność'), ('$mins min', 'czas'), ('🔥 ${app.streak()}', 'dni z rzędu')])
-            Expanded(
-              child: Container(
-                margin: const EdgeInsets.symmetric(horizontal: 4),
-                padding: const EdgeInsets.symmetric(vertical: 10),
-                decoration: BoxDecoration(color: C.bg, borderRadius: BorderRadius.circular(14)),
-                child: Column(children: [
-                  Text(a, style: baloo(24)),
-                  Text(b, style: nunito(13, weight: FontWeight.w700, color: C.muted)),
-                ]),
-              ),
-            ),
-        ]),
-        const SizedBox(height: 10),
-        Text('+$xpEarned XP', style: nunito(18, weight: FontWeight.w800, color: C.xp)),
-        if (app.level > levelBefore) ...[
-          const SizedBox(height: 10),
+        const SizedBox(height: 6),
+        Text('$ok dobrych odpowiedzi · $mins min · 🔥 ${app.streak()} dni', style: nunito(15, color: C.muted)),
+        if (planetFinished) ...[
+          const SizedBox(height: 12),
           Panel(
               color: C.okBg,
               padding: const EdgeInsets.all(12),
-              child: Text('🎉 Nowy poziom: ${app.level}!',
-                  textAlign: TextAlign.center, style: baloo(28, color: C.ok))),
+              child: Text(
+                  l.planet >= 10 ? '🏆 Gwiazda Mistrzów zdobyta! Jesteś mistrzynią!' : '🪐 Planeta ukończona! +50 pkt. Następna planeta czeka!',
+                  textAlign: TextAlign.center,
+                  style: nunito(18, weight: FontWeight.w800, color: C.ok))),
+        ],
+        if (petStage(app.planetsDone) > app.petSeen) ...[
+          const SizedBox(height: 10),
+          Text('✨ Coś się dzieje z Lumi…', style: nunito(18, weight: FontWeight.w800, color: C.gem)),
         ],
         for (final b in newBadges) ...[
           const SizedBox(height: 8),
           Panel(
               color: C.bg,
               padding: const EdgeInsets.all(12),
-              child: Text('${b.$2} Nowa odznaka: ${b.$3}', textAlign: TextAlign.center, style: nunito(17, weight: FontWeight.w800))),
+              child: Text('${b.$2} Nowa odznaka: ${b.$3}',
+                  textAlign: TextAlign.center, style: nunito(17, weight: FontWeight.w800))),
         ],
-        if (app.chestReady) ...[
-          const SizedBox(height: 8),
-          Text('🎁 Skrzynia z bonusem czeka w menu!', style: nunito(16, weight: FontWeight.w800, color: C.coinDark)),
-        ],
-        const SizedBox(height: 14),
+        const SizedBox(height: 12),
         Text(
             need > 0
-                ? 'Masz już ${app.bal} pkt. Do ${app.rateRobux} Robux brakuje $need.'
-                : 'Masz już ${app.bal} pkt — wystarczy na ${app.rateRobux} Robux! 🎉',
+                ? 'Masz ${app.bal} pkt. Do ${app.rateRobux} Robux brakuje $need.'
+                : 'Masz ${app.bal} pkt — wystarczy na ${app.rateRobux} Robux! 🎉',
             textAlign: TextAlign.center,
-            style: nunito(17, weight: FontWeight.w800)),
+            style: nunito(16, weight: FontWeight.w800)),
         const SizedBox(height: 18),
-        Btn('Wróć do skarbonki', () => Navigator.of(context).pop(), expand: true),
+        Btn(stationPassed || l.station == 0 ? 'Dalej' : 'Wróć na planetę', () => Navigator.of(context).pop(true), expand: true),
       ]),
     );
   }

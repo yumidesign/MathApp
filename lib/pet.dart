@@ -1,0 +1,297 @@
+import 'dart:math';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import 'effects.dart';
+import 'parent.dart';
+import 'state.dart';
+import 'theme.dart';
+import 'widgets.dart';
+import 'world.dart';
+
+/// Lumi at a given stage, gently floating, with a soft glow under it.
+class LumiView extends StatefulWidget {
+  final int stage;
+  final double size;
+  final bool float;
+  const LumiView({super.key, required this.stage, this.size = 160, this.float = true});
+  @override
+  State<LumiView> createState() => _LumiViewState();
+}
+
+class _LumiViewState extends State<LumiView> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 2800));
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.float) _c.repeat();
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = widget.size;
+    return SizedBox(
+      width: s,
+      height: s,
+      child: AnimatedBuilder(
+        animation: _c,
+        builder: (_, child) {
+          final t = sin(_c.value * 2 * pi);
+          return Stack(alignment: Alignment.center, children: [
+            Positioned(
+              bottom: s * .02,
+              child: Container(
+                width: s * (.55 - .05 * t),
+                height: s * .08,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(s),
+                  boxShadow: [BoxShadow(color: C.gem.withValues(alpha: .55), blurRadius: s * .12, spreadRadius: s * .01)],
+                ),
+              ),
+            ),
+            Transform.translate(offset: Offset(0, -s * .03 * (t + 1)), child: child),
+          ]);
+        },
+        child: Image.asset(petAsset(widget.stage), width: s, height: s, fit: BoxFit.contain, filterQuality: FilterQuality.medium),
+      ),
+    );
+  }
+}
+
+/// Full-screen evolution celebration: old stage → flash → new stage.
+class EvolutionScreen extends StatefulWidget {
+  final int from, to;
+  const EvolutionScreen({super.key, required this.from, required this.to});
+  @override
+  State<EvolutionScreen> createState() => _EvolutionScreenState();
+}
+
+class _EvolutionScreenState extends State<EvolutionScreen> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 3200))
+    ..forward()
+    ..addStatusListener((s) {
+      if (s == AnimationStatus.completed) HapticFeedback.heavyImpact();
+    });
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.black.withValues(alpha: .55),
+      body: SafeArea(
+        child: AnimatedBuilder(
+          animation: _c,
+          builder: (context, _) {
+            final t = _c.value;
+            // 0–.45 old stage shakes and glows, .45–.6 white flash, .6–1 new stage pops in
+            final shake = t < .45 ? sin(t * 90) * 6 * (t / .45) : 0.0;
+            final flash = t < .45 ? 0.0 : (t < .55 ? (t - .45) / .1 : max(0.0, 1 - (t - .55) / .2));
+            final pop = t < .55 ? 0.0 : Curves.elasticOut.transform(((t - .55) / .45).clamp(0.0, 1.0).toDouble());
+            final done = t >= 1;
+            return Stack(alignment: Alignment.center, children: [
+              // rotating light rays
+              Positioned.fill(
+                child: Opacity(
+                  opacity: (t * 1.5).clamp(0.0, .6).toDouble(),
+                  child: CustomPaint(painter: _RaysPainter(t * 2 * pi * .6)),
+                ),
+              ),
+              Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                Text(done ? 'Lumi ewoluował!' : 'Lumi ewoluuje…',
+                    textAlign: TextAlign.center, style: baloo(38, color: Colors.white)),
+                const SizedBox(height: 18),
+                SizedBox(
+                  width: 300,
+                  height: 300,
+                  child: t < .55
+                      ? Transform.translate(
+                          offset: Offset(shake, 0),
+                          child: ColorFiltered(
+                            colorFilter: ColorFilter.mode(Colors.white.withValues(alpha: (t / .45).clamp(0.0, 1.0).toDouble() * .7), BlendMode.srcATop),
+                            child: LumiView(stage: widget.from, size: 300, float: false),
+                          ),
+                        )
+                      : Transform.scale(scale: .4 + .6 * pop, child: LumiView(stage: widget.to, size: 300)),
+                ),
+                const SizedBox(height: 14),
+                Opacity(
+                  opacity: ((t - .7) / .3).clamp(0.0, 1.0).toDouble(),
+                  child: Column(children: [
+                    Text(petNames[widget.to], style: baloo(32, color: C.coin)),
+                    const SizedBox(height: 6),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 30),
+                      child: Text(
+                          widget.to >= 5
+                              ? 'Lumi jest teraz kosmicznym bohaterem — tak jak Ty!'
+                              : 'Rozwiązuj dalej zadania na planetach, a Lumi będzie rósł!',
+                          textAlign: TextAlign.center,
+                          style: nunito(18, color: Colors.white)),
+                    ),
+                  ]),
+                ),
+                const SizedBox(height: 28),
+                Opacity(
+                  opacity: done ? 1 : 0,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 30),
+                    child: Btn('Super!', done ? () => Navigator.of(context).pop() : null, expand: true),
+                  ),
+                ),
+              ]),
+              if (flash > 0) Positioned.fill(child: IgnorePointer(child: ColoredBox(color: Colors.white.withValues(alpha: flash)))),
+              if (t > .55) const Positioned.fill(child: ConfettiBurst(count: 90)),
+            ]);
+          },
+        ),
+      ),
+    );
+  }
+}
+
+class _RaysPainter extends CustomPainter {
+  final double a;
+  _RaysPainter(this.a);
+  @override
+  void paint(Canvas c, Size s) {
+    final o = Offset(s.width / 2, s.height * .45);
+    final r = s.longestSide;
+    final p = Paint()
+      ..shader = RadialGradient(colors: [const Color(0xFFFFE9A6).withValues(alpha: .55), Colors.transparent])
+          .createShader(Rect.fromCircle(center: o, radius: r * .7));
+    for (var i = 0; i < 14; i++) {
+      final a0 = a + i * 2 * pi / 14;
+      final path = Path()
+        ..moveTo(o.dx, o.dy)
+        ..lineTo(o.dx + r * cos(a0 - .09), o.dy + r * sin(a0 - .09))
+        ..lineTo(o.dx + r * cos(a0 + .09), o.dy + r * sin(a0 + .09))
+        ..close();
+      c.drawPath(path, p);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _RaysPainter old) => old.a != a;
+}
+
+/// Shows the evolution scene if Lumi has grown since last time. Call after a lesson.
+Future<void> maybeEvolve(BuildContext context) async {
+  final now = petStage(app.planetsDone);
+  if (now <= app.petSeen) return;
+  final from = app.petSeen;
+  await Navigator.of(context).push(PageRouteBuilder(
+    opaque: false,
+    pageBuilder: (_, __, ___) => EvolutionScreen(from: from, to: now),
+    transitionsBuilder: (_, a, __, child) => FadeTransition(opacity: a, child: child),
+  ));
+  app.petSeen = now;
+  app.save();
+}
+
+/// Lumi's page: current stage and the road to the next one.
+class LumiScreen extends StatelessWidget {
+  const LumiScreen({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final done = app.planetsDone;
+    final st = petStage(done);
+    final next = st < 5 ? petNext[st] : 10;
+    return Scaffold(
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 560),
+            child: ListView(padding: const EdgeInsets.fromLTRB(18, 12, 18, 30), children: [
+              Row(children: [
+                CloseBtn(onTap: () => Navigator.of(context).pop()),
+                const Spacer(),
+              ]),
+              Center(child: Hero(tag: 'lumi', child: LumiView(stage: st, size: 280))),
+              Text(petNames[st], textAlign: TextAlign.center, style: baloo(36, color: Colors.white)),
+              const SizedBox(height: 6),
+              Text(
+                  st < 5
+                      ? 'Do następnej przemiany: ukończ ${next - done} ${next - done == 1 ? 'planetę' : 'planety'}'
+                      : 'Lumi osiągnął najwyższą formę!',
+                  textAlign: TextAlign.center,
+                  style: nunito(17, weight: FontWeight.w700, color: Colors.white70)),
+              const SizedBox(height: 10),
+              if (st < 5)
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(99),
+                  child: LinearProgressIndicator(
+                    value: ((done - (st == 0 ? 0 : petNext[st - 1])) / (next - (st == 0 ? 0 : petNext[st - 1])))
+                        .clamp(0.0, 1.0)
+                        .toDouble(),
+                    minHeight: 14,
+                    backgroundColor: Colors.white.withValues(alpha: .15),
+                    valueColor: const AlwaysStoppedAnimation(C.gem),
+                  ),
+                ),
+              const SizedBox(height: 20),
+              Text('Przemiany Lumi', style: baloo(24, color: Colors.white)),
+              const SizedBox(height: 10),
+              GridView.count(
+                crossAxisCount: 3,
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                mainAxisSpacing: 10,
+                crossAxisSpacing: 10,
+                childAspectRatio: .8,
+                children: [
+                  for (var i = 0; i < 6; i++)
+                    Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: i == st ? .18 : .08),
+                        borderRadius: BorderRadius.circular(18),
+                        border: Border.all(color: i == st ? C.coin : Colors.transparent, width: 2),
+                      ),
+                      child: Column(children: [
+                        Expanded(
+                          child: i <= st
+                              ? Image.asset(petAsset(i))
+                              : ColorFiltered(
+                                  colorFilter: const ColorFilter.mode(Color(0xFF0B1326), BlendMode.srcATop),
+                                  child: Opacity(opacity: .8, child: Image.asset(petAsset(i))),
+                                ),
+                        ),
+                        Text(i <= st ? petNames[i] : '?',
+                            textAlign: TextAlign.center,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: nunito(12, weight: FontWeight.w800, color: Colors.white)),
+                        Text(i == 0 ? 'start' : 'po ${petNext[i - 1]} plan.',
+                            style: nunito(11, color: Colors.white60)),
+                      ]),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 20),
+              Center(
+                child: TextButton(
+                  onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ParentScreen())),
+                  child: Text('Dla rodzica',
+                      style: nunito(14, color: Colors.white54).copyWith(decoration: TextDecoration.underline)),
+                ),
+              ),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+}

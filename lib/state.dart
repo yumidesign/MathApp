@@ -17,15 +17,16 @@ const tableOrder = [2, 10, 5, 3, 4, 6, 7, 8, 9];
 
 class DayLog {
   bool lesson;
-  int pts, ok, bad, min;
-  DayLog({this.lesson = false, this.pts = 0, this.ok = 0, this.bad = 0, this.min = 0});
-  Map<String, dynamic> toJson() => {'lesson': lesson, 'pts': pts, 'ok': ok, 'bad': bad, 'min': min};
+  int pts, ok, bad, min, st;
+  DayLog({this.lesson = false, this.pts = 0, this.ok = 0, this.bad = 0, this.min = 0, this.st = 0});
+  Map<String, dynamic> toJson() => {'lesson': lesson, 'pts': pts, 'ok': ok, 'bad': bad, 'min': min, 'st': st};
   factory DayLog.fromJson(Map j) => DayLog(
         lesson: j['lesson'] == true,
         pts: (j['pts'] ?? 0) as int,
         ok: (j['ok'] ?? 0) as int,
         bad: (j['bad'] ?? 0) as int,
         min: (j['min'] ?? 0) as int,
+        st: (j['st'] ?? 0) as int,
       );
 }
 
@@ -51,6 +52,8 @@ class AppState extends ChangeNotifier {
   List<String> owned = ['hair', 'blue', 'none', 'sky'];
   Map<String, String> wear = {'head': 'hair', 'shirt': 'blue', 'extra': 'none', 'bg': 'sky', 'skin': '0', 'hairc': '0'};
   bool onboarded = false;
+  Map<String, int> stars = {}; // 'planet:station' -> best stars (0 = not passed)
+  int petSeen = 0; // last pet stage the child has seen (for the evolution scene)
   List<String> badges = [];
   String chestDay = '';
   Map<String, int> anomalyGems = {}; // day -> gems earned in anomaly game
@@ -91,6 +94,8 @@ class AppState extends ChangeNotifier {
         'anomalyGems': anomalyGems,
         'anomalyPerfect': anomalyPerfect,
         'onboarded': onboarded,
+        'stars': stars,
+        'petSeen': petSeen,
       };
 
   void fromJson(Map j) {
@@ -125,6 +130,8 @@ class AppState extends ChangeNotifier {
       'hairc': (w['hairc'] ?? '0') as String,
     };
     onboarded = j['onboarded'] == true;
+    stars = ((j['stars'] ?? {}) as Map).map((k, v) => MapEntry(k as String, (v as num).toInt()));
+    petSeen = (j['petSeen'] ?? 0) as int;
     badges = ((j['badges'] ?? []) as List).map((e) => e as String).toList();
     chestDay = (j['chestDay'] ?? '') as String;
     anomalyGems = ((j['anomalyGems'] ?? {}) as Map).map((k, v) => MapEntry(k as String, (v as num).toInt()));
@@ -143,7 +150,9 @@ class AppState extends ChangeNotifier {
     ('lessons10', '🏅', '10 lekcji'),
     ('table', '⭐', 'Mistrzyni tabliczki'),
     ('robux', '💰', 'Pierwsze Robuxy'),
-    ('level5', '🏆', 'Poziom 5'),
+    ('hatch', '🐣', 'Lumi się wykluł'),
+    ('planet3', '🪐', '3 planety'),
+    ('cosmic', '🌌', 'Kosmiczny Lumi'),
   ];
 
   /// Grants badges whose condition is met; returns the newly earned ones.
@@ -155,7 +164,9 @@ class AppState extends ChangeNotifier {
       'lessons10': days.values.where((d) => d.lesson).length >= 10,
       'table': tableOrder.any((t) => intro.contains(t) && mastery(t) >= .8),
       'robux': log.isNotEmpty,
-      'level5': level >= 5,
+      'hatch': planetsDone >= 1,
+      'planet3': planetsDone >= 3,
+      'cosmic': planetsDone >= 9,
     };
     final fresh = <(String, String, String)>[];
     for (final b in badgeList) {
@@ -167,6 +178,41 @@ class AppState extends ChangeNotifier {
     if (fresh.isNotEmpty) save();
     return fresh;
   }
+
+  // ---------- planets ----------
+  int starsAt(int p, int s) => stars['$p:$s'] ?? 0;
+  bool passed(int p, int s) => starsAt(p, s) > 0;
+  bool planetDone(int p) => passed(p, 5);
+  int get planetsDone {
+    var n = 0;
+    while (n < 10 && planetDone(n + 1)) {
+      n++;
+    }
+    return n;
+  }
+
+  /// Planet the child is on now (1..10).
+  int get currentPlanet => min(10, planetsDone + 1);
+  bool planetUnlocked(int p) => p <= currentPlanet;
+  bool stationUnlocked(int p, int s) => planetUnlocked(p) && (s == 1 || passed(p, s - 1));
+  int planetStars(int p) => [for (var s = 1; s <= 5; s++) starsAt(p, s)].fold(0, (a, b) => a + b);
+
+  /// Records a finished station. Returns (stars, passedNow, firstPass, planetFinished).
+  (int, bool, bool, bool) completeStation(int p, int s, int acc, {required int pass, required int newStars}) {
+    final ok = acc >= pass;
+    final first = ok && !passed(p, s);
+    final wasDone = planetDone(p);
+    if (ok && newStars > starsAt(p, s)) stars['$p:$s'] = newStars;
+    if (ok) {
+      final d = day();
+      d.lesson = true;
+      d.st++;
+    }
+    save();
+    return (ok ? max(newStars, starsAt(p, s)) : 0, ok, first, !wasDone && planetDone(p));
+  }
+
+  int get todayStations => days[today()]?.st ?? 0;
 
   // ---------- shop ----------
   bool buy(String id, int price) {

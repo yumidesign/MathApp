@@ -625,6 +625,27 @@ class Shake extends StatelessWidget {
       );
 }
 
+/// Deep space photo background with a gentle dark veil.
+class SpaceBackground extends StatelessWidget {
+  final Widget child;
+  const SpaceBackground({super.key, required this.child});
+  @override
+  Widget build(BuildContext context) => Stack(fit: StackFit.expand, children: [
+        const ColoredBox(color: Color(0xFF070D1E)),
+        Image.asset('assets/img/space_bg.webp', fit: BoxFit.cover),
+        const DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [Color(0x33070D1E), Color(0x00070D1E), Color(0x66070D1E)],
+            ),
+          ),
+        ),
+        child,
+      ]);
+}
+
 /// Deep velvet tray with a soft spotlight — the app background.
 class Velvet extends StatelessWidget {
   final Widget child;
