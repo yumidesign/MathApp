@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'i18n.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -15,7 +16,7 @@ import 'visuals.dart';
 import 'widgets.dart';
 import 'world.dart';
 
-const _praise = ['Brawo!', 'Super!', 'Świetnie!', 'Dokładnie tak!', 'Ekstra!', 'Mistrzowsko!'];
+List<String> get _praise => [tr('Brawo!'), tr('Super!'), tr('Świetnie!'), tr('Dokładnie tak!'), tr('Ekstra!'), tr('Mistrzowsko!')];
 
 class LessonScreen extends StatefulWidget {
   final Lesson lesson;
@@ -79,7 +80,7 @@ class _LessonScreenState extends State<LessonScreen> {
     if (done || finished) return;
     HapticFeedback.selectionClick();
     setState(() {
-      val = '$i';
+      val = '${i}';
       check();
     });
   }
@@ -145,8 +146,8 @@ class _LessonScreenState extends State<LessonScreen> {
   void _reviewOrEnd() {
     if (!review && !extra && wrong.isNotEmpty) {
       review = true;
-      stages.add(Stage('Poprawiamy błędy', shuffled(wrong).take(8).toList(),
-          tip: 'Teraz jeszcze raz zadania, w których była pomyłka. Za każdą dobrą odpowiedź +5 pkt, za błąd nic nie tracisz.'));
+      stages.add(Stage(tr('Poprawiamy błędy'), shuffled(wrong).take(8).toList(),
+          tip: tr('Teraz jeszcze raz zadania, w których była pomyłka. Za każdą dobrą odpowiedź +5 pkt, za błąd nic nie tracisz.')));
       return;
     }
     _finish();
@@ -184,12 +185,12 @@ class _LessonScreenState extends State<LessonScreen> {
       }
     }
     newBadges = app.checkBadges();
-    Future.delayed(const Duration(milliseconds: 600), Sfx.coin);
+    Future.delayed(Duration(milliseconds: 600), Sfx.coin);
     if (newSticker != null) {
       final (sp, si) = newSticker!;
-      Future.delayed(const Duration(milliseconds: 1500), () {
+      Future.delayed(Duration(milliseconds: 1500), () {
         if (mounted) {
-          app.stickersSeen.add('${sp.id}$si');
+          app.stickersSeen.add('${sp.id}${si}');
           app.save();
           showSticker(context, sp, si, isNew: true);
         }
@@ -222,23 +223,23 @@ class _LessonScreenState extends State<LessonScreen> {
           onKeyEvent: _onHardwareKey,
           child: Center(
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 560),
+              constraints: BoxConstraints(maxWidth: 560),
               child: Stack(alignment: Alignment.center, children: [
                 if (widget.lesson.planet > 10) Positioned.fill(child: ThemeParticles(fx: fxFor(widget.lesson.planet), count: 14, opacity: .5)),
-                ListView(padding: const EdgeInsets.fromLTRB(18, 12, 18, 34), children: [
+                ListView(padding: EdgeInsets.fromLTRB(18, 12, 18, 34), children: [
                   if (finished)
                     _result()
                   else ...[
                     _header(),
-                    const SizedBox(height: 10),
+                    SizedBox(height: 10),
                     _body(),
                   ],
                 ]),
                 if (popId > 0 && !finished)
                   IgnorePointer(child: PointsPop(lastPts, key: ValueKey(popId))),
                 if (popId > 0 && lastPts > 0 && done && correct && !finished)
-                  Positioned.fill(child: ConfettiBurst(key: ValueKey('c$popId'), count: 24)),
-                if (finished && (stationPassed || widget.lesson.station == 0)) const Positioned.fill(child: ConfettiBurst(count: 70)),
+                  Positioned.fill(child: ConfettiBurst(key: ValueKey('c${popId}'), count: 24)),
+                if (finished && (stationPassed || widget.lesson.station == 0)) Positioned.fill(child: ConfettiBurst(count: 70)),
               ]),
             ),
           ),
@@ -263,7 +264,7 @@ class _LessonScreenState extends State<LessonScreen> {
             child: Text('✕', style: nunito(18, weight: FontWeight.w800)),
           ),
         ),
-        const SizedBox(width: 10),
+        SizedBox(width: 10),
         for (var i = 0; i < n; i++)
           Expanded(
             child: Container(
@@ -276,7 +277,7 @@ class _LessonScreenState extends State<LessonScreen> {
             ),
           ),
       ]),
-      const SizedBox(height: 10),
+      SizedBox(height: 10),
       Row(children: [
         Expanded(
           child: Text(showingIntro ? s.name : '${s.name} · ${qi + 1}/${s.qs.length}',
@@ -286,9 +287,9 @@ class _LessonScreenState extends State<LessonScreen> {
           GestureDetector(
             onTap: () => _showPassage(s),
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              padding: EdgeInsets.symmetric(horizontal: 12, vertical: 6),
               decoration: BoxDecoration(color: C.card, borderRadius: BorderRadius.circular(99)),
-              child: Text('📖 Tekst', style: nunito(14, weight: FontWeight.w800)),
+              child: Text(tr('📖 Tekst'), style: nunito(14, weight: FontWeight.w800)),
             ),
           ),
       ]),
@@ -302,48 +303,48 @@ class _LessonScreenState extends State<LessonScreen> {
     final question = q;
     final slotColor = !done ? C.sky : (correct ? C.ok : C.bad);
     final slot = Container(
-      constraints: const BoxConstraints(minWidth: 80),
-      padding: const EdgeInsets.symmetric(horizontal: 12),
+      constraints: BoxConstraints(minWidth: 80),
+      padding: EdgeInsets.symmetric(horizontal: 12),
       decoration: BoxDecoration(border: Border(bottom: BorderSide(color: slotColor, width: 6))),
       child: Text(val.isEmpty ? '?' : val, textAlign: TextAlign.center, style: baloo(60, color: slotColor)),
     );
     final eqStyle = baloo(question.story != null ? 34 : 60);
     return Panel(
-      padding: const EdgeInsets.fromLTRB(14, 26, 14, 18),
+      padding: EdgeInsets.fromLTRB(14, 26, 14, 18),
       child: Column(children: [
         if (question.story != null) ...[
           Text(question.story!, style: nunito(20, weight: FontWeight.w600)),
-          const SizedBox(height: 14),
+          SizedBox(height: 14),
         ],
-        if (question.visual != null) ...[taskVisual(question.visual!), const SizedBox(height: 12)],
+        if (question.visual != null) ...[taskVisual(question.visual!), SizedBox(height: 12)],
         FittedBox(
           fit: BoxFit.scaleDown,
           child: Row(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.end, children: [
             Text(question.pre, style: eqStyle),
-            const SizedBox(width: 12),
+            SizedBox(width: 12),
             Shake(trigger: shakeId, child: slot),
-            if (question.post.isNotEmpty) ...[const SizedBox(width: 12), Text(question.post, style: eqStyle)],
+            if (question.post.isNotEmpty) ...[SizedBox(width: 12), Text(question.post, style: eqStyle)],
           ]),
         ),
-        if (done) ...[const SizedBox(height: 14), _feedback(question)],
-        const SizedBox(height: 16),
-        Keypad(onKey: onKey, goLabel: done ? 'Dalej' : 'OK'),
+        if (done) ...[SizedBox(height: 14), _feedback(question)],
+        SizedBox(height: 16),
+        Keypad(onKey: onKey, goLabel: done ? tr('Dalej') : tr('OK')),
       ]),
     );
   }
 
   Widget _feedback(Q question) {
     if (correct) {
-      return Panel(color: C.okBg, padding: const EdgeInsets.all(14), child: Text(praise, style: baloo(28, color: C.ok)));
+      return Panel(color: C.okBg, padding: EdgeInsets.all(14), child: Text(praise, style: baloo(28, color: C.ok)));
     }
     return Panel(
       color: C.badBg,
-      padding: const EdgeInsets.all(14),
+      padding: EdgeInsets.all(14),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('Prawie! Poprawnie: ${question.ansText}', style: baloo(26, color: C.bad)),
-        const SizedBox(height: 6),
+        Text(tr('Prawie! Poprawnie: {0}', [question.ansText]), style: baloo(26, color: C.bad)),
+        SizedBox(height: 6),
         Text(question.expl, style: nunito(17)),
-        if (question.gridRows > 0) ...[const SizedBox(height: 10), DotGrid(question.gridRows, question.gridCols)],
+        if (question.gridRows > 0) ...[SizedBox(height: 10), DotGrid(question.gridRows, question.gridCols)],
       ]),
     );
   }
@@ -353,60 +354,60 @@ class _LessonScreenState extends State<LessonScreen> {
     return Panel(
       child: Column(children: [
         if (t > 0) ...[
-          Text('Nowa tabliczka: przez $t', textAlign: TextAlign.center, style: baloo(28)),
-          const SizedBox(height: 12),
+          Text(tr('Nowa tabliczka: przez {0}', [t]), textAlign: TextAlign.center, style: baloo(28)),
+          SizedBox(height: 12),
           GridView.count(
             crossAxisCount: 2,
             shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
+            physics: NeverScrollableScrollPhysics(),
             mainAxisSpacing: 6,
             crossAxisSpacing: 10,
             childAspectRatio: 4.2,
             children: [
               for (var k = 1; k <= 10; k++)
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  padding: EdgeInsets.symmetric(horizontal: 10),
                   decoration: BoxDecoration(color: C.bg, borderRadius: BorderRadius.circular(10)),
                   child: Row(children: [
-                    Expanded(child: Text('$t × $k =', style: nunito(17))),
+                    Expanded(child: Text('${t} × ${k} =', style: nunito(17))),
                     Text('${t * k}', style: nunito(17, weight: FontWeight.w800)),
                   ]),
                 ),
             ],
           ),
-          const SizedBox(height: 12),
+          SizedBox(height: 12),
           DotGrid(t, 4, bg: C.bg),
-          const SizedBox(height: 6),
-          Text('$t × 4 = $t ${pl(t, ['rząd', 'rzędy', 'rzędów'])} po 4 = ${t * 4}',
+          SizedBox(height: 6),
+          Text(tr('{0} × 4 = {1} {2} po 4 = {3}', [t, t, plt(t, tr('rząd|rzędy|rzędów')), t * 4]),
               style: nunito(14, weight: FontWeight.w700, color: C.muted)),
-          const SizedBox(height: 10),
-          Panel(color: C.bg, padding: const EdgeInsets.all(12), child: Text('💡 ${tips[t] ?? ''}', style: nunito(17))),
+          SizedBox(height: 10),
+          Panel(color: C.bg, padding: EdgeInsets.all(12), child: Text('💡 ${tips[t] ?? ''}', style: nunito(17))),
         ] else if (s.cards.isNotEmpty && s.passage != null) ...[
           Text('🏰 ${s.name}', textAlign: TextAlign.center, style: baloo(28)),
-          const SizedBox(height: 4),
-          Text('Przesuwaj karty palcem. Potem pytania!', textAlign: TextAlign.center, style: nunito(14, color: C.muted)),
-          const SizedBox(height: 10),
+          SizedBox(height: 4),
+          Text(tr('Przesuwaj karty palcem. Potem pytania!'), textAlign: TextAlign.center, style: nunito(14, color: C.muted)),
+          SizedBox(height: 10),
           FactCards(cards: s.cards),
         ] else if (s.passage != null) ...[
           Text('📖 ${s.passageTitle ?? s.name}', textAlign: TextAlign.center, style: baloo(28)),
-          const SizedBox(height: 4),
-          Text('Przeczytaj uważnie. Potem odpowiesz na pytania — tekst możesz otworzyć jeszcze raz.',
+          SizedBox(height: 4),
+          Text(tr('Przeczytaj uważnie. Potem odpowiesz na pytania — tekst możesz otworzyć jeszcze raz.'),
               textAlign: TextAlign.center, style: nunito(14, color: C.muted)),
-          const SizedBox(height: 12),
-          Panel(color: C.bg, padding: const EdgeInsets.all(16), child: Text(s.passage!, style: nunito(19, weight: FontWeight.w600).copyWith(height: 1.45))),
+          SizedBox(height: 12),
+          Panel(color: C.bg, padding: EdgeInsets.all(16), child: Text(s.passage!, style: nunito(19, weight: FontWeight.w600).copyWith(height: 1.45))),
           if (s.tip != null) ...[
-            const SizedBox(height: 10),
-            Panel(color: C.bg, padding: const EdgeInsets.all(12), child: Text('💡 ${s.tip}', style: nunito(16))),
+            SizedBox(height: 10),
+            Panel(color: C.bg, padding: EdgeInsets.all(12), child: Text('💡 ${s.tip}', style: nunito(16))),
           ],
         ] else ...[
           Text(s.name, style: baloo(28)),
-          const SizedBox(height: 12),
-          Panel(color: C.bg, padding: const EdgeInsets.all(12), child: Text('💡 ${s.tip}', style: nunito(18))),
-          const SizedBox(height: 12),
-          const DotGrid(3, 4, bg: C.bg),
+          SizedBox(height: 12),
+          Panel(color: C.bg, padding: EdgeInsets.all(12), child: Text('💡 ${s.tip}', style: nunito(18))),
+          SizedBox(height: 12),
+          DotGrid(3, 4, bg: C.bg),
         ],
-        const SizedBox(height: 16),
-        Btn(s.cards.isNotEmpty ? 'Znam karty! Pytania' : s.passage != null ? 'Przeczytałam! Pytania' : 'Rozumiem, zaczynamy!', () {
+        SizedBox(height: 16),
+        Btn(s.cards.isNotEmpty ? tr('Znam karty! Pytania') : s.passage != null ? tr('Przeczytałam! Pytania') : tr('Rozumiem, zaczynamy!'), () {
           if (t > 0) app.introduce(t);
           setState(() => showIntro = false);
         }, expand: true),
@@ -419,19 +420,19 @@ class _LessonScreenState extends State<LessonScreen> {
       context: context,
       isScrollControlled: true,
       backgroundColor: C.card,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
       builder: (ctx) => DraggableScrollableSheet(
         expand: false,
         initialChildSize: .8,
         maxChildSize: .95,
-        builder: (ctx, sc) => ListView(controller: sc, padding: const EdgeInsets.fromLTRB(20, 16, 20, 30), children: [
+        builder: (ctx, sc) => ListView(controller: sc, padding: EdgeInsets.fromLTRB(20, 16, 20, 30), children: [
           Center(child: Container(width: 44, height: 5, decoration: BoxDecoration(color: C.line, borderRadius: BorderRadius.circular(9)))),
-          const SizedBox(height: 12),
+          SizedBox(height: 12),
           Text('📖 ${s.passageTitle ?? s.name}', style: baloo(26)),
-          const SizedBox(height: 10),
+          SizedBox(height: 10),
           Text(s.passage!, style: nunito(19, weight: FontWeight.w600).copyWith(height: 1.45)),
-          const SizedBox(height: 16),
-          Btn('Wracam do pytań', () => Navigator.of(ctx).pop(), expand: true),
+          SizedBox(height: 16),
+          Btn(tr('Wracam do pytań'), () => Navigator.of(ctx).pop(), expand: true),
         ]),
       ),
     );
@@ -441,7 +442,7 @@ class _LessonScreenState extends State<LessonScreen> {
     final pics = question.choices!.every(isVisualSpec);
     Widget option(int i) {
       final txt = question.choices![i];
-      final picked = done && val == '$i';
+      final picked = done && val == '${i}';
       final isRight = i == question.ans;
       final candy = !done
           ? Candy.porcelain
@@ -455,13 +456,13 @@ class _LessonScreenState extends State<LessonScreen> {
         radius: 18,
         lip: 5,
         selection: true,
-        semanticLabel: 'Odpowiedź ${'abcd'[i]}',
+        semanticLabel: tr('Odpowiedź {0}', ['abcd'[i]]),
         padding: EdgeInsets.symmetric(horizontal: pics ? 6 : 14, vertical: pics ? 8 : 14),
         child: pics
-            ? Column(mainAxisSize: MainAxisSize.min, children: [label, const SizedBox(height: 4), taskVisual(txt, size: 84)])
+            ? Column(mainAxisSize: MainAxisSize.min, children: [label, SizedBox(height: 4), taskVisual(txt, size: 84)])
             : Row(children: [
                 label,
-                const SizedBox(width: 10),
+                SizedBox(width: 10),
                 Expanded(child: Text(txt, style: nunito(txt.length <= 2 ? 30 : 19, weight: FontWeight.w800, color: candy.text))),
               ]),
       );
@@ -469,35 +470,35 @@ class _LessonScreenState extends State<LessonScreen> {
 
     final n = question.choices!.length;
     return Panel(
-      padding: const EdgeInsets.fromLTRB(14, 22, 14, 18),
+      padding: EdgeInsets.fromLTRB(14, 22, 14, 18),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Shake(
           trigger: shakeId,
           child: Text(question.story ?? '', style: nunito(21, weight: FontWeight.w700).copyWith(height: 1.35)),
         ),
-        if (question.visual != null) ...[const SizedBox(height: 12), Center(child: taskVisual(question.visual!))],
-        const SizedBox(height: 16),
+        if (question.visual != null) ...[SizedBox(height: 12), Center(child: taskVisual(question.visual!))],
+        SizedBox(height: 16),
         if (pics)
           Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
             for (var i = 0; i < n; i++) ...[
-              if (i > 0) const SizedBox(width: 8),
+              if (i > 0) SizedBox(width: 8),
               Expanded(child: option(i)),
             ],
           ])
         else if (question.choices!.every((c) => c.length <= 2))
           Row(children: [
             for (var i = 0; i < n; i++) ...[
-              if (i > 0) const SizedBox(width: 10),
+              if (i > 0) SizedBox(width: 10),
               Expanded(child: option(i)),
             ],
           ])
         else
-          for (var i = 0; i < n; i++) Padding(padding: const EdgeInsets.only(bottom: 10), child: option(i)),
+          for (var i = 0; i < n; i++) Padding(padding: EdgeInsets.only(bottom: 10), child: option(i)),
         if (done) ...[
-          const SizedBox(height: 8),
+          SizedBox(height: 8),
           _feedback(question),
-          const SizedBox(height: 12),
-          Btn('Dalej', next, expand: true),
+          SizedBox(height: 12),
+          Btn(tr('Dalej'), next, expand: true),
         ],
       ]),
     );
@@ -507,16 +508,16 @@ class _LessonScreenState extends State<LessonScreen> {
     final l = widget.lesson;
     final mins = DateTime.now().difference(t0).inMinutes;
     final title = l.station == 0
-        ? 'Trening skończony!'
+        ? tr('Trening skończony!')
         : stationPassed
-            ? (gotStars == 3 ? 'Fantastycznie!' : 'Stacja zaliczona!')
-            : 'Prawie!';
+            ? (gotStars == 3 ? tr('Fantastycznie!') : tr('Stacja zaliczona!'))
+            : tr('Prawie!');
     return Panel(
-      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 26),
+      padding: EdgeInsets.symmetric(horizontal: 18, vertical: 26),
       child: Column(children: [
         Text(title, textAlign: TextAlign.center, style: baloo(40)),
         if (l.station > 0) ...[
-          const SizedBox(height: 10),
+          SizedBox(height: 10),
           Row(mainAxisAlignment: MainAxisAlignment.center, children: [
             for (var i = 0; i < 3; i++)
               TweenAnimationBuilder<double>(
@@ -531,7 +532,7 @@ class _LessonScreenState extends State<LessonScreen> {
                         style: TextStyle(
                           fontSize: i == 1 ? 64 : 50,
                           color: i < gotStars ? C.coin : C.line,
-                          shadows: i < gotStars ? const [Shadow(color: Color(0x88E09A00), blurRadius: 12)] : null,
+                          shadows: i < gotStars ? [Shadow(color: Color(0x88E09A00), blurRadius: 12)] : null,
                         )),
                   ),
                 ),
@@ -539,45 +540,45 @@ class _LessonScreenState extends State<LessonScreen> {
           ]),
           Text(
               stationPassed
-                  ? 'Celność: $firstAcc%'
-                  : 'Celność: $firstAcc%. Potrzebujesz ${passPercent(l.station)}% — spróbuj jeszcze raz, dasz radę!',
+                  ? tr('Celność: {0}%', [firstAcc])
+                  : tr('Celność: {0}%. Potrzebujesz {1}% — spróbuj jeszcze raz, dasz radę!', [firstAcc, passPercent(l.station)]),
               textAlign: TextAlign.center,
               style: nunito(17, weight: FontWeight.w700, color: stationPassed ? C.muted : C.bad)),
         ],
-        const SizedBox(height: 14),
+        SizedBox(height: 14),
         Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-          const CoinIcon(size: 52),
-          const SizedBox(width: 10),
-          Text('${earned > 0 ? '+' : ''}$earned', style: baloo(64, color: C.coinDark)),
+          CoinIcon(size: 52),
+          SizedBox(width: 10),
+          Text('${earned > 0 ? '+' : ''}${earned}', style: baloo(64, color: C.coinDark)),
         ]),
-        const SizedBox(height: 6),
-        Text('$ok dobrych odpowiedzi · $mins min · 🔥 ${app.streak()} dni', style: nunito(15, color: C.muted)),
+        SizedBox(height: 6),
+        Text(tr('{0} dobrych odpowiedzi · {1} min · 🔥 {2} dni', [ok, mins, app.streak()]), style: nunito(15, color: C.muted)),
         if (planetFinished) ...[
-          const SizedBox(height: 12),
+          SizedBox(height: 12),
           Panel(
               color: C.okBg,
-              padding: const EdgeInsets.all(12),
+              padding: EdgeInsets.all(12),
               child: Text(
-                  l.planet >= 10 ? '🏆 Gwiazda Mistrzów zdobyta! Jesteś mistrzynią!' : '🪐 Planeta ukończona! +50 pkt. Następna planeta czeka!',
+                  l.planet >= 10 ? tr('🏆 Gwiazda Mistrzów zdobyta! Jesteś mistrzynią!') : tr('🪐 Planeta ukończona! +50 pkt. Następna planeta czeka!'),
                   textAlign: TextAlign.center,
                   style: nunito(18, weight: FontWeight.w800, color: C.ok))),
         ],
         if (petStage(app.planetsDone) > app.petSeen) ...[
-          const SizedBox(height: 10),
-          Text('✨ ${app.petName} czuje, że coś się zmienia…', textAlign: TextAlign.center, style: nunito(18, weight: FontWeight.w800, color: C.gem)),
+          SizedBox(height: 10),
+          Text(tr('✨ {0} czuje, że coś się zmienia…', [app.petName]), textAlign: TextAlign.center, style: nunito(18, weight: FontWeight.w800, color: C.gem)),
         ],
         if (newSticker != null) ...[
-          const SizedBox(height: 10),
+          SizedBox(height: 10),
           GestureDetector(
             onTap: () => showSticker(context, newSticker!.$1, newSticker!.$2),
             child: Container(
-              padding: const EdgeInsets.all(10),
+              padding: EdgeInsets.all(10),
               decoration: BoxDecoration(color: newSticker!.$1.color.withValues(alpha: .15), borderRadius: BorderRadius.circular(16)),
               child: Row(children: [
                 Image.asset(newSticker!.$1.asset(newSticker!.$2), width: 60, height: 60),
-                const SizedBox(width: 10),
+                SizedBox(width: 10),
                 Expanded(
-                  child: Text('Nowa naklejka: ${newSticker!.$1.items[newSticker!.$2].$1}',
+                  child: Text(tr('Nowa naklejka: {0}', [newSticker!.$1.items[newSticker!.$2].$1]),
                       style: nunito(16, weight: FontWeight.w900)),
                 ),
               ]),
@@ -585,37 +586,37 @@ class _LessonScreenState extends State<LessonScreen> {
           ),
         ],
         for (final r in dailyRewards) ...[
-          const SizedBox(height: 8),
+          SizedBox(height: 8),
           TweenAnimationBuilder<double>(
             tween: Tween(begin: 0, end: 1),
-            duration: const Duration(milliseconds: 700),
+            duration: Duration(milliseconds: 700),
             curve: Curves.easeOutBack,
             builder: (_, v, child) => Transform.scale(scale: .5 + .5 * v, child: child),
             child: Container(
-              padding: const EdgeInsets.all(12),
+              padding: EdgeInsets.all(12),
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(16),
-                gradient: const LinearGradient(colors: [Color(0xFFFFE08A), Color(0xFFFF9A4D)]),
+                gradient: LinearGradient(colors: [Color(0xFFFFE08A), Color(0xFFFF9A4D)]),
               ),
               child: Text(r, textAlign: TextAlign.center, style: nunito(18, weight: FontWeight.w900, color: C.ink)),
             ),
           ),
         ],
         for (final b in newBadges) ...[
-          const SizedBox(height: 8),
+          SizedBox(height: 8),
           Panel(
               color: C.bg,
-              padding: const EdgeInsets.all(12),
-              child: Text('${b.$2} Nowa odznaka: ${b.$3}',
+              padding: EdgeInsets.all(12),
+              child: Text(tr('{0} Nowa odznaka: {1}', [b.$2, b.$3]),
                   textAlign: TextAlign.center, style: nunito(17, weight: FontWeight.w800))),
         ],
-        const SizedBox(height: 12),
+        SizedBox(height: 12),
         Text(
-            'Masz ${app.bal} pkt. ${app.robuxHint()}',
+            tr('Masz {0} pkt. {1}', [app.bal, app.robuxHint()]),
             textAlign: TextAlign.center,
             style: nunito(16, weight: FontWeight.w800)),
-        const SizedBox(height: 18),
-        Btn(stationPassed || l.station == 0 ? 'Dalej' : 'Wróć na planetę', () => Navigator.of(context).pop(true), expand: true),
+        SizedBox(height: 18),
+        Btn(stationPassed || l.station == 0 ? tr('Dalej') : tr('Wróć na planetę'), () => Navigator.of(context).pop(true), expand: true),
       ]),
     );
   }

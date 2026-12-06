@@ -1,4 +1,5 @@
 import 'dart:math';
+import 'i18n.dart';
 
 import 'package:flutter/material.dart';
 
@@ -6,17 +7,29 @@ import 'state.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
-const _dayNames = ['poniedziałek', 'wtorek', 'środa', 'czwartek', 'piątek', 'sobota', 'niedziela'];
-const _dayShort = ['Pn', 'Wt', 'Śr', 'Cz', 'Pt', 'So', 'Nd'];
-const _monthsGen = [
-  'stycznia', 'lutego', 'marca', 'kwietnia', 'maja', 'czerwca', //
-  'lipca', 'sierpnia', 'września', 'października', 'listopada', 'grudnia'
-];
+List<String> get _dayNames => switch (app.lang) {
+      'uk' => ['понеділок', 'вівторок', 'середа', 'четвер', "п'ятниця", 'субота', 'неділя'],
+      'ru' => ['понедельник', 'вторник', 'среда', 'четверг', 'пятница', 'суббота', 'воскресенье'],
+      'en' => ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'],
+      _ => ['poniedziałek', 'wtorek', 'środa', 'czwartek', 'piątek', 'sobota', 'niedziela'],
+    };
+List<String> get _dayShort => switch (app.lang) {
+      'uk' => ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Нд'],
+      'ru' => ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'],
+      'en' => ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'],
+      _ => ['Pn', 'Wt', 'Śr', 'Cz', 'Pt', 'So', 'Nd'],
+    };
+List<String> get _monthsGen => switch (app.lang) {
+      'uk' => ['січня', 'лютого', 'березня', 'квітня', 'травня', 'червня', 'липня', 'серпня', 'вересня', 'жовтня', 'листопада', 'грудня'],
+      'ru' => ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'],
+      'en' => ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
+      _ => ['stycznia', 'lutego', 'marca', 'kwietnia', 'maja', 'czerwca', 'lipca', 'sierpnia', 'września', 'października', 'listopada', 'grudnia'],
+    };
 
 String todayLabel() {
   final d = DateTime.now();
   final n = _dayNames[d.weekday - 1];
-  return '${n[0].toUpperCase()}${n.substring(1)}, ${d.day} ${_monthsGen[d.month - 1]}';
+  return app.lang == 'en' ? '${n}, ${_monthsGen[d.month - 1]} ${d.day}' : '${n[0].toUpperCase()}${n.substring(1)}, ${d.day} ${_monthsGen[d.month - 1]}';
 }
 
 /// Progress ring for today's goal (missions done / goal).
@@ -29,7 +42,7 @@ class GoalRing extends StatelessWidget {
     final v = (done / AppState.dailyGoal).clamp(0.0, 1.0).toDouble();
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: 0, end: v),
-      duration: const Duration(milliseconds: 900),
+      duration: Duration(milliseconds: 900),
       curve: Curves.easeOutBack,
       builder: (_, x, __) => SizedBox(
         width: size,
@@ -58,7 +71,7 @@ class _RingPainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeWidth = 6
       ..strokeCap = StrokeCap.round
-      ..shader = const SweepGradient(colors: [C.coin, Color(0xFF5BE39A), C.coin], transform: GradientRotation(-pi / 2))
+      ..shader = SweepGradient(colors: [C.coin, Color(0xFF5BE39A), C.coin], transform: GradientRotation(-pi / 2))
           .createShader(r));
   }
 
@@ -83,18 +96,18 @@ class WeekStrip extends StatelessWidget {
           final isToday = i == todayIdx;
           return Column(mainAxisSize: MainAxisSize.min, children: [
             Text(_dayShort[i], style: nunito(large ? 13 : 11, weight: FontWeight.w800, color: isToday ? C.coin : Colors.white60)),
-            const SizedBox(height: 2),
+            SizedBox(height: 2),
             AnimatedContainer(
-              duration: const Duration(milliseconds: 300),
+              duration: Duration(milliseconds: 300),
               width: sz,
               height: sz,
               alignment: Alignment.center,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                gradient: did ? const RadialGradient(colors: [Color(0xFFFFE08A), Color(0xFFFF8A3D)]) : null,
+                gradient: did ? RadialGradient(colors: [Color(0xFFFFE08A), Color(0xFFFF8A3D)]) : null,
                 color: did ? null : Colors.white.withValues(alpha: i > todayIdx ? .05 : .12),
                 border: Border.all(color: isToday ? C.coin : Colors.transparent, width: 2),
-                boxShadow: did ? [BoxShadow(color: const Color(0xFFFF8A3D).withValues(alpha: .5), blurRadius: 8)] : null,
+                boxShadow: did ? [BoxShadow(color: Color(0xFFFF8A3D).withValues(alpha: .5), blurRadius: 8)] : null,
               ),
               child: Text(did ? '🔥' : (i < todayIdx ? '·' : ''), style: TextStyle(fontSize: large ? 20 : 15, color: Colors.white38)),
             ),
@@ -115,16 +128,16 @@ class DayCard extends StatelessWidget {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        margin: const EdgeInsets.fromLTRB(14, 0, 14, 4),
-        padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+        margin: EdgeInsets.fromLTRB(14, 0, 14, 4),
+        padding: EdgeInsets.fromLTRB(12, 8, 12, 8),
         decoration: BoxDecoration(
           color: Colors.white.withValues(alpha: .09),
           borderRadius: BorderRadius.circular(18),
           border: Border.all(color: Colors.white24),
         ),
         child: Row(children: [
-          const GoalRing(size: 50),
-          const SizedBox(width: 10),
+          GoalRing(size: 50),
+          SizedBox(width: 10),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
@@ -132,13 +145,13 @@ class DayCard extends StatelessWidget {
                   child: Text(todayLabel(),
                       maxLines: 1, overflow: TextOverflow.ellipsis, style: nunito(14, weight: FontWeight.w900, color: Colors.white)),
                 ),
-                Text(st > 0 ? '🔥 $st' : '🔥 0', style: nunito(14, weight: FontWeight.w900, color: C.coin)),
+                Text(st > 0 ? '🔥 ${st}' : '🔥 0', style: nunito(14, weight: FontWeight.w900, color: C.coin)),
               ]),
-              const SizedBox(height: 4),
-              const WeekStrip(),
+              SizedBox(height: 4),
+              WeekStrip(),
               if (next != null) ...[
-                const SizedBox(height: 3),
-                Text('Seria ${next.$1} dni → +${next.$2} pkt', style: nunito(11, weight: FontWeight.w800, color: Colors.white60)),
+                SizedBox(height: 3),
+                Text(tr('Seria {0} dni → +{1} pkt', [next.$1, next.$2]), style: nunito(11, weight: FontWeight.w800, color: Colors.white60)),
               ],
             ]),
           ),
@@ -160,50 +173,50 @@ class DayScreen extends StatelessWidget {
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 560),
-            child: ListView(padding: const EdgeInsets.fromLTRB(16, 10, 16, 30), children: [
+            constraints: BoxConstraints(maxWidth: 560),
+            child: ListView(padding: EdgeInsets.fromLTRB(16, 10, 16, 30), children: [
               Row(children: [
                 CloseBtn(onTap: () => Navigator.of(context).pop(), label: '‹'),
-                const SizedBox(width: 12),
-                Expanded(child: Text('Mój dzień', style: baloo(32, color: Colors.white))),
+                SizedBox(width: 12),
+                Expanded(child: Text(tr('Mój dzień'), style: baloo(32, color: Colors.white))),
               ]),
-              const SizedBox(height: 6),
+              SizedBox(height: 6),
               Text(todayLabel(), style: nunito(18, weight: FontWeight.w900, color: C.coin)),
-              const SizedBox(height: 12),
+              SizedBox(height: 12),
               Panel(
                 child: Row(children: [
-                  const GoalRing(size: 86),
-                  const SizedBox(width: 14),
+                  GoalRing(size: 86),
+                  SizedBox(width: 14),
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text('Cel dnia: ${AppState.dailyGoal} misje', style: baloo(24)),
+                      Text(tr('Cel dnia: {0} misje', [AppState.dailyGoal]), style: baloo(24)),
                       Text(
                           goalDone
-                              ? 'Zrobione! Dostałaś +${AppState.goalBonus} pkt 🎉'
-                              : 'Za zrobienie celu: +${AppState.goalBonus} pkt',
+                              ? tr('Zrobione! Dostałaś +{0} pkt 🎉', [AppState.goalBonus])
+                              : tr('Za zrobienie celu: +{0} pkt', [AppState.goalBonus]),
                           style: nunito(15, weight: FontWeight.w700, color: goalDone ? C.ok : C.muted)),
                     ]),
                   ),
                 ]),
               ),
-              const SizedBox(height: 12),
-              Text('Dziś zrobiłaś', style: baloo(24, color: Colors.white)),
-              const SizedBox(height: 6),
+              SizedBox(height: 12),
+              Text(tr('Dziś zrobiłaś'), style: baloo(24, color: Colors.white)),
+              SizedBox(height: 6),
               Row(children: [
                 Expanded(child: _stat('🚀', '${d?.st ?? 0}', 'misji')),
-                const SizedBox(width: 8),
+                SizedBox(width: 8),
                 Expanded(child: _stat('✅', '${d?.ok ?? 0}', 'dobrze')),
-                const SizedBox(width: 8),
+                SizedBox(width: 8),
                 Expanded(child: _stat('🪙', '${max(0, d?.pts ?? 0)}', 'pkt')),
               ]),
-              const SizedBox(height: 16),
-              Text('Ten tydzień', style: baloo(24, color: Colors.white)),
-              const SizedBox(height: 8),
-              const WeekStrip(large: true),
-              const SizedBox(height: 18),
-              Text('Seria: $st ${st == 1 ? 'dzień' : 'dni'} z rzędu 🔥', style: baloo(24, color: Colors.white)),
-              Text('Zrób choć jedną misję każdego dnia, a dostaniesz nagrody!', style: nunito(14, color: Colors.white70)),
-              const SizedBox(height: 10),
+              SizedBox(height: 16),
+              Text(tr('Ten tydzień'), style: baloo(24, color: Colors.white)),
+              SizedBox(height: 8),
+              WeekStrip(large: true),
+              SizedBox(height: 18),
+              Text(tr('Seria: {0} {1} z rzędu 🔥', [st, plt(st, tr('dzień|dni|dni'))]), style: baloo(24, color: Colors.white)),
+              Text(tr('Zrób choć jedną misję każdego dnia, a dostaniesz nagrody!'), style: nunito(14, color: Colors.white70)),
+              SizedBox(height: 10),
               for (final r in AppState.streakRewards) _reward(r, st),
             ]),
           ),
@@ -213,9 +226,9 @@ class DayScreen extends StatelessWidget {
   }
 
   Widget _stat(String icon, String v, String l) => Panel(
-        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
+        padding: EdgeInsets.symmetric(vertical: 10, horizontal: 8),
         child: Column(children: [
-          Text(icon, style: const TextStyle(fontSize: 24)),
+          Text(icon, style: TextStyle(fontSize: 24)),
           Text(v, style: baloo(26)),
           Text(l, style: nunito(12, weight: FontWeight.w700, color: C.muted)),
         ]),
@@ -225,36 +238,36 @@ class DayScreen extends StatelessWidget {
     final got = app.streakClaimed.contains(r.$1);
     final prog = (st / r.$1).clamp(0.0, 1.0).toDouble();
     return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
+      padding: EdgeInsets.only(bottom: 8),
       child: Container(
-        padding: const EdgeInsets.all(12),
+        padding: EdgeInsets.all(12),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(18),
-          gradient: got ? const LinearGradient(colors: [Color(0xFFFFF4C2), Color(0xFFFFD45C)]) : null,
+          gradient: got ? LinearGradient(colors: [Color(0xFFFFF4C2), Color(0xFFFFD45C)]) : null,
           color: got ? null : C.card,
         ),
         child: Row(children: [
-          Text(got ? '🏆' : '🎁', style: const TextStyle(fontSize: 30)),
-          const SizedBox(width: 10),
+          Text(got ? '🏆' : '🎁', style: TextStyle(fontSize: 30)),
+          SizedBox(width: 10),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('${r.$1} dni z rzędu', style: nunito(17, weight: FontWeight.w900)),
+              Text(tr('{0} dni z rzędu', [r.$1]), style: nunito(17, weight: FontWeight.w900)),
               if (!got) ...[
-                const SizedBox(height: 4),
+                SizedBox(height: 4),
                 ClipRRect(
                   borderRadius: BorderRadius.circular(9),
                   child: LinearProgressIndicator(
                     value: prog,
                     minHeight: 8,
                     backgroundColor: C.line,
-                    valueColor: const AlwaysStoppedAnimation(Color(0xFFFF8A3D)),
+                    valueColor: AlwaysStoppedAnimation(Color(0xFFFF8A3D)),
                   ),
                 ),
               ] else
-                Text('Odebrane!', style: nunito(14, weight: FontWeight.w800, color: C.ok)),
+                Text(tr('Odebrane!'), style: nunito(14, weight: FontWeight.w800, color: C.ok)),
             ]),
           ),
-          const SizedBox(width: 10),
+          SizedBox(width: 10),
           Text('+${r.$2}', style: baloo(24, color: C.coinDark)),
         ]),
       ),

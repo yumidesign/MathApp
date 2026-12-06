@@ -52,7 +52,7 @@ class _ClockPainter extends CustomPainter {
     for (var n = 1; n <= 12; n++) {
       final a = n * pi / 6;
       final tp = TextPainter(
-        text: TextSpan(text: '$n', style: TextStyle(fontSize: r * .26, fontWeight: FontWeight.w800, color: C.ink)),
+        text: TextSpan(text: '${n}', style: TextStyle(fontSize: r * .26, fontWeight: FontWeight.w800, color: C.ink)),
         textDirection: TextDirection.ltr,
       )..layout();
       final pos = ctr + Offset(sin(a), -cos(a)) * (r * .7);
@@ -113,7 +113,7 @@ class _ThermoPainter extends CustomPainter {
       if (big) {
         final tp = TextPainter(
           text: TextSpan(
-              text: v == 0 ? '0' : '$v',
+              text: v == 0 ? '0' : '${v}',
               style: TextStyle(fontSize: s.width * .14, fontWeight: v == 0 ? FontWeight.w900 : FontWeight.w600, color: C.ink)),
           textDirection: TextDirection.ltr,
         )..layout();
@@ -154,8 +154,8 @@ class RectFigure extends StatelessWidget {
             child: const Text('🌱', style: TextStyle(fontSize: 26)),
           ),
         ),
-        Positioned(left: 30, width: w, top: h + 16, child: Text('$a m', textAlign: TextAlign.center, style: nunito(17, weight: FontWeight.w800))),
-        Positioned(left: w + 36, top: 10, height: h, child: Center(child: Text('$b m', style: nunito(17, weight: FontWeight.w800)))),
+        Positioned(left: 30, width: w, top: h + 16, child: Text('${a} m', textAlign: TextAlign.center, style: nunito(17, weight: FontWeight.w800))),
+        Positioned(left: w + 36, top: 10, height: h, child: Center(child: Text('${b} m', style: nunito(17, weight: FontWeight.w800)))),
       ]),
     );
   }

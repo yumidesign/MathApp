@@ -1,5 +1,7 @@
+import 'dart:ui' show PlatformDispatcher;
 import 'dart:convert';
 import 'dart:math';
+import 'i18n.dart';
 
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -39,6 +41,11 @@ class AppState extends ChangeNotifier {
   String name = '';
   int age = 0; // 0 = not set
   String petKind = 'lumi', petName = 'Lumi';
+  String lang = _deviceLang();
+  static String _deviceLang() {
+    final l = PlatformDispatcher.instance.locale.languageCode;
+    return const ['pl', 'uk', 'ru', 'en'].contains(l) ? l : 'pl';
+  }
   bool sound = true, voice = true;
   Map<String, int> stickers = {}; // pack id -> how many stickers collected
   List<String> stickersSeen = [];
@@ -86,6 +93,7 @@ class AppState extends ChangeNotifier {
         'age': age,
         'petKind': petKind,
         'petName': petName,
+        'lang': lang,
         'sound': sound,
         'voice': voice,
         'stickers': stickers,
@@ -125,6 +133,7 @@ class AppState extends ChangeNotifier {
     age = (j['age'] ?? 0) as int;
     petKind = (j['petKind'] ?? 'lumi') as String;
     petName = (j['petName'] ?? 'Lumi') as String;
+    lang = (j['lang'] ?? _deviceLang()) as String;
     sound = (j['sound'] ?? true) as bool;
     voice = (j['voice'] ?? true) as bool;
     stickers = ((j['stickers'] ?? {}) as Map).map((k, v) => MapEntry(k as String, (v as num).toInt()));
@@ -178,19 +187,19 @@ class AppState extends ChangeNotifier {
   int xpFor(int lvl) => 50 * (lvl - 1) * (lvl - 1);
 
   // ---------- badges ----------
-  static const badgeList = [
-    ('first', '🎉', 'Pierwsza lekcja'),
-    ('streak3', '🔥', '3 dni z rzędu'),
-    ('streak7', '🌟', '7 dni z rzędu'),
-    ('lessons10', '🏅', '10 lekcji'),
-    ('table', '⭐', 'Mistrzyni tabliczki'),
-    ('robux', '💰', 'Pierwsze Robuxy'),
-    ('hatch', '🐣', 'Wyklucie!'),
-    ('planet3', '🪐', '3 planety'),
-    ('cosmic', '🌌', 'Kosmiczna forma'),
-    ('reader', '📚', 'Planeta wiedzy'),
-    ('scholar', '🎓', 'Wszystkie planety wiedzy'),
-    ('streak14', '🏆', '14 dni z rzędu'),
+  static List<(String, String, String)> get badgeList => [
+    ('first', '🎉', tr('Pierwsza lekcja')),
+    ('streak3', '🔥', tr('3 dni z rzędu')),
+    ('streak7', '🌟', tr('7 dni z rzędu')),
+    ('lessons10', '🏅', tr('10 lekcji')),
+    ('table', '⭐', tr('Mistrzyni tabliczki')),
+    ('robux', '💰', tr('Pierwsze Robuxy')),
+    ('hatch', '🐣', tr('Wyklucie!')),
+    ('planet3', '🪐', tr('3 planety')),
+    ('cosmic', '🌌', tr('Kosmiczna forma')),
+    ('reader', '📚', tr('Planeta wiedzy')),
+    ('scholar', '🎓', tr('Wszystkie planety wiedzy')),
+    ('streak14', '🏆', tr('14 dni z rzędu')),
   ];
 
   /// Grants badges whose condition is met; returns the newly earned ones.
@@ -221,7 +230,7 @@ class AppState extends ChangeNotifier {
   }
 
   // ---------- planets ----------
-  int starsAt(int p, int s) => stars['$p:$s'] ?? 0;
+  int starsAt(int p, int s) => stars['${p}:${s}'] ?? 0;
   bool passed(int p, int s) => starsAt(p, s) > 0;
   bool planetDone(int p) => passed(p, 5);
   int get planetsDone {
@@ -258,14 +267,14 @@ class AppState extends ChangeNotifier {
     if (todayStations >= dailyGoal && goalDay != today()) {
       goalDay = today();
       addPts(goalBonus);
-      out.add('🎯 Cel dnia zrobiony! +$goalBonus pkt');
+      out.add(tr('🎯 Cel dnia zrobiony! +{0} pkt', [goalBonus]));
     }
     final st = streak();
     for (final r in streakRewards) {
       if (st >= r.$1 && !streakClaimed.contains(r.$1)) {
         streakClaimed.add(r.$1);
         addPts(r.$2);
-        out.add('🔥 Seria ${r.$1} dni! +${r.$2} pkt');
+        out.add(tr('🔥 Seria {0} dni! +{1} pkt', [r.$1, r.$2]));
       }
     }
     if (out.isNotEmpty) save();
@@ -288,7 +297,7 @@ class AppState extends ChangeNotifier {
     final ok = acc >= pass;
     final first = ok && !passed(p, s);
     final wasDone = planetDone(p);
-    if (ok && newStars > starsAt(p, s)) stars['$p:$s'] = newStars;
+    if (ok && newStars > starsAt(p, s)) stars['${p}:${s}'] = newStars;
     if (ok) {
       final d = day();
       d.lesson = true;
@@ -361,10 +370,10 @@ class AppState extends ChangeNotifier {
   int streak() {
     var n = 0;
     var x = DateTime.now();
-    if (!(days[today()]?.lesson ?? false)) x = x.subtract(const Duration(days: 1));
+    if (!(days[today()]?.lesson ?? false)) x = x.subtract(Duration(days: 1));
     while (days[ymd(x)]?.lesson ?? false) {
       n++;
-      x = x.subtract(const Duration(days: 1));
+      x = x.subtract(Duration(days: 1));
     }
     return n;
   }
@@ -398,11 +407,11 @@ class AppState extends ChangeNotifier {
   /// Short hint for the home screen / lesson result.
   String robuxHint() {
     final best = bestAffordable, next = nextPack;
-    if (best == null && next != null) return 'Do ${next.$1} Robux brakuje ${next.$3 - bal} pkt';
+    if (best == null && next != null) return tr('Do {0} Robux brakuje {1} pkt', [next.$1, next.$3 - bal]);
     if (best != null && next != null) {
-      return 'Możesz wziąć ${best.$1} Robux! Albo zbieraj do ${next.$1} — jeszcze ${next.$3 - bal} pkt';
+      return tr('Możesz wziąć {0} Robux! Albo zbieraj do {1} — jeszcze {2} pkt', [best.$1, next.$1, next.$3 - bal]);
     }
-    return 'Masz dość nawet na ${best!.$1} Robux! 🎉';
+    return tr('Masz dość nawet na {0} Robux! 🎉', [best!.$1]);
   }
 
   /// Progress (0..1) toward the next package (or full when all are affordable).
@@ -441,7 +450,7 @@ class AppState extends ChangeNotifier {
 
 
   // ---------- mastery ----------
-  String fk(int t, int k) => '${t}x$k';
+  String fk(int t, int k) => '${t}x${k}';
   int box(int t, int k) => facts[fk(t, k)] ?? 0;
   double mastery(int t) {
     var s = 0;

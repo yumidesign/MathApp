@@ -1,4 +1,5 @@
 import 'dart:math';
+import 'i18n.dart';
 
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter_tts/flutter_tts.dart';
@@ -28,7 +29,7 @@ class Sfx {
     try {
       final p = _player();
       await p.stop();
-      await p.play(AssetSource('sfx/$name.wav'), volume: volume);
+      await p.play(AssetSource('sfx/${name}.wav'), volume: volume);
     } catch (_) {}
   }
 
@@ -61,7 +62,7 @@ class Sfx {
     _lastSpeak = DateTime.now();
     try {
       final t = _tts ??= FlutterTts();
-      await t.setLanguage('pl-PL');
+      await t.setLanguage(const {'pl': 'pl-PL', 'uk': 'uk-UA', 'ru': 'ru-RU', 'en': 'en-US'}[app.lang] ?? 'pl-PL');
       await t.setSpeechRate(.48);
       await t.setPitch(app.petKind == 'smok' ? 1.0 : 1.45);
       await t.setVolume(.9);
@@ -72,11 +73,11 @@ class Sfx {
   static String greet() {
     final n = app.name.isEmpty ? '' : ', ${app.name}';
     final lines = [
-      'Cześć$n!',
-      'Hej$n! Lecimy na planetę?',
-      'Ale fajnie, że jesteś$n!',
-      'Policzymy coś razem?',
-      'Jestem ${app.petName}!',
+      tr('Cześć{0}!', [n]),
+      tr('Hej{0}! Lecimy na planetę?', [n]),
+      tr('Ale fajnie, że jesteś{0}!', [n]),
+      tr('Policzymy coś razem?'),
+      tr('Jestem {0}!', [app.petName]),
     ];
     return lines[_rng.nextInt(lines.length)];
   }

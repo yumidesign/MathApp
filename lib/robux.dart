@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'i18n.dart';
 
 import 'effects.dart';
 import 'state.dart';
@@ -20,34 +21,34 @@ class RobuxScreen extends StatelessWidget {
       builder: (ctx) => Dialog(
         backgroundColor: Colors.transparent,
         child: Panel(
-          padding: const EdgeInsets.all(22),
+          padding: EdgeInsets.all(22),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Text('Wymienić na $robux Robux?', textAlign: TextAlign.center, style: baloo(30)),
-            const SizedBox(height: 8),
+            Text(tr('Wymienić na {0} Robux?', [robux]), textAlign: TextAlign.center, style: baloo(30)),
+            SizedBox(height: 8),
             Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-              const CoinIcon(size: 30),
-              const SizedBox(width: 6),
-              Text('−$cost pkt', style: baloo(30, color: C.bad)),
+              CoinIcon(size: 30),
+              SizedBox(width: 6),
+              Text(tr('−{0} pkt', [cost]), style: baloo(30, color: C.bad)),
             ]),
-            const SizedBox(height: 6),
-            Text('Zostanie Ci ${app.bal - cost} pkt. Mama dostanie prośbę i kupi Robuxy.',
+            SizedBox(height: 6),
+            Text(tr('Zostanie Ci {0} pkt. Mama dostanie prośbę i kupi Robuxy.', [app.bal - cost]),
                 textAlign: TextAlign.center, style: nunito(16, color: C.muted)),
             if (after != null) ...[
-              const SizedBox(height: 12),
+              SizedBox(height: 12),
               Panel(
                 color: C.okBg,
-                padding: const EdgeInsets.all(12),
+                padding: EdgeInsets.all(12),
                 child: Text(
-                    '💡 Albo zbieraj dalej: jeszcze ${after.$3 - app.bal} pkt i dostaniesz ${after.$1} Robux'
-                    '${after.$2 > 0 ? ' (o ${after.$2}% taniej!)' : ''}.',
+                    tr('💡 Albo zbieraj dalej: jeszcze {0} pkt i dostaniesz {1} Robux', [after.$3 - app.bal, after.$1])
+                    '${after.$2 > 0 ? tr(' (o {0}% taniej!)', [after.$2]) : ''}.',
                     textAlign: TextAlign.center,
                     style: nunito(16, weight: FontWeight.w800, color: C.ok)),
               ),
             ],
-            const SizedBox(height: 16),
-            Btn('Tak, wymieniam!', () => Navigator.of(ctx).pop(true), kind: BtnKind.success, expand: true),
-            const SizedBox(height: 10),
-            Btn('Zbieram dalej', () => Navigator.of(ctx).pop(false), kind: BtnKind.secondary, expand: true),
+            SizedBox(height: 16),
+            Btn(tr('Tak, wymieniam!'), () => Navigator.of(ctx).pop(true), kind: BtnKind.success, expand: true),
+            SizedBox(height: 10),
+            Btn(tr('Zbieram dalej'), () => Navigator.of(ctx).pop(false), kind: BtnKind.secondary, expand: true),
           ]),
         ),
       ),
@@ -61,18 +62,18 @@ class RobuxScreen extends StatelessWidget {
           backgroundColor: Colors.transparent,
           child: Stack(alignment: Alignment.center, children: [
             Panel(
-              padding: const EdgeInsets.all(22),
+              padding: EdgeInsets.all(22),
               child: Column(mainAxisSize: MainAxisSize.min, children: [
                 Image.asset('assets/img/chest_open.webp', width: 170, height: 160),
-                Text('Prośba wysłana!', style: baloo(32), textAlign: TextAlign.center),
-                const SizedBox(height: 6),
-                Text('$robux Robux czeka na mamę. Pokaż jej telefon — potwierdzi w panelu rodzica, kiedy kupi.',
+                Text(tr('Prośba wysłana!'), style: baloo(32), textAlign: TextAlign.center),
+                SizedBox(height: 6),
+                Text(tr('{0} Robux czeka na mamę. Pokaż jej telefon — potwierdzi w panelu rodzica, kiedy kupi.', [robux]),
                     textAlign: TextAlign.center, style: nunito(16, color: C.muted)),
-                const SizedBox(height: 16),
-                Btn('Super!', () => Navigator.of(ctx).pop(), expand: true),
+                SizedBox(height: 16),
+                Btn(tr('Super!'), () => Navigator.of(ctx).pop(), expand: true),
               ]),
             ),
-            const Positioned.fill(child: ConfettiBurst(count: 70)),
+            Positioned.fill(child: ConfettiBurst(count: 70)),
           ]),
         ),
       );
@@ -89,63 +90,63 @@ class RobuxScreen extends StatelessWidget {
           body: SafeArea(
             child: Center(
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 560),
-                child: ListView(padding: const EdgeInsets.fromLTRB(16, 10, 16, 30), children: [
+                constraints: BoxConstraints(maxWidth: 560),
+                child: ListView(padding: EdgeInsets.fromLTRB(16, 10, 16, 30), children: [
                   Row(children: [
                     CloseBtn(onTap: () => Navigator.of(context).pop(), label: '‹'),
-                    const SizedBox(width: 12),
-                    Expanded(child: Text('Skarbiec Robux', style: baloo(32, color: Colors.white))),
+                    SizedBox(width: 12),
+                    Expanded(child: Text(tr('Skarbiec Robux'), style: baloo(32, color: Colors.white))),
                   ]),
-                  const SizedBox(height: 14),
+                  SizedBox(height: 14),
                   // ---------- balance ----------
                   Panel(
                     child: Column(children: [
-                      Text('Masz', style: nunito(15, weight: FontWeight.w700, color: C.muted)),
+                      Text(tr('Masz'), style: nunito(15, weight: FontWeight.w700, color: C.muted)),
                       Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                        const CoinIcon(size: 46),
-                        const SizedBox(width: 10),
-                        Text('${app.bal} pkt', style: baloo(48, color: C.coinDark)),
+                        CoinIcon(size: 46),
+                        SizedBox(width: 10),
+                        Text(tr('{0} pkt', [app.bal]), style: baloo(48, color: C.coinDark)),
                       ]),
-                      const SizedBox(height: 6),
+                      SizedBox(height: 6),
                       Text(
                           next == null
-                              ? 'Masz dość na każdy pakiet! 🎉'
-                              : 'Do ${next.$1} Robux brakuje ${next.$3 - app.bal} pkt',
+                              ? tr('Masz dość na każdy pakiet! 🎉')
+                              : tr('Do {0} Robux brakuje {1} pkt', [next.$1, next.$3 - app.bal]),
                           textAlign: TextAlign.center,
                           style: nunito(17, weight: FontWeight.w800)),
-                      const SizedBox(height: 8),
+                      SizedBox(height: 8),
                       ClipRRect(
                         borderRadius: BorderRadius.circular(99),
                         child: LinearProgressIndicator(
                           value: app.robuxProgress,
                           minHeight: 14,
                           backgroundColor: C.line,
-                          valueColor: const AlwaysStoppedAnimation(C.coin),
+                          valueColor: AlwaysStoppedAnimation(C.coin),
                         ),
                       ),
-                      const SizedBox(height: 8),
-                      Text('Im dłużej zbierasz, tym taniej wychodzą większe pakiety!',
+                      SizedBox(height: 8),
+                      Text(tr('Im dłużej zbierasz, tym taniej wychodzą większe pakiety!'),
                           textAlign: TextAlign.center, style: nunito(14, color: C.muted)),
                     ]),
                   ),
-                  const SizedBox(height: 14),
+                  SizedBox(height: 14),
                   // ---------- packages ----------
                   for (final p in app.packs) _pack(context, p),
                   // ---------- waiting for mum ----------
                   if (app.pending.isNotEmpty) ...[
-                    const SizedBox(height: 10),
-                    Text('Czeka na mamę', style: baloo(24, color: Colors.white)),
-                    const SizedBox(height: 8),
+                    SizedBox(height: 10),
+                    Text(tr('Czeka na mamę'), style: baloo(24, color: Colors.white)),
+                    SizedBox(height: 8),
                     for (final r in app.pending)
                       Padding(
-                        padding: const EdgeInsets.only(bottom: 8),
+                        padding: EdgeInsets.only(bottom: 8),
                         child: Panel(
-                          padding: const EdgeInsets.all(14),
+                          padding: EdgeInsets.all(14),
                           child: Row(children: [
-                            const Text('⏳', style: TextStyle(fontSize: 26)),
-                            const SizedBox(width: 10),
+                            Text('⏳', style: TextStyle(fontSize: 26)),
+                            SizedBox(width: 10),
                             Expanded(
-                              child: Text('${r['robux']} Robux · ${r['pts']} pkt · ${r['d']}',
+                              child: Text(tr('{0} Robux · {1} pkt · {2}', [r['robux'], r['pts'], r['d']]),
                                   style: nunito(16, weight: FontWeight.w800)),
                             ),
                           ]),
@@ -153,11 +154,11 @@ class RobuxScreen extends StatelessWidget {
                       ),
                   ],
                   if (app.log.isNotEmpty) ...[
-                    const SizedBox(height: 10),
-                    Text('Już dostałaś', style: baloo(24, color: Colors.white)),
-                    const SizedBox(height: 6),
+                    SizedBox(height: 10),
+                    Text(tr('Już dostałaś'), style: baloo(24, color: Colors.white)),
+                    SizedBox(height: 6),
                     for (final r in app.log.reversed.take(6))
-                      Text('✅ ${r['robux']} Robux · ${r['d']}', style: nunito(15, color: Colors.white70)),
+                      Text(tr('✅ {0} Robux · {1}', [r['robux'], r['d']]), style: nunito(15, color: Colors.white70)),
                   ],
                 ]),
               ),
@@ -173,15 +174,15 @@ class RobuxScreen extends StatelessWidget {
     final can = app.bal >= cost;
     final prog = (app.bal / cost).clamp(0.0, 1.0).toDouble();
     return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
+      padding: EdgeInsets.only(bottom: 12),
       child: Container(
-        padding: const EdgeInsets.all(16),
+        padding: EdgeInsets.all(16),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(22),
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: can ? const [Color(0xFFFFF4C2), Color(0xFFFFD45C)] : const [Color(0xFFFFFFFF), Color(0xFFEEF3FA)],
+            colors: can ? [Color(0xFFFFF4C2), Color(0xFFFFD45C)] : [Color(0xFFFFFFFF), Color(0xFFEEF3FA)],
           ),
           border: can ? Border.all(color: C.coin, width: 2.5) : null,
           boxShadow: e1,
@@ -189,27 +190,27 @@ class RobuxScreen extends StatelessWidget {
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
             Image.asset(robux >= 1700 ? 'assets/img/chest_open.webp' : 'assets/img/chest_closed.webp', width: 54, height: 54),
-            const SizedBox(width: 12),
+            SizedBox(width: 12),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('$robux Robux', style: baloo(28)),
+                Text(tr('{0} Robux', [robux]), style: baloo(28)),
                 Row(children: [
-                  const CoinIcon(size: 18),
-                  const SizedBox(width: 4),
-                  Text('$cost pkt', style: nunito(16, weight: FontWeight.w800, color: C.coinDark)),
+                  CoinIcon(size: 18),
+                  SizedBox(width: 4),
+                  Text(tr('{0} pkt', [cost]), style: nunito(16, weight: FontWeight.w800, color: C.coinDark)),
                 ]),
               ]),
             ),
             if (bonus > 0)
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                padding: EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                 decoration: BoxDecoration(color: C.ok, borderRadius: BorderRadius.circular(99)),
-                child: Text('−$bonus%', style: nunito(14, weight: FontWeight.w900, color: Colors.white)),
+                child: Text('−${bonus}%', style: nunito(14, weight: FontWeight.w900, color: Colors.white)),
               ),
           ]),
-          const SizedBox(height: 10),
+          SizedBox(height: 10),
           if (can)
-            Btn('Wymień na $robux Robux', () => _ask(context, p), kind: BtnKind.success, expand: true)
+            Btn(tr('Wymień na {0} Robux', [robux]), () => _ask(context, p), kind: BtnKind.success, expand: true)
           else ...[
             ClipRRect(
               borderRadius: BorderRadius.circular(99),
@@ -217,11 +218,11 @@ class RobuxScreen extends StatelessWidget {
                 value: prog,
                 minHeight: 10,
                 backgroundColor: C.line,
-                valueColor: const AlwaysStoppedAnimation(C.coin),
+                valueColor: AlwaysStoppedAnimation(C.coin),
               ),
             ),
-            const SizedBox(height: 6),
-            Text('Brakuje ${cost - app.bal} pkt · to około ${((cost - app.bal) / 150).ceil()} ${((cost - app.bal) / 150).ceil() == 1 ? 'dzień' : 'dni'} nauki',
+            SizedBox(height: 6),
+            Text(tr('Brakuje {0} pkt · to około {1} {2} nauki', [cost - app.bal, ((cost - app.bal) / 150).ceil(), plt(((cost - app.bal) / 150).ceil(), tr('dzień|dni|dni'))]),
                 style: nunito(14, weight: FontWeight.w700, color: C.muted)),
           ],
         ]),

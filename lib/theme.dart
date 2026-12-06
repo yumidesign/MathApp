@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'state.dart';
+
 /// Colour tokens — same names as the Figma "Tokens" collection.
 class C {
   static const bg = Color(0xFFE6F4FF);
@@ -26,12 +28,13 @@ class C {
 
 /// Rounded display face (Latin only — use [nunito] for Cyrillic text).
 TextStyle baloo(double size, {Color color = C.ink, double height = 1.05}) => TextStyle(
-      fontFamily: 'Baloo2',
+      // Baloo 2 has no Cyrillic: Ukrainian/Russian headings use heavy Nunito.
+      fontFamily: (app.lang == 'uk' || app.lang == 'ru') ? 'Nunito' : 'Baloo2',
       fontSize: size,
       height: height,
       color: color,
       fontWeight: FontWeight.w800,
-      fontVariations: const [FontVariation('wght', 800)],
+      fontVariations: [FontVariation('wght', (app.lang == 'uk' || app.lang == 'ru') ? 900 : 800)],
     );
 
 TextStyle nunito(double size, {FontWeight weight = FontWeight.w400, Color color = C.ink, double height = 1.4}) =>

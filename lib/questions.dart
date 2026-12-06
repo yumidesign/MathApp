@@ -1,4 +1,5 @@
 import 'dart:math';
+import 'i18n.dart';
 
 import 'state.dart';
 
@@ -15,16 +16,16 @@ String pl(int n, List<String> f) {
   return f[2];
 }
 
-const tips = {
-  2: 'Mnożenie przez 2 to podwajanie: 2 × 7 = 7 + 7 = 14.',
-  10: 'Przez 10 jest najłatwiej: dopisz zero! 10 × 6 = 60.',
-  5: 'Wyniki zawsze kończą się na 0 albo 5. 5 × 8 to połowa z 10 × 8 = 80, czyli 40.',
-  3: 'Licz trójkami: 3, 6, 9, 12, 15, 18, 21, 24, 27, 30.',
-  4: 'Podwój dwa razy: 4 × 6 → 6 + 6 = 12 → 12 + 12 = 24.',
-  6: '6 × liczba = 5 × liczba + jeszcze raz ta liczba. 6 × 7 = 35 + 7 = 42.',
-  7: 'Trudny, ale da się! Zapamiętaj: 5, 6, 7, 8 → 56 = 7 × 8.',
-  8: 'Podwój trzy razy: 8 × 3 → 6 → 12 → 24.',
-  9: 'Sztuczka: suma cyfr wyniku zawsze daje 9. 9 × 6 = 54, a 5 + 4 = 9.',
+Map<int, String> get tips => {
+  2: tr('Mnożenie przez 2 to podwajanie: 2 × 7 = 7 + 7 = 14.'),
+  10: tr('Przez 10 jest najłatwiej: dopisz zero! 10 × 6 = 60.'),
+  5: tr('Wyniki zawsze kończą się na 0 albo 5. 5 × 8 to połowa z 10 × 8 = 80, czyli 40.'),
+  3: tr('Licz trójkami: 3, 6, 9, 12, 15, 18, 21, 24, 27, 30.'),
+  4: tr('Podwój dwa razy: 4 × 6 → 6 + 6 = 12 → 12 + 12 = 24.'),
+  6: tr('6 × liczba = 5 × liczba + jeszcze raz ta liczba. 6 × 7 = 35 + 7 = 42.'),
+  7: tr('Trudny, ale da się! Zapamiętaj: 5, 6, 7, 8 → 56 = 7 × 8.'),
+  8: tr('Podwój trzy razy: 8 × 3 → 6 → 12 → 24.'),
+  9: tr('Sztuczka: suma cyfr wyniku zawsze daje 9. 9 × 6 = 54, a 5 + 4 = 9.'),
 };
 
 class Q {
@@ -41,7 +42,7 @@ class Q {
 
   /// Picture above the question: `rect:A:B` (rectangle with sides), `clock:H:M`, `thermo:T`.
   final String? visual;
-  const Q({
+  Q({
     this.choices,
     this.visual,
     required this.key,
@@ -58,20 +59,20 @@ class Q {
 
   /// Right answer as text for the feedback line.
   String get ansText {
-    if (choices == null) return '$ans';
+    if (choices == null) return '${ans}';
     final c = choices![ans];
-    if (c.startsWith('clock:') || c.startsWith('thermo:')) return 'obrazek ${'abcd'[ans]}';
+    if (c.startsWith('clock:') || c.startsWith('thermo:')) return tr('obrazek {0}', ['abcd'[ans]]);
     return c;
   }
 }
 
-String _fk(int t, int k) => '${t}x$k';
+String _fk(int t, int k) => '${t}x${k}';
 
 Q qMul(int t, int k) {
   final sw = _r.nextBool();
   final a = sw ? k : t, b = sw ? t : k;
-  final sum = a <= 6 ? ':\n${List.filled(a, '$b').join(' + ')} = ${a * b}' : '.';
-  return Q(key: _fk(t, k), ans: t * k, pre: '$a × $b =', expl: '$a × $b to $a razy po $b$sum', gridRows: a, gridCols: b);
+  final sum = a <= 6 ? ':\n${List.filled(a, '${b}').join(' + ')} = ${a * b}' : '.';
+  return Q(key: _fk(t, k), ans: t * k, pre: '${a} × ${b} =', expl: tr('{0} × {1} to {2} razy po {3}{4}', [a, b, a, b, sum]), gridRows: a, gridCols: b);
 }
 
 Q qMiss(int t, int k) {
@@ -79,9 +80,9 @@ Q qMiss(int t, int k) {
   return Q(
     key: _fk(t, k),
     ans: k,
-    pre: '$t ×',
+    pre: '${t} ×',
     post: '= ${t * k}',
-    expl: 'Ile razy $t daje ${t * k}? Liczymy: $steps — to $k ${pl(k, ['raz', 'razy', 'razy'])}.\n$t × $k = ${t * k}',
+    expl: tr('Ile razy {0} daje {1}? Liczymy: {2} — to {3} {4}.\n{5} × {6} = {7}', [t, t * k, steps, k, plt(k, 'raz|razy|razy'), t, k, t * k]),
     gridRows: k,
     gridCols: t,
   );
@@ -92,95 +93,95 @@ Q qDiv(int t, int k) {
   return Q(
     key: _fk(t, k),
     ans: k,
-    pre: '$c : $t =',
-    expl: 'Dzielenie to mnożenie od tyłu. Pomyśl: $t × ? = $c.\n'
-        'Bo $t × $k = $c, więc $c : $t = $k.\n'
-        'Podziel $c kropek na $t równe rzędy — w każdym jest $k.',
+    pre: '${c} : ${t} =',
+    expl: tr('Dzielenie to mnożenie od tyłu. Pomyśl: {0} × ? = {1}.\n', [t, c])
+        tr('Bo {0} × {1} = {2}, więc {3} : {4} = {5}.\n', [t, k, c, c, t, k])
+        tr('Podziel {0} kropek na {1} równe rzędy — w każdym jest {2}.', [c, t, k]),
     gridRows: t,
     gridCols: k,
   );
 }
 
-const _names = ['Zosia', 'Ola', 'Kuba', 'Lena', 'Maja', 'Tymek', 'Antek', 'Hania'];
+List<String> get _names => [tr('Zosia'), tr('Ola'), tr('Kuba'), tr('Lena'), tr('Maja'), tr('Tymek'), tr('Antek'), tr('Hania')];
 
 typedef _Story = ({int ans, String txt, String ex});
 
 final List<_Story Function(int t, int k)> _stories = [
   (t, k) => (
         ans: t * k,
-        txt: '${pick(_names)} ma $t ${pl(t, ['pudełko', 'pudełka', 'pudełek'])} kredek, a w każdym po $k ${pl(k, ['kredkę', 'kredki', 'kredek'])}. Ile kredek jest razem?',
-        ex: '$t pudełek po $k → $t × $k = ${t * k}'
+        txt: tr('{0} ma {1} {2} kredek, a w każdym po {3} {4}. Ile kredek jest razem?', [pick(_names), t, plt(t, tr('pudełko|pudełka|pudełek')), k, plt(k, tr('kredkę|kredki|kredek'))]),
+        ex: tr('{0} pudełek po {1} → {2} × {3} = {4}', [t, k, t, k, t * k])
       ),
   (t, k) => (
         ans: t * k,
-        txt: 'W grze za każdy poziom dostajesz $k ${pl(k, ['monetę', 'monety', 'monet'])}. Przechodzisz $t ${pl(t, ['poziom', 'poziomy', 'poziomów'])}. Ile monet zbierzesz?',
-        ex: '$t poziomów po $k monet → $t × $k = ${t * k}'
+        txt: tr('W grze za każdy poziom dostajesz {0} {1}. Przechodzisz {2} {3}. Ile monet zbierzesz?', [k, plt(k, tr('monetę|monety|monet')), t, plt(t, tr('poziom|poziomy|poziomów'))]),
+        ex: tr('{0} poziomów po {1} monet → {2} × {3} = {4}', [t, k, t, k, t * k])
       ),
   (t, k) => (
         ans: t * k,
-        txt: 'Bilet do kina kosztuje $k zł. Ile trzeba zapłacić za $t ${pl(t, ['bilet', 'bilety', 'biletów'])}?',
-        ex: '$t biletów po $k zł → $t × $k = ${t * k} zł'
+        txt: tr('Bilet do kina kosztuje {0} zł. Ile trzeba zapłacić za {1} {2}?', [k, t, plt(t, tr('bilet|bilety|biletów'))]),
+        ex: tr('{0} biletów po {1} zł → {2} × {3} = {4} zł', [t, k, t, k, t * k])
       ),
   (t, k) => (
         ans: k,
-        txt: '${pick(_names)} ma ${t * k} ${pl(t * k, ['cukierka', 'cukierki', 'cukierków'])} i dzieli je po równo między $t ${pl(t, ['koleżankę', 'koleżanki', 'koleżanek'])}. Ile cukierków dostanie każda?',
-        ex: 'Dzielimy ${t * k} na $t równe części → ${t * k} : $t = $k, bo $t × $k = ${t * k}'
+        txt: tr('{0} ma {1} {2} i dzieli je po równo między {3} {4}. Ile cukierków dostanie każda?', [pick(_names), t * k, plt(t * k, tr('cukierka|cukierki|cukierków')), t, plt(t, tr('koleżankę|koleżanki|koleżanek'))]),
+        ex: tr('Dzielimy {0} na {1} równe części → {2} : {3} = {4}, bo {5} × {6} = {7}', [t * k, t, t * k, t, k, t, k, t * k])
       ),
   (t, k) => (
         ans: k,
-        txt: 'Masz ${t * k} ${pl(t * k, ['naklejkę', 'naklejki', 'naklejek'])}. Na każdej stronie albumu naklejasz po $t. Ile stron zapełnisz?',
-        ex: 'Ile razy $t mieści się w ${t * k}? → ${t * k} : $t = $k'
+        txt: tr('Masz {0} {1}. Na każdej stronie albumu naklejasz po {2}. Ile stron zapełnisz?', [t * k, plt(t * k, tr('naklejkę|naklejki|naklejek')), t]),
+        ex: tr('Ile razy {0} mieści się w {1}? → {2} : {3} = {4}', [t, t * k, t * k, t, k])
       ),
   (t, k) => (
         ans: t * k,
-        txt: 'Na półce stoi $t ${pl(t, ['rząd', 'rzędy', 'rzędów'])} książek, a w każdym rzędzie po $k ${pl(k, ['książkę', 'książki', 'książek'])}. Ile książek stoi na półce?',
-        ex: '$t rzędów po $k → $t × $k = ${t * k}'
+        txt: tr('Na półce stoi {0} {1} książek, a w każdym rzędzie po {2} {3}. Ile książek stoi na półce?', [t, plt(t, tr('rząd|rzędy|rzędów')), k, plt(k, tr('książkę|książki|książek'))]),
+        ex: tr('{0} rzędów po {1} → {2} × {3} = {4}', [t, k, t, k, t * k])
       ),
 ];
 
 Q qStory(int t, int k) {
   final s = pick(_stories)(t, k);
-  return Q(key: _fk(t, k), ans: s.ans, pre: 'Odpowiedź:', story: s.txt, expl: s.ex);
+  return Q(key: _fk(t, k), ans: s.ans, pre: tr('Odpowiedź:'), story: s.txt, expl: s.ex);
 }
 
 Q qAdd(int a, int b) => Q(
       key: 'add',
       ans: a + b,
-      pre: '$a + $b =',
-      expl: 'Dodaj najpierw dziesiątki, potem jedności: ${a ~/ 10 * 10} + ${b ~/ 10 * 10} = ${a ~/ 10 * 10 + b ~/ 10 * 10}, '
-          '${a % 10} + ${b % 10} = ${a % 10 + b % 10}. Razem ${a + b}.',
+      pre: '${a} + ${b} =',
+      expl: tr('Dodaj najpierw dziesiątki, potem jedności: {0} + {1} = {2}, ', [a ~/ 10 * 10, b ~/ 10 * 10, a ~/ 10 * 10 + b ~/ 10 * 10])
+          tr('{0} + {1} = {2}. Razem {3}.', [a % 10, b % 10, a % 10 + b % 10, a + b]),
     );
 
 Q qSub(int a, int b) => Q(
       key: 'sub',
       ans: a - b,
-      pre: '$a − $b =',
-      expl: 'Sprawdź dodawaniem: ${a - b} + $b = $a. Możesz odejmować po kawałku: najpierw ${b ~/ 10 * 10}, potem ${b % 10}.',
+      pre: '${a} − ${b} =',
+      expl: tr('Sprawdź dodawaniem: {0} + {1} = {2}. Możesz odejmować po kawałku: najpierw {3}, potem {4}.', [a - b, b, a, b ~/ 10 * 10, b % 10]),
     );
 
 Q qDouble(int n) => Q(
       key: 'double',
       ans: 2 * n,
-      pre: '$n + $n =',
-      expl: 'To podwojenie: $n + $n = 2 × $n = ${2 * n}.',
+      pre: '${n} + ${n} =',
+      expl: tr('To podwojenie: {0} + {1} = 2 × {2} = {3}.', [n, n, n, 2 * n]),
       gridRows: n <= 10 ? 2 : 0,
       gridCols: n <= 10 ? n : 0,
     );
 
 Q qMoney(int price, int count) {
   final items = pick([
-    ['lizak', 'lizaki', 'lizaków'],
-    ['naklejka', 'naklejki', 'naklejek'],
-    ['batonik', 'batoniki', 'batoników'],
-    ['balon', 'balony', 'balonów'],
+    'lizak|lizaki|lizaków',
+    'naklejka|naklejki|naklejek',
+    'batonik|batoniki|batoników',
+    'balon|balony|balonów',
   ]);
   return Q(
-    key: '${price}x$count',
+    key: '${price}x${count}',
     ans: price * count,
-    pre: 'Razem:',
-    post: 'zł',
-    story: 'Jeden ${items[0]} kosztuje $price zł. Ile zapłacisz za $count ${pl(count, items)}?',
-    expl: '$count razy po $price zł → $count × $price = ${price * count} zł.',
+    pre: tr('Razem:'),
+    post: tr('zł'),
+    story: tr('Jeden {0} kosztuje {1} zł. Ile zapłacisz za {2} {3}?', [tr(items).split('|')[0], price, count, plt(count, tr(items))]),
+    expl: tr('{0} razy po {1} zł → {2} × {3} = {4} zł.', [count, price, count, price, price * count]),
   );
 }
 
@@ -190,10 +191,10 @@ Q qTwoStep(int t, int k, int add) {
   if (!plus && v < 0) return qTwoStep(t, k, 1);
   final op = plus ? '+' : '−';
   return Q(
-    key: '${t}x$k',
+    key: '${t}x${k}',
     ans: v,
-    pre: '$t × $k $op $add =',
-    expl: 'Najpierw mnożenie: $t × $k = ${t * k}. Potem ${t * k} $op $add = $v.',
+    pre: '${t} × ${k} ${op} ${add} =',
+    expl: tr('Najpierw mnożenie: {0} × {1} = {2}. Potem {3} {4} {5} = {6}.', [t, k, t * k, t * k, op, add, v]),
   );
 }
 
@@ -206,7 +207,7 @@ class Stage {
   /// Reading text shown before the questions (and available during them).
   final String? passage, passageTitle;
   final List<(String, String, String, String)> cards; // fact cards (emoji, year, title, text)
-  Stage(this.name, this.qs, {this.introTable = 0, this.tip, this.passage, this.passageTitle, this.cards = const []});
+  Stage(this.name, this.qs, {this.introTable = 0, this.tip, this.passage, this.passageTitle, this.cards = []});
   bool get hasIntro => introTable > 0 || tip != null || passage != null;
 }
 
@@ -224,7 +225,7 @@ Lesson buildLesson() {
   final known = app.intro.where((x) => x != t).toList();
   final warm = known.isEmpty ? [10] : known;
   final st = <Stage>[];
-  st.add(Stage('Rozgrzewka', [
+  st.add(Stage(tr('Rozgrzewka'), [
     for (var i = 0; i < 6; i++)
       () {
         final a = pick(warm);
@@ -233,7 +234,7 @@ Lesson buildLesson() {
   ]));
   final ks = app.weightedK(t, 10);
   st.add(Stage(
-    'Tabliczka przez $t',
+    tr('Tabliczka przez {0}', [t]),
     [for (var i = 0; i < ks.length; i++) i < 3 ? qMiss(t, ks[i]) : qMul(t, ks[i])],
     introTable: (fresh || app.mastery(t) < .3) ? t : 0,
   ));
@@ -243,17 +244,17 @@ Lesson buildLesson() {
       dq.add(qDiv(pick(known), 1 + rnd(10)));
     }
   }
-  st.add(Stage('Dzielenie', shuffled(dq),
-      tip: 'Dzielenie to mnożenie od tyłu: jeśli 3 × 4 = 12, to 12 : 3 = 4 i 12 : 4 = 3.'));
+  st.add(Stage(tr('Dzielenie'), shuffled(dq),
+      tip: tr('Dzielenie to mnożenie od tyłu: jeśli 3 × 4 = 12, to 12 : 3 = 4 i 12 : 4 = 3.')));
   final pool = [t, ...known];
-  st.add(Stage('Zadania z treścią', [qStory(t, 2 + rnd(9)), qStory(pick(pool), 2 + rnd(9)), qStory(pick(pool), 2 + rnd(9))]));
+  st.add(Stage(tr('Zadania z treścią'), [qStory(t, 2 + rnd(9)), qStory(pick(pool), 2 + rnd(9)), qStory(pick(pool), 2 + rnd(9))]));
   return Lesson(st);
 }
 
 Lesson buildExtra() {
   final pool = app.intro.isEmpty ? [2, 10] : app.intro;
   return Lesson([
-    Stage('Trening dodatkowy', [
+    Stage(tr('Trening dodatkowy'), [
       for (var i = 0; i < 10; i++)
         () {
           final a = pick(pool);

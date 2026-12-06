@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'i18n.dart';
 
 import 'questions.dart';
 import 'state.dart';
@@ -12,7 +13,7 @@ class Planet {
   final Color glow;
   final List<String> extras; // extra task kinds for the "Misja" station
   const Planet(this.id, this.name, this.short, this.about, this.table, this.glow, this.extras);
-  String get asset => 'assets/img/planet_$id.webp';
+  String get asset => 'assets/img/planet_${id}.webp';
   bool get isTheme => id > 10;
   String stationName(int s) => (isTheme ? themeStationNames : stationNames)[s - 1];
   String stationIcon(int s) => (isTheme ? themeStationIcons : stationIcons)[s - 1];
@@ -20,37 +21,37 @@ class Planet {
 
 /// Theme planets ("Planety wiedzy"): reading, word problems, measures and Polish
 /// around one topic. Las is open from the start; the next one opens after each math planet.
-const themePlanets = [
-  Planet(11, 'Planeta Las', 'Las', 'Mrówki i mieszkańcy lasu: czytanie, zadania, zegar i ortografia.', 0, Color(0xFF5BD67A), []),
-  Planet(12, 'Planeta Łąka', 'Łąka', 'Pszczoły, motyle i kwiaty: czytanie, zadania, miary i ortografia.', 0, Color(0xFFFFD84D), []),
-  Planet(15, 'Planeta Halloween', 'Halloween', 'Dynie, nietoperze i sowy: czytanie, zadania, zegar i ortografia.', 0, Color(0xFFB45CFF), []),
-  Planet(13, 'Planeta Morze', 'Morze', 'Bałtyk, foki i bursztyn: czytanie, zadania, miary i ortografia.', 0, Color(0xFF4DB8FF), []),
-  Planet(14, 'Planeta Zima', 'Zima', 'Zwierzęta zimą: czytanie, zadania, termometr i ortografia.', 0, Color(0xFFCFEFFF), []),
-  Planet(16, 'Planeta Święta', 'Święta', 'Wigilia i polskie tradycje świąteczne: czytanie, zadania i ortografia.', 0, Color(0xFFFF6B6B), []),
-  Planet(17, 'Planeta Wielkanoc', 'Wielkanoc', 'Pisanki, święconka i śmigus-dyngus: czytanie, zadania i ortografia.', 0, Color(0xFF9BE15D), []),
-  Planet(18, 'Planeta Historia', 'Historia', 'Karty z historii Polski: od Mieszka I do niepodległości.', 0, Color(0xFFFFD27A), []),
+List<Planet> get themePlanets => [
+  Planet(11, tr('Planeta Las'), tr('Las'), tr('Mrówki i mieszkańcy lasu: czytanie, zadania, zegar i ortografia.'), 0, Color(0xFF5BD67A), []),
+  Planet(12, tr('Planeta Łąka'), tr('Łąka'), tr('Pszczoły, motyle i kwiaty: czytanie, zadania, miary i ortografia.'), 0, Color(0xFFFFD84D), []),
+  Planet(15, tr('Planeta Halloween'), tr('Halloween'), tr('Dynie, nietoperze i sowy: czytanie, zadania, zegar i ortografia.'), 0, Color(0xFFB45CFF), []),
+  Planet(13, tr('Planeta Morze'), tr('Morze'), tr('Bałtyk, foki i bursztyn: czytanie, zadania, miary i ortografia.'), 0, Color(0xFF4DB8FF), []),
+  Planet(14, tr('Planeta Zima'), tr('Zima'), tr('Zwierzęta zimą: czytanie, zadania, termometr i ortografia.'), 0, Color(0xFFCFEFFF), []),
+  Planet(16, tr('Planeta Święta'), tr('Święta'), tr('Wigilia i polskie tradycje świąteczne: czytanie, zadania i ortografia.'), 0, Color(0xFFFF6B6B), []),
+  Planet(17, tr('Planeta Wielkanoc'), tr('Wielkanoc'), tr('Pisanki, święconka i śmigus-dyngus: czytanie, zadania i ortografia.'), 0, Color(0xFF9BE15D), []),
+  Planet(18, tr('Planeta Historia'), tr('Historia'), tr('Karty z historii Polski: od Mieszka I do niepodległości.'), 0, Color(0xFFFFD27A), []),
 ];
 
-String themeEmoji(int id) => const {11: '🌲', 12: '🐝', 13: '🌊', 14: '❄️', 15: '🎃', 16: '🎄', 17: '🐣', 18: '🏰'}[id] ?? '🪐';
+String themeEmoji(int id) => {11: '🌲', 12: '🐝', 13: '🌊', 14: '❄️', 15: '🎃', 16: '🎄', 17: '🐣', 18: '🏰'}[id] ?? '🪐';
 
 Planet planetById(int id) => id > 10 ? themePlanets.firstWhere((p) => p.id == id) : planets[id - 1];
 
-const planets = [
-  Planet(1, 'Księżyc Dwójek', 'Księżyc', 'Mnożenie i dzielenie przez 2, podwajanie i dodawanie do 20.', 2, Color(0xFFDCE3F0),
+List<Planet> get planets => [
+  Planet(1, tr('Księżyc Dwójek'), tr('Księżyc'), tr('Mnożenie i dzielenie przez 2, podwajanie i dodawanie do 20.'), 2, Color(0xFFDCE3F0),
       ['double', 'add20']),
-  Planet(2, 'Wyspy Dziesiątek', 'Wyspy', 'Przez 10, dodawanie pełnych dziesiątek i liczenie dziesiątkami.', 10, Color(0xFF3FD0E6),
+  Planet(2, tr('Wyspy Dziesiątek'), tr('Wyspy'), tr('Przez 10, dodawanie pełnych dziesiątek i liczenie dziesiątkami.'), 10, Color(0xFF3FD0E6),
       ['tens', 'add100']),
-  Planet(3, 'Złota Planeta Piątek', 'Złota', 'Przez 5 i zadania z pieniędzmi.', 5, Color(0xFFFFC928), ['money', 'add100']),
-  Planet(4, 'Czerwona Trójka', 'Czerwona', 'Przez 3 i odejmowanie do 100.', 3, Color(0xFFFF7A4D), ['sub100', 'story']),
-  Planet(5, 'Lodowa Czwórka', 'Lodowa', 'Przez 4: podwój dwa razy. Brakujące liczby.', 4, Color(0xFF8FD8FF), ['missing', 'double']),
-  Planet(6, 'Pierścienie Szóstki', 'Pierścienie', 'Przez 6 i zadania z treścią.', 6, Color(0xFFFFB3C7), ['story', 'sub100']),
-  Planet(7, 'Kryształowa Siódemka', 'Kryształowa', 'Przez 7 — najtrudniejsza tabliczka!', 7, Color(0xFFC77DFF), ['missing', 'story']),
-  Planet(8, 'Wulkan Ósemek', 'Wulkan', 'Przez 8 i działania dwukrokowe.', 8, Color(0xFFFF8A3D), ['twostep', 'story']),
-  Planet(9, 'Mgławica Dziewiątek', 'Mgławica', 'Przez 9 i sztuczka z sumą cyfr.', 9, Color(0xFF7C5CFF), ['twostep', 'missing']),
-  Planet(10, 'Gwiazda Mistrzów', 'Gwiazda', 'Wszystko razem: wielki finał!', 0, Color(0xFFFFE066), ['twostep', 'story', 'money']),
+  Planet(3, tr('Złota Planeta Piątek'), tr('Złota'), tr('Przez 5 i zadania z pieniędzmi.'), 5, Color(0xFFFFC928), ['money', 'add100']),
+  Planet(4, tr('Czerwona Trójka'), tr('Czerwona'), tr('Przez 3 i odejmowanie do 100.'), 3, Color(0xFFFF7A4D), ['sub100', 'story']),
+  Planet(5, tr('Lodowa Czwórka'), tr('Lodowa'), tr('Przez 4: podwój dwa razy. Brakujące liczby.'), 4, Color(0xFF8FD8FF), ['missing', 'double']),
+  Planet(6, tr('Pierścienie Szóstki'), tr('Pierścienie'), tr('Przez 6 i zadania z treścią.'), 6, Color(0xFFFFB3C7), ['story', 'sub100']),
+  Planet(7, tr('Kryształowa Siódemka'), tr('Kryształowa'), tr('Przez 7 — najtrudniejsza tabliczka!'), 7, Color(0xFFC77DFF), ['missing', 'story']),
+  Planet(8, tr('Wulkan Ósemek'), tr('Wulkan'), tr('Przez 8 i działania dwukrokowe.'), 8, Color(0xFFFF8A3D), ['twostep', 'story']),
+  Planet(9, tr('Mgławica Dziewiątek'), tr('Mgławica'), tr('Przez 9 i sztuczka z sumą cyfr.'), 9, Color(0xFF7C5CFF), ['twostep', 'missing']),
+  Planet(10, tr('Gwiazda Mistrzów'), tr('Gwiazda'), tr('Wszystko razem: wielki finał!'), 0, Color(0xFFFFE066), ['twostep', 'story', 'money']),
 ];
 
-const stationNames = ['Poznaj', 'Ćwicz', 'Dziel', 'Misja', 'Boss'];
+List<String> get stationNames => [tr('Poznaj'), tr('Ćwicz'), tr('Dziel'), tr('Misja'), tr('Boss')];
 const stationIcons = ['📖', '✏️', '➗', '🚀', '👾'];
 
 /// Accuracy needed to pass a station (boss needs more).
@@ -59,12 +60,12 @@ int passPercent(int station) => station == 5 ? 80 : 60;
 int starsFor(int acc) => acc >= 90 ? 3 : (acc >= 75 ? 2 : 1);
 
 /// Lumi's evolution stage (0 egg … 5 cosmic) from the number of finished planets.
-int petStage(int planetsDone) => const [0, 1, 2, 2, 3, 3, 4, 4, 4, 5, 5][planetsDone.clamp(0, 10)];
-const petNames = ['Jajko', 'Maluszek', 'Bobas', 'Mały odkrywca', 'Nastolatek', 'Kosmiczna forma'];
+int petStage(int planetsDone) => [0, 1, 2, 2, 3, 3, 4, 4, 4, 5, 5][planetsDone.clamp(0, 10)];
+List<String> get petNames => [tr('Jajko'), tr('Maluszek'), tr('Bobas'), tr('Mały odkrywca'), tr('Nastolatek'), tr('Kosmiczna forma')];
 const petNext = [1, 2, 4, 6, 9, 10]; // planets needed for the next stage
 String petAsset(int stage, [String? kind]) {
   final k = kind ?? app.petKind;
-  return k == 'lumi' ? 'assets/img/pet_$stage.webp' : 'assets/img/pet_${k}_$stage.webp';
+  return k == 'lumi' ? 'assets/img/pet_${stage}.webp' : 'assets/img/pet_${k}_${stage}.webp';
 }
 
 /// Creatures the child can choose from. Progress (evolution) is shared — only the look changes.
@@ -74,11 +75,11 @@ class Species {
   const Species(this.id, this.type, this.about, this.color);
 }
 
-const species = [
-  Species('lumi', 'Gwiezdny stworek', 'Puchaty przybysz z gwiazd z czułkami.', Color(0xFF9B7BFF)),
-  Species('kot', 'Księżycowy kotek', 'Mruczy do księżyca, a z ogona sypie gwiazdki.', Color(0xFFFF9EB0)),
-  Species('smok', 'Kryształowy smok', 'Ma kryształowe różki, a kiedyś rozwinie wielkie skrzydła.', Color(0xFF4FD1B8)),
-  Species('lis', 'Słoneczny lis', 'Z każdą planetą rośnie mu nowy świecący ogon.', Color(0xFFFFA63D)),
+List<Species> get species => [
+  Species('lumi', tr('Gwiezdny stworek'), tr('Puchaty przybysz z gwiazd z czułkami.'), Color(0xFF9B7BFF)),
+  Species('kot', tr('Księżycowy kotek'), tr('Mruczy do księżyca, a z ogona sypie gwiazdki.'), Color(0xFFFF9EB0)),
+  Species('smok', tr('Kryształowy smok'), tr('Ma kryształowe różki, a kiedyś rozwinie wielkie skrzydła.'), Color(0xFF4FD1B8)),
+  Species('lis', tr('Słoneczny lis'), tr('Z każdą planetą rośnie mu nowy świecący ogon.'), Color(0xFFFFA63D)),
 ];
 
 Species get mySpecies => species.firstWhere((e) => e.id == app.petKind, orElse: () => species.first);
@@ -129,11 +130,11 @@ Lesson buildStation(Planet p, int s) {
   switch (s) {
     case 1:
       final k = ks(12);
-      stages.add(Stage('Poznaj: przez ${p.table == 0 ? 'wszystko' : t}', [for (final x in k) qMul(tt(), x)],
-          introTable: p.table == 0 ? 0 : t, tip: p.table == 0 ? 'Wielki finał: wszystkie tabliczki razem!' : null));
+      stages.add(Stage(tr('Poznaj: przez {0}', [p.table == 0 ? 'wszystko' : t]), [for (final x in k) qMul(tt(), x)],
+          introTable: p.table == 0 ? 0 : t, tip: p.table == 0 ? tr('Wielki finał: wszystkie tabliczki razem!') : null));
     case 2:
       final k = ks(12);
-      stages.add(Stage('Ćwicz', [for (var i = 0; i < k.length; i++) i % 3 == 2 ? qMiss(tt(), k[i]) : qMul(tt(), k[i])]));
+      stages.add(Stage(tr('Ćwicz'), [for (var i = 0; i < k.length; i++) i % 3 == 2 ? qMiss(tt(), k[i]) : qMul(tt(), k[i])]));
     case 3:
       final k = ks(10);
       final qs = [for (final x in k) qDiv(tt(), x)];
@@ -142,13 +143,13 @@ Lesson buildStation(Planet p, int s) {
           qs.add(qDiv(pick(known), 1 + rnd(10)));
         }
       }
-      stages.add(Stage('Dziel', shuffled(qs),
-          tip: 'Dzielenie to mnożenie od tyłu: jeśli $t × 4 = ${t * 4}, to ${t * 4} : $t = 4.'));
+      stages.add(Stage(tr('Dziel'), shuffled(qs),
+          tip: tr('Dzielenie to mnożenie od tyłu: jeśli {0} × 4 = {1}, to {2} : {3} = 4.', [t, t * 4, t * 4, t])));
     case 4:
       final qs = <Q>[for (var i = 0; i < 8; i++) _extra(p.extras[i % p.extras.length], p)];
       qs.add(qStory(tt(), 2 + rnd(9)));
       qs.add(qStory(tt(), 2 + rnd(9)));
-      stages.add(Stage('Misja', shuffled(qs), tip: p.about));
+      stages.add(Stage(tr('Misja'), shuffled(qs), tip: p.about));
     default:
       final qs = <Q>[
         for (final x in ks(6)) qMul(tt(), x),
@@ -162,8 +163,8 @@ Lesson buildStation(Planet p, int s) {
         qs.add(qMul(a, 1 + rnd(10)));
         qs.add(qDiv(pick(known), 1 + rnd(10)));
       }
-      stages.add(Stage('Boss planety', shuffled(qs),
-          tip: 'Boss! Potrzebujesz co najmniej 80% dobrych odpowiedzi, żeby polecieć na następną planetę.'));
+      stages.add(Stage(tr('Boss planety'), shuffled(qs),
+          tip: tr('Boss! Potrzebujesz co najmniej 80% dobrych odpowiedzi, żeby polecieć na następną planetę.')));
   }
   return Lesson(stages, planet: p.id, station: s);
 }

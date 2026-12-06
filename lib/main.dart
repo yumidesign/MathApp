@@ -56,11 +56,15 @@ Widget _start() {
 class TabliczkaApp extends StatelessWidget {
   const TabliczkaApp({super.key});
   @override
-  Widget build(BuildContext context) => MaterialApp(
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: app,
+        builder: (context, _) => MaterialApp(
+        key: ValueKey(app.lang),
         title: 'Lumi',
         debugShowCheckedModeBanner: false,
         theme: appTheme(),
         builder: (context, child) => SpaceBackground(child: child ?? const SizedBox.shrink()),
         home: _start(),
+      ),
       );
 }

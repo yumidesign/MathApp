@@ -1,4 +1,5 @@
 import 'dart:math';
+import 'i18n.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -44,16 +45,16 @@ List<String> _glyphs(Fx f) => switch (f) {
 int _dir(Fx f) => (f == Fx.bubbles || f == Fx.stars || f == Fx.gold) ? -1 : 1;
 
 Color _tint(Fx f) => switch (f) {
-      Fx.bubbles => const Color(0xFFBFEFFF),
+      Fx.bubbles => Color(0xFFBFEFFF),
       Fx.snow || Fx.xmas => Colors.white,
-      Fx.bats => const Color(0xFFD9B8FF),
-      Fx.gold || Fx.stars => const Color(0xFFFFE07A),
+      Fx.bats => Color(0xFFD9B8FF),
+      Fx.gold || Fx.stars => Color(0xFFFFE07A),
       _ => Colors.white,
     };
 
 final Map<String, TextPainter> _tpCache = {};
 TextPainter _tp(String g, double size, Color c) {
-  final k = '$g|${size.round()}|${c.toARGB32()}';
+  final k = '${g}|${size.round()}|${c.toARGB32()}';
   return _tpCache.putIfAbsent(
       k,
       () => TextPainter(
@@ -79,7 +80,7 @@ class ThemeParticles extends StatefulWidget {
 }
 
 class _ThemeParticlesState extends State<ThemeParticles> with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(seconds: 14))..repeat();
+  late final AnimationController _c = AnimationController(vsync: this, duration: Duration(seconds: 14))..repeat();
   late List<_P> _ps = _make();
 
   List<_P> _make() {
@@ -130,7 +131,7 @@ class _AmbientPainter extends CustomPainter {
       final a = (min(prog, 1 - prog) * 6).clamp(0.0, 1.0) * op;
       if (fx == Fx.bubbles) {
         final r = p.size * .45;
-        c.drawCircle(Offset(x, y), r, Paint()..color = const Color(0x33BFEFFF).withValues(alpha: .25 * a));
+        c.drawCircle(Offset(x, y), r, Paint()..color = Color(0x33BFEFFF).withValues(alpha: .25 * a));
         c.drawCircle(Offset(x, y), r, Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = 1.4
@@ -202,13 +203,13 @@ class BurstPainter extends CustomPainter {
 class WarpRoute<T> extends PageRouteBuilder<T> {
   WarpRoute({required Widget page, required Offset origin, required Color glow})
       : super(
-          transitionDuration: const Duration(milliseconds: 780),
-          reverseTransitionDuration: const Duration(milliseconds: 420),
+          transitionDuration: Duration(milliseconds: 780),
+          reverseTransitionDuration: Duration(milliseconds: 420),
           pageBuilder: (_, __, ___) => page,
           transitionsBuilder: (context, a, _, child) {
             final size = MediaQuery.sizeOf(context);
             final maxR = sqrt(size.width * size.width + size.height * size.height);
-            final reveal = CurvedAnimation(parent: a, curve: const Interval(.25, 1, curve: Curves.easeInOutCubic));
+            final reveal = CurvedAnimation(parent: a, curve: Interval(.25, 1, curve: Curves.easeInOutCubic));
             return AnimatedBuilder(
               animation: a,
               builder: (_, __) => Stack(children: [
@@ -283,13 +284,13 @@ class UnlockScene extends StatefulWidget {
 }
 
 class _UnlockSceneState extends State<UnlockScene> with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 2600))..forward();
+  late final AnimationController _c = AnimationController(vsync: this, duration: Duration(milliseconds: 2600))..forward();
 
   @override
   void initState() {
     super.initState();
     Sfx.unlock();
-    Future.delayed(const Duration(milliseconds: 900), () => HapticFeedback.heavyImpact());
+    Future.delayed(Duration(milliseconds: 900), () => HapticFeedback.heavyImpact());
   }
 
   @override
@@ -313,7 +314,7 @@ class _UnlockSceneState extends State<UnlockScene> with SingleTickerProviderStat
           final txt = Curves.easeOutBack.transform(((t - .6) / .25).clamp(0.0, 1.0));
           final btn = ((t - .8) / .2).clamp(0.0, 1.0);
           return Stack(alignment: Alignment.center, children: [
-            Positioned.fill(child: ColoredBox(color: const Color(0xFF050A1C).withValues(alpha: .86 * dim))),
+            Positioned.fill(child: ColoredBox(color: Color(0xFF050A1C).withValues(alpha: .86 * dim))),
             Positioned.fill(
               child: Opacity(
                 opacity: (t / .35).clamp(0.0, 1.0) * .8,
@@ -324,9 +325,9 @@ class _UnlockSceneState extends State<UnlockScene> with SingleTickerProviderStat
             Column(mainAxisSize: MainAxisSize.min, children: [
               Opacity(
                 opacity: txt,
-                child: Text('Nowa planeta!', style: baloo(26, color: C.coin)),
+                child: Text(tr('Nowa planeta!'), style: baloo(26, color: C.coin)),
               ),
-              const SizedBox(height: 6),
+              SizedBox(height: 6),
               SizedBox(
                 width: 280,
                 height: 280,
@@ -360,26 +361,26 @@ class _UnlockSceneState extends State<UnlockScene> with SingleTickerProviderStat
                   child: Text(p.name, textAlign: TextAlign.center, style: baloo(38, color: Colors.white)),
                 ),
               ),
-              const SizedBox(height: 4),
+              SizedBox(height: 4),
               Opacity(
                 opacity: txt.clamp(0.0, 1.0),
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 34),
+                  padding: EdgeInsets.symmetric(horizontal: 34),
                   child: Text(p.about, textAlign: TextAlign.center, style: nunito(16, color: Colors.white70)),
                 ),
               ),
-              const SizedBox(height: 22),
+              SizedBox(height: 22),
               Opacity(
                 opacity: btn,
                 child: IgnorePointer(
                   ignoring: btn < 1,
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 40),
+                    padding: EdgeInsets.symmetric(horizontal: 40),
                     child: Column(children: [
-                      Btn('Leć tam! 🚀', widget.onGo, kind: BtnKind.success, expand: true),
+                      Btn(tr('Leć tam! 🚀'), widget.onGo, kind: BtnKind.success, expand: true),
                       TextButton(
                         onPressed: () => Navigator.of(context).pop(),
-                        child: Text('Później', style: nunito(16, weight: FontWeight.w800, color: Colors.white70)),
+                        child: Text(tr('Później'), style: nunito(16, weight: FontWeight.w800, color: Colors.white70)),
                       ),
                     ]),
                   ),

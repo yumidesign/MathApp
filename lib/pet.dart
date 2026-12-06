@@ -1,4 +1,5 @@
 import 'dart:math';
+import 'i18n.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -27,8 +28,8 @@ class LumiView extends StatefulWidget {
 }
 
 class _LumiViewState extends State<LumiView> with TickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 2800));
-  late final AnimationController _hop = AnimationController(vsync: this, duration: const Duration(milliseconds: 900));
+  late final AnimationController _c = AnimationController(vsync: this, duration: Duration(milliseconds: 2800));
+  late final AnimationController _hop = AnimationController(vsync: this, duration: Duration(milliseconds: 900));
   int _taps = 0;
 
   void _poke() {
@@ -122,13 +123,13 @@ class EvolutionScreen extends StatefulWidget {
 }
 
 class _EvolutionScreenState extends State<EvolutionScreen> with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 3200))
+  late final AnimationController _c = AnimationController(vsync: this, duration: Duration(milliseconds: 3200))
     ..forward()
     ..addStatusListener((s) {
       if (s == AnimationStatus.completed) {
         HapticFeedback.heavyImpact();
         Sfx.pet();
-        Future.delayed(const Duration(milliseconds: 700), () => Sfx.say('Hurra! Patrz na mnie!'));
+        Future.delayed(Duration(milliseconds: 700), () => Sfx.say(tr('Hurra! Patrz na mnie!')));
       }
     });
 
@@ -167,9 +168,9 @@ class _EvolutionScreenState extends State<EvolutionScreen> with SingleTickerProv
                 ),
               ),
               Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                Text(done ? 'Przemiana!' : '${app.petName} się zmienia…',
+                Text(done ? tr('Przemiana!') : tr('{0} się zmienia…', [app.petName]),
                     textAlign: TextAlign.center, style: baloo(38, color: Colors.white)),
-                const SizedBox(height: 18),
+                SizedBox(height: 18),
                 SizedBox(
                   width: 300,
                   height: 300,
@@ -183,34 +184,34 @@ class _EvolutionScreenState extends State<EvolutionScreen> with SingleTickerProv
                         )
                       : Transform.scale(scale: .4 + .6 * pop, child: LumiView(stage: widget.to, size: 300)),
                 ),
-                const SizedBox(height: 14),
+                SizedBox(height: 14),
                 Opacity(
                   opacity: ((t - .7) / .3).clamp(0.0, 1.0).toDouble(),
                   child: Column(children: [
                     Text('${app.petName}: ${petNames[widget.to]}', textAlign: TextAlign.center, style: baloo(32, color: C.coin)),
-                    const SizedBox(height: 6),
+                    SizedBox(height: 6),
                     Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 30),
+                      padding: EdgeInsets.symmetric(horizontal: 30),
                       child: Text(
                           widget.to >= 5
-                              ? '${app.petName} ma teraz kosmiczną formę — tak jak Ty jesteś mistrzynią!'
-                              : 'Rozwiązuj dalej zadania na planetach, a ${app.petName} będzie rosnąć!',
+                              ? tr('{0} ma teraz kosmiczną formę — tak jak Ty jesteś mistrzynią!', [app.petName])
+                              : tr('Rozwiązuj dalej zadania na planetach, a {0} będzie rosnąć!', [app.petName]),
                           textAlign: TextAlign.center,
                           style: nunito(18, color: Colors.white)),
                     ),
                   ]),
                 ),
-                const SizedBox(height: 28),
+                SizedBox(height: 28),
                 Opacity(
                   opacity: done ? 1 : 0,
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 30),
-                    child: Btn('Super!', done ? () => Navigator.of(context).pop() : null, expand: true),
+                    padding: EdgeInsets.symmetric(horizontal: 30),
+                    child: Btn(tr('Super!'), done ? () => Navigator.of(context).pop() : null, expand: true),
                   ),
                 ),
               ]),
               if (flash > 0) Positioned.fill(child: IgnorePointer(child: ColoredBox(color: Colors.white.withValues(alpha: flash)))),
-              if (t > .55) const Positioned.fill(child: ConfettiBurst(count: 90)),
+              if (t > .55) Positioned.fill(child: ConfettiBurst(count: 90)),
             ]);
           },
         ),
@@ -227,7 +228,7 @@ class _RaysPainter extends CustomPainter {
     final o = Offset(s.width / 2, s.height * .45);
     final r = s.longestSide;
     final p = Paint()
-      ..shader = RadialGradient(colors: [const Color(0xFFFFE9A6).withValues(alpha: .55), Colors.transparent])
+      ..shader = RadialGradient(colors: [Color(0xFFFFE9A6).withValues(alpha: .55), Colors.transparent])
           .createShader(Rect.fromCircle(center: o, radius: r * .7));
     for (var i = 0; i < 14; i++) {
       final a0 = a + i * 2 * pi / 14;
@@ -272,32 +273,32 @@ class LumiScreen extends StatelessWidget {
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 560),
-            child: ListView(padding: const EdgeInsets.fromLTRB(18, 12, 18, 30), children: [
+            constraints: BoxConstraints(maxWidth: 560),
+            child: ListView(padding: EdgeInsets.fromLTRB(18, 12, 18, 30), children: [
               Row(children: [
                 CloseBtn(onTap: () => Navigator.of(context).pop()),
-                const Spacer(),
+                Spacer(),
               ]),
               Center(child: Hero(tag: 'lumi', child: LumiView(stage: st, size: 280, interactive: true))),
               Text(app.petName, textAlign: TextAlign.center, style: baloo(40, color: Colors.white)),
               Text('${mySpecies.type} · ${petNames[st]}',
                   textAlign: TextAlign.center, style: nunito(16, weight: FontWeight.w800, color: C.coin)),
-              const SizedBox(height: 8),
+              SizedBox(height: 8),
               Center(
                 child: SizedBox(
                   width: 260,
-                  child: Btn('Zmień zwierzątko lub imię', () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PetPickerScreen())),
+                  child: Btn(tr('Zmień zwierzątko lub imię'), () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => PetPickerScreen())),
                       kind: BtnKind.secondary, expand: true),
                 ),
               ),
-              const SizedBox(height: 6),
+              SizedBox(height: 6),
               Text(
                   st < 5
-                      ? 'Do następnej przemiany: ukończ ${next - done} ${next - done == 1 ? 'planetę' : 'planety'}'
-                      : '${app.petName} ma już najwyższą formę!',
+                      ? tr('Do następnej przemiany: ukończ {0} {1}', [next - done, plt(next - done, tr('planetę|planety|planet'))])
+                      : tr('{0} ma już najwyższą formę!', [app.petName]),
                   textAlign: TextAlign.center,
                   style: nunito(17, weight: FontWeight.w700, color: Colors.white70)),
-              const SizedBox(height: 10),
+              SizedBox(height: 10),
               if (st < 5)
                 ClipRRect(
                   borderRadius: BorderRadius.circular(99),
@@ -307,26 +308,26 @@ class LumiScreen extends StatelessWidget {
                         .toDouble(),
                     minHeight: 14,
                     backgroundColor: Colors.white.withValues(alpha: .15),
-                    valueColor: const AlwaysStoppedAnimation(C.gem),
+                    valueColor: AlwaysStoppedAnimation(C.gem),
                   ),
                 ),
-              const SizedBox(height: 20),
-              Btn('✨ Zobacz całą przemianę', () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const JourneyScreen())),
+              SizedBox(height: 20),
+              Btn(tr('✨ Zobacz całą przemianę'), () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => JourneyScreen())),
                   kind: BtnKind.success, expand: true),
-              const SizedBox(height: 16),
-              Text('Przemiany', style: baloo(24, color: Colors.white)),
-              const SizedBox(height: 10),
+              SizedBox(height: 16),
+              Text(tr('Przemiany'), style: baloo(24, color: Colors.white)),
+              SizedBox(height: 10),
               GridView.count(
                 crossAxisCount: 3,
                 shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
+                physics: NeverScrollableScrollPhysics(),
                 mainAxisSpacing: 10,
                 crossAxisSpacing: 10,
                 childAspectRatio: .8,
                 children: [
                   for (var i = 0; i < 6; i++)
                     Container(
-                      padding: const EdgeInsets.all(8),
+                      padding: EdgeInsets.all(8),
                       decoration: BoxDecoration(
                         color: Colors.white.withValues(alpha: i == st ? .18 : .08),
                         borderRadius: BorderRadius.circular(18),
@@ -337,7 +338,7 @@ class LumiScreen extends StatelessWidget {
                           child: i <= st
                               ? Image.asset(petAsset(i))
                               : ColorFiltered(
-                                  colorFilter: const ColorFilter.mode(Color(0xFF0B1326), BlendMode.srcATop),
+                                  colorFilter: ColorFilter.mode(Color(0xFF0B1326), BlendMode.srcATop),
                                   child: Opacity(opacity: .8, child: Image.asset(petAsset(i))),
                                 ),
                         ),
@@ -346,17 +347,17 @@ class LumiScreen extends StatelessWidget {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: nunito(12, weight: FontWeight.w800, color: Colors.white)),
-                        Text(i == 0 ? 'start' : 'po ${petNext[i - 1]} plan.',
+                        Text(i == 0 ? 'start' : tr('po {0} plan.', [petNext[i - 1]]),
                             style: nunito(11, color: Colors.white60)),
                       ]),
                     ),
                 ],
               ),
-              const SizedBox(height: 20),
+              SizedBox(height: 20),
               Center(
                 child: TextButton(
-                  onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ParentScreen())),
-                  child: Text('Dla rodzica',
+                  onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => ParentScreen())),
+                  child: Text(tr('Dla rodzica'),
                       style: nunito(14, color: Colors.white54).copyWith(decoration: TextDecoration.underline)),
                 ),
               ),
@@ -377,8 +378,8 @@ class JourneyScreen extends StatefulWidget {
 }
 
 class _JourneyScreenState extends State<JourneyScreen> with TickerProviderStateMixin {
-  late final AnimationController _step = AnimationController(vsync: this, duration: const Duration(milliseconds: 1300));
-  late final AnimationController _spin = AnimationController(vsync: this, duration: const Duration(seconds: 12))..repeat();
+  late final AnimationController _step = AnimationController(vsync: this, duration: Duration(milliseconds: 1300));
+  late final AnimationController _spin = AnimationController(vsync: this, duration: Duration(seconds: 12))..repeat();
   int _from = 0, _to = 0;
   bool _playing = true;
   final int _reached = petStage(app.planetsDone);
@@ -388,12 +389,12 @@ class _JourneyScreenState extends State<JourneyScreen> with TickerProviderStateM
     super.initState();
     _step.addStatusListener((s) {
       if (s == AnimationStatus.completed && _playing && mounted) {
-        Future.delayed(const Duration(milliseconds: 1100), () {
+        Future.delayed(Duration(milliseconds: 1100), () {
           if (mounted && _playing && !_step.isAnimating) _next();
         });
       }
     });
-    Future.delayed(const Duration(milliseconds: 700), () {
+    Future.delayed(Duration(milliseconds: 700), () {
       if (mounted) _next();
     });
   }
@@ -413,7 +414,7 @@ class _JourneyScreenState extends State<JourneyScreen> with TickerProviderStateM
     });
     if (i <= _reached) {
       HapticFeedback.mediumImpact();
-      Future.delayed(const Duration(milliseconds: 450), Sfx.sparkle);
+      Future.delayed(Duration(milliseconds: 450), Sfx.sparkle);
     }
     _step.forward(from: 0);
   }
@@ -429,7 +430,7 @@ class _JourneyScreenState extends State<JourneyScreen> with TickerProviderStateM
     final img = LumiView(stage: st, size: size, float: false);
     if (st <= _reached) return img;
     return ColorFiltered(
-      colorFilter: const ColorFilter.mode(Color(0xFF1B1446), BlendMode.srcATop),
+      colorFilter: ColorFilter.mode(Color(0xFF1B1446), BlendMode.srcATop),
       child: Opacity(opacity: .9, child: img),
     );
   }
@@ -439,18 +440,18 @@ class _JourneyScreenState extends State<JourneyScreen> with TickerProviderStateM
     final sp = mySpecies;
     return Scaffold(
       body: Stack(children: [
-        const Positioned.fill(child: ThemeParticles(fx: Fx.stars, count: 30, opacity: .7)),
+        Positioned.fill(child: ThemeParticles(fx: Fx.stars, count: 30, opacity: .7)),
         SafeArea(
           child: Center(
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 560),
+              constraints: BoxConstraints(maxWidth: 560),
               child: Column(children: [
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+                  padding: EdgeInsets.fromLTRB(16, 10, 16, 0),
                   child: Row(children: [
                     CloseBtn(onTap: () => Navigator.of(context).pop(), label: '‹'),
-                    const SizedBox(width: 12),
-                    Expanded(child: Text('Przemiana: ${app.petName}', maxLines: 1, overflow: TextOverflow.ellipsis, style: baloo(28, color: Colors.white))),
+                    SizedBox(width: 12),
+                    Expanded(child: Text(tr('Przemiana: {0}', [app.petName]), maxLines: 1, overflow: TextOverflow.ellipsis, style: baloo(28, color: Colors.white))),
                   ]),
                 ),
                 Expanded(
@@ -467,7 +468,7 @@ class _JourneyScreenState extends State<JourneyScreen> with TickerProviderStateM
                       return Stack(alignment: Alignment.center, children: [
                         Opacity(
                           opacity: lit ? .55 : .2,
-                          child: CustomPaint(size: const Size(420, 420), painter: _RaysPainter(_spin.value * 2 * pi)),
+                          child: CustomPaint(size: Size(420, 420), painter: _RaysPainter(_spin.value * 2 * pi)),
                         ),
                         Container(
                           width: 300,
@@ -495,10 +496,10 @@ class _JourneyScreenState extends State<JourneyScreen> with TickerProviderStateM
                               Text(lit ? petNames[_to] : '???', style: baloo(32, color: lit ? C.coin : Colors.white38)),
                               Text(
                                   _to == 0
-                                      ? 'Start przygody'
+                                      ? tr('Start przygody')
                                       : lit
-                                          ? 'Po ${petNext[_to - 1]} ${pl(petNext[_to - 1], ['planecie', 'planetach', 'planetach'])}'
-                                          : 'Ukończ ${petNext[_to - 1]} ${pl(petNext[_to - 1], ['planetę', 'planety', 'planet'])}, żeby to zobaczyć',
+                                          ? tr('Po {0} {1}', [petNext[_to - 1], plt(petNext[_to - 1], 'planecie|planetach|planetach')])
+                                          : tr('Ukończ {0} {1}, żeby to zobaczyć', [petNext[_to - 1], plt(petNext[_to - 1], tr('planetę|planety|planet'))]),
                                   style: nunito(15, weight: FontWeight.w700, color: Colors.white70)),
                             ]),
                           ),
@@ -509,7 +510,7 @@ class _JourneyScreenState extends State<JourneyScreen> with TickerProviderStateM
                 ),
                 // ---------- timeline ----------
                 Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  padding: EdgeInsets.symmetric(horizontal: 12),
                   child: SizedBox(
                     height: 92,
                     child: Stack(children: [
@@ -528,19 +529,19 @@ class _JourneyScreenState extends State<JourneyScreen> with TickerProviderStateM
                             },
                             child: Column(children: [
                               AnimatedContainer(
-                                duration: const Duration(milliseconds: 250),
+                                duration: Duration(milliseconds: 250),
                                 width: i == _to ? 64 : 52,
                                 height: i == _to ? 64 : 52,
-                                padding: const EdgeInsets.all(3),
+                                padding: EdgeInsets.all(3),
                                 decoration: BoxDecoration(
                                   shape: BoxShape.circle,
-                                  color: const Color(0xFF1B1446),
+                                  color: Color(0xFF1B1446),
                                   border: Border.all(color: i == _to ? C.coin : (i <= _reached ? sp.color : Colors.white24), width: 3),
                                   boxShadow: i == _to ? [BoxShadow(color: C.coin.withValues(alpha: .6), blurRadius: 12)] : null,
                                 ),
-                                child: ClipOval(child: i <= _reached ? Image.asset(petAsset(i)) : const Center(child: Text('🔒', style: TextStyle(fontSize: 18)))),
+                                child: ClipOval(child: i <= _reached ? Image.asset(petAsset(i)) : Center(child: Text('🔒', style: TextStyle(fontSize: 18)))),
                               ),
-                              const SizedBox(height: 2),
+                              SizedBox(height: 2),
                               Text('${i + 1}', style: nunito(12, weight: FontWeight.w900, color: i == _to ? C.coin : Colors.white60)),
                             ]),
                           ),
@@ -549,8 +550,8 @@ class _JourneyScreenState extends State<JourneyScreen> with TickerProviderStateM
                   ),
                 ),
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(24, 4, 24, 18),
-                  child: Btn(_playing ? 'Pauza' : 'Odtwórz od początku ▶', () {
+                  padding: EdgeInsets.fromLTRB(24, 4, 24, 18),
+                  child: Btn(_playing ? tr('Pauza') : tr('Odtwórz od początku ▶'), () {
                     if (_playing) {
                       setState(() => _playing = false);
                     } else {
@@ -560,7 +561,7 @@ class _JourneyScreenState extends State<JourneyScreen> with TickerProviderStateM
                         _to = 0;
                       });
                       _step.value = 1;
-                      Future.delayed(const Duration(milliseconds: 500), () {
+                      Future.delayed(Duration(milliseconds: 500), () {
                         if (mounted) _next();
                       });
                     }

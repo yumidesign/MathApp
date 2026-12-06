@@ -1,3 +1,4 @@
+import 'i18n.dart';
 import 'questions.dart';
 import 'state.dart';
 import 'world.dart';
@@ -36,7 +37,7 @@ class ThemeData {
   });
 }
 
-const themeStationNames = ['Czytaj', 'Licz', 'Zegar i miary', 'Polski', 'Boss'];
+List<String> get themeStationNames => [tr('Czytaj'), tr('Licz'), tr('Zegar i miary'), tr('Polski'), tr('Boss')];
 const themeStationIcons = ['📖', '🧮', '⏰', '✍️', '👾'];
 
 // ---------------------------------------------------------------------------

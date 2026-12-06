@@ -1,4 +1,5 @@
 import 'dart:math';
+import 'i18n.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -21,7 +22,7 @@ class PlanetScreen extends StatefulWidget {
 }
 
 class _PlanetScreenState extends State<PlanetScreen> with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(seconds: 6))..repeat();
+  late final AnimationController _c = AnimationController(vsync: this, duration: Duration(seconds: 6))..repeat();
 
   @override
   void dispose() {
@@ -46,11 +47,11 @@ class _PlanetScreenState extends State<PlanetScreen> with SingleTickerProviderSt
         SafeArea(
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 560),
-            child: ListView(padding: const EdgeInsets.fromLTRB(16, 10, 16, 30), children: [
+            constraints: BoxConstraints(maxWidth: 560),
+            child: ListView(padding: EdgeInsets.fromLTRB(16, 10, 16, 30), children: [
               Row(children: [
                 CloseBtn(onTap: () => Navigator.of(context).pop(), label: '‹'),
-                const Spacer(),
+                Spacer(),
                 BalancePill(app.bal),
               ]),
               // ---------- planet ----------
@@ -77,22 +78,27 @@ class _PlanetScreenState extends State<PlanetScreen> with SingleTickerProviderSt
                       ),
                     ]);
                   },
-                  child: Hero(tag: 'planet-${p.id}', child: Image.asset(p.asset, width: 220, height: 220, filterQuality: FilterQuality.medium, errorBuilder: (_, __, ___) => Text(themeEmoji(p.id), style: const TextStyle(fontSize: 120)))),
+                  child: Hero(tag: 'planet-${p.id}', child: Image.asset(p.asset, width: 220, height: 220, filterQuality: FilterQuality.medium, errorBuilder: (_, __, ___) => Text(themeEmoji(p.id), style: TextStyle(fontSize: 120)))),
                 ),
               ),
               Text(p.name, textAlign: TextAlign.center, style: baloo(32, color: Colors.white)),
-              const SizedBox(height: 4),
+              SizedBox(height: 4),
               Text(p.about, textAlign: TextAlign.center, style: nunito(16, color: Colors.white70)),
-              const SizedBox(height: 6),
+              if (p.isTheme && app.lang != 'pl') ...[
+                SizedBox(height: 8),
+                Text('🇵🇱 ${tr('Zadania na tej planecie są po polsku — jak w polskiej szkole.')}',
+                    textAlign: TextAlign.center, style: nunito(14, weight: FontWeight.w800, color: C.coin)),
+              ],
+              SizedBox(height: 6),
               Text('★ ${app.planetStars(p.id)}/15', textAlign: TextAlign.center, style: nunito(16, weight: FontWeight.w900, color: C.coin)),
-              const SizedBox(height: 14),
+              SizedBox(height: 14),
               // ---------- stations ----------
               for (var s = 1; s <= 5; s++) _station(p, s),
-              const SizedBox(height: 10),
+              SizedBox(height: 10),
               if (!p.isTheme) ...[
-                Btn('Trening dodatkowy', () => _open(buildExtra()), kind: BtnKind.secondary, expand: true),
-                const SizedBox(height: 6),
-                Text('Trening: +5 pkt za dobrą odpowiedź, bez gwiazdek.',
+                Btn(tr('Trening dodatkowy'), () => _open(buildExtra()), kind: BtnKind.secondary, expand: true),
+                SizedBox(height: 6),
+                Text(tr('Trening: +5 pkt za dobrą odpowiedź, bez gwiazdek.'),
                     textAlign: TextAlign.center, style: nunito(13, color: Colors.white54)),
               ],
             ]),
@@ -110,7 +116,7 @@ class _PlanetScreenState extends State<PlanetScreen> with SingleTickerProviderSt
     final isNext = unlocked && !passed;
     final boss = s == 5;
     return Padding(
-      padding: const EdgeInsets.only(bottom: 4),
+      padding: EdgeInsets.only(bottom: 4),
       child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
         // node + connector
         SizedBox(
@@ -144,7 +150,7 @@ class _PlanetScreenState extends State<PlanetScreen> with SingleTickerProviderSt
                       : null,
                   radius: 40,
                   lip: 6,
-                  semanticLabel: 'Stacja $s: ${p.stationName(s)}',
+                  semanticLabel: tr('Stacja {0}: {1}', [s, p.stationName(s)]),
                   child: SizedBox(
                     height: boss ? 70 : 60,
                     child: Center(
@@ -156,20 +162,20 @@ class _PlanetScreenState extends State<PlanetScreen> with SingleTickerProviderSt
             ),
           ]),
         ),
-        const SizedBox(width: 10),
+        SizedBox(width: 10),
         Expanded(
           child: Opacity(
             opacity: unlocked ? 1 : .5,
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('${p.stationName(s)}${boss ? ' planety' : ''}', style: baloo(24, color: Colors.white)),
+              Text(boss ? tr('Boss planety') : p.stationName(s), style: baloo(24, color: Colors.white)),
               Text(
                   passed
-                      ? 'Zaliczone · możesz poprawić gwiazdki'
+                      ? tr('Zaliczone · możesz poprawić gwiazdki')
                       : isNext
-                          ? (boss ? 'Potrzebujesz 80%, żeby polecieć dalej' : (p.isTheme && s == 1 ? 'Najpierw przeczytaj tekst' : 'Następna misja · około 8 minut'))
-                          : 'Zablokowane',
+                          ? (boss ? tr('Potrzebujesz 80%, żeby polecieć dalej') : (p.isTheme && s == 1 ? tr('Najpierw przeczytaj tekst') : tr('Następna misja · około 8 minut')))
+                          : tr('Zablokowane'),
                   style: nunito(14, weight: FontWeight.w700, color: isNext ? C.coin : Colors.white60)),
-              const SizedBox(height: 2),
+              SizedBox(height: 2),
               Text(List.generate(3, (i) => i < stars ? '★' : '☆').join(' '),
                   style: TextStyle(fontSize: 18, color: stars > 0 ? C.coin : Colors.white38, letterSpacing: 2)),
             ]),

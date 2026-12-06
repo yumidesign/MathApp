@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'i18n.dart';
 
 import 'pet.dart';
 import 'sound.dart';
@@ -41,7 +42,7 @@ class _PetPickerState extends State<PetPicker> {
         return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           if (widget.showPreview) ...[
             AnimatedSwitcher(
-              duration: const Duration(milliseconds: 300),
+              duration: Duration(milliseconds: 300),
               transitionBuilder: (c, a) => ScaleTransition(scale: Tween(begin: .7, end: 1.0).animate(a), child: c),
               child: Center(
                 key: ValueKey(sp.id),
@@ -50,12 +51,12 @@ class _PetPickerState extends State<PetPicker> {
             ),
             Text(sp.type, textAlign: TextAlign.center, style: baloo(28, color: Colors.white)),
             Text(sp.about, textAlign: TextAlign.center, style: nunito(15, color: Colors.white70)),
-            const SizedBox(height: 14),
+            SizedBox(height: 14),
           ],
           GridView.count(
             crossAxisCount: 4,
             shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
+            physics: NeverScrollableScrollPhysics(),
             mainAxisSpacing: 8,
             crossAxisSpacing: 8,
             childAspectRatio: .78,
@@ -67,11 +68,11 @@ class _PetPickerState extends State<PetPicker> {
                     app.petKind = s.id;
                     app.save();
                     Sfx.pet(s.id);
-                    Sfx.say('Cześć! Jestem ${app.petName}!');
+                    Sfx.say(tr('Cześć! Jestem {0}!', [app.petName]));
                   },
                   child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 180),
-                    padding: const EdgeInsets.all(6),
+                    duration: Duration(milliseconds: 180),
+                    padding: EdgeInsets.all(6),
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(18),
                       color: s.id == sp.id ? s.color.withValues(alpha: .35) : Colors.white.withValues(alpha: .08),
@@ -87,9 +88,9 @@ class _PetPickerState extends State<PetPicker> {
                 ),
             ],
           ),
-          const SizedBox(height: 16),
-          Text('Jak ma się nazywać?', style: nunito(17, weight: FontWeight.w900, color: Colors.white)),
-          const SizedBox(height: 6),
+          SizedBox(height: 16),
+          Text(tr('Jak ma się nazywać?'), style: nunito(17, weight: FontWeight.w900, color: Colors.white)),
+          SizedBox(height: 6),
           TextField(
             controller: _name,
             maxLength: 14,
@@ -102,12 +103,12 @@ class _PetPickerState extends State<PetPicker> {
               hintText: 'Lumi',
               filled: true,
               fillColor: C.card,
-              contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+              contentPadding: EdgeInsets.symmetric(horizontal: 18, vertical: 12),
               border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
               suffixIcon: _name.text != 'Lumi'
                   ? IconButton(
-                      tooltip: 'Wróć do „Lumi”',
-                      icon: const Icon(Icons.refresh_rounded),
+                      tooltip: tr('Wróć do „Lumi”'),
+                      icon: Icon(Icons.refresh_rounded),
                       onPressed: () {
                         _name.text = 'Lumi';
                         _setName('Lumi');
@@ -116,8 +117,8 @@ class _PetPickerState extends State<PetPicker> {
                   : null,
             ),
           ),
-          const SizedBox(height: 6),
-          Text('Wpisz dowolne imię albo zostaw „Lumi”.', style: nunito(14, color: Colors.white60)),
+          SizedBox(height: 6),
+          Text(tr('Wpisz dowolne imię albo zostaw „Lumi”.'), style: nunito(14, color: Colors.white60)),
         ]);
       },
     );
@@ -132,20 +133,20 @@ class PetPickerScreen extends StatelessWidget {
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 560),
-            child: ListView(padding: const EdgeInsets.fromLTRB(16, 10, 16, 30), children: [
+            constraints: BoxConstraints(maxWidth: 560),
+            child: ListView(padding: EdgeInsets.fromLTRB(16, 10, 16, 30), children: [
               Row(children: [
                 CloseBtn(onTap: () => Navigator.of(context).pop(), label: '‹'),
-                const SizedBox(width: 12),
-                Expanded(child: Text('Moje zwierzątko', style: baloo(32, color: Colors.white))),
+                SizedBox(width: 12),
+                Expanded(child: Text(tr('Moje zwierzątko'), style: baloo(32, color: Colors.white))),
               ]),
-              const SizedBox(height: 6),
-              const PetPicker(),
-              const SizedBox(height: 10),
-              Text('Możesz zmienić zwierzątko w każdej chwili — przemiany i postępy zostają.',
+              SizedBox(height: 6),
+              PetPicker(),
+              SizedBox(height: 10),
+              Text(tr('Możesz zmienić zwierzątko w każdej chwili — przemiany i postępy zostają.'),
                   textAlign: TextAlign.center, style: nunito(14, color: Colors.white60)),
-              const SizedBox(height: 14),
-              Btn('Gotowe!', () => Navigator.of(context).pop(), kind: BtnKind.success, expand: true),
+              SizedBox(height: 14),
+              Btn(tr('Gotowe!'), () => Navigator.of(context).pop(), kind: BtnKind.success, expand: true),
             ]),
           ),
         ),

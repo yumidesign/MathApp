@@ -1,4 +1,5 @@
 import 'dart:math';
+import 'i18n.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -39,7 +40,7 @@ class Tactile extends StatefulWidget {
   final EdgeInsets padding;
   final bool selection; // selectionClick haptic (keys) vs lightImpact (buttons)
   final String? semanticLabel;
-  const Tactile({
+  Tactile({
     super.key,
     required this.candy,
     required this.child,
@@ -56,8 +57,8 @@ class Tactile extends StatefulWidget {
 
 class _TactileState extends State<Tactile> with TickerProviderStateMixin {
   late final AnimationController _press = AnimationController(
-      vsync: this, duration: const Duration(milliseconds: 70), reverseDuration: const Duration(milliseconds: 260));
-  late final AnimationController _ripple = AnimationController(vsync: this, duration: const Duration(milliseconds: 420));
+      vsync: this, duration: Duration(milliseconds: 70), reverseDuration: Duration(milliseconds: 260));
+  late final AnimationController _ripple = AnimationController(vsync: this, duration: Duration(milliseconds: 420));
   Offset _at = Offset.zero;
 
   @override
@@ -200,7 +201,7 @@ class Btn extends StatelessWidget {
       label,
       textAlign: TextAlign.center,
       style: nunito(18, weight: FontWeight.w800, color: candy.text).copyWith(
-        shadows: candy.text == Colors.white ? [Shadow(color: candy.lip, offset: const Offset(0, 1.5))] : null,
+        shadows: candy.text == Colors.white ? [Shadow(color: candy.lip, offset: Offset(0, 1.5))] : null,
       ),
     );
     final b = Tactile(
@@ -209,7 +210,7 @@ class Btn extends StatelessWidget {
       radius: 18,
       lip: 6,
       semanticLabel: label,
-      padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 15),
+      padding: EdgeInsets.symmetric(horizontal: 22, vertical: 15),
       child: expand ? Center(child: text) : text,
     );
     return expand ? SizedBox(width: double.infinity, child: b) : IntrinsicWidth(child: b);
@@ -233,7 +234,7 @@ class Panel extends StatelessWidget {
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: white ? const [Color(0xFFFFFFFF), Color(0xFFEEF3FA)] : [Color.lerp(color, Colors.white, .3)!, color],
+          colors: white ? [Color(0xFFFFFFFF), Color(0xFFEEF3FA)] : [Color.lerp(color, Colors.white, .3)!, color],
         ),
         boxShadow: e1,
       ),
@@ -253,14 +254,14 @@ class Keypad extends StatelessWidget {
     final label = go ? goLabel : (k == 'del' ? '⌫' : k);
     return Expanded(
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(5, 3, 5, 5),
+        padding: EdgeInsets.fromLTRB(5, 3, 5, 5),
         child: Tactile(
           candy: go ? Candy.green : Candy.porcelain,
           onTap: () => onKey(k),
           radius: 18,
           lip: 5,
           selection: true,
-          semanticLabel: k == 'del' ? 'Usuń' : label,
+          semanticLabel: k == 'del' ? tr('Usuń') : label,
           child: SizedBox(
             height: 58,
             child: Center(
@@ -268,7 +269,7 @@ class Keypad extends StatelessWidget {
                 fit: BoxFit.scaleDown,
                 child: Text(label,
                     style: baloo(go && label.length > 2 ? 24 : 32, color: go ? Colors.white : C.ink).copyWith(
-                      shadows: [Shadow(color: go ? Candy.green.lip : Colors.white, offset: const Offset(0, 1.5))],
+                      shadows: [Shadow(color: go ? Candy.green.lip : Colors.white, offset: Offset(0, 1.5))],
                     )),
               ),
             ),
@@ -287,7 +288,7 @@ class Keypad extends StatelessWidget {
       ['del', '0', 'ok'],
     ];
     return ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: 380),
+      constraints: BoxConstraints(maxWidth: 380),
       child: Column(children: [for (final r in rows) Row(children: [for (final k in r) _key(k)])]),
     );
   }
@@ -305,7 +306,7 @@ class CloseBtn extends StatelessWidget {
           onTap: onTap,
           radius: 14,
           lip: 4,
-          semanticLabel: label == '✕' ? 'Zamknij' : 'Wstecz',
+          semanticLabel: label == '✕' ? tr('Zamknij') : tr('Wstecz'),
           child: SizedBox(
             height: 42,
             child: Center(child: Text(label, style: nunito(label == '✕' ? 18 : 28, weight: FontWeight.w800, height: 1))),
@@ -322,7 +323,7 @@ class CoinIcon extends StatelessWidget {
   final double size;
   const CoinIcon({super.key, this.size = 26});
   @override
-  Widget build(BuildContext context) => CustomPaint(size: Size.square(size), painter: const CoinPainter());
+  Widget build(BuildContext context) => CustomPaint(size: Size.square(size), painter: CoinPainter());
 }
 
 class CoinPainter extends CustomPainter {
@@ -337,12 +338,12 @@ class CoinPainter extends CustomPainter {
         Paint()
           ..color = Colors.black.withValues(alpha: .25)
           ..maskFilter = MaskFilter.blur(BlurStyle.normal, r * .12));
-    c.drawCircle(o + Offset(0, r * .08), r * .96, Paint()..color = const Color(0xFFB87800));
+    c.drawCircle(o + Offset(0, r * .08), r * .96, Paint()..color = Color(0xFFB87800));
     c.drawCircle(
         o,
         r * .94,
         Paint()
-          ..shader = const RadialGradient(
+          ..shader = RadialGradient(
             center: Alignment(-.35, -.4),
             colors: [Color(0xFFFFF3B0), Color(0xFFFFD23F), Color(0xFFE09A00)],
             stops: [0, .55, 1],
@@ -353,14 +354,14 @@ class CoinPainter extends CustomPainter {
         Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = r * .1
-          ..color = const Color(0xFFC98A00));
+          ..color = Color(0xFFC98A00));
     c.drawCircle(
         o + Offset(-r * .02, -r * .03),
         r * .68,
         Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = r * .05
-          ..color = const Color(0xFFFFF0A0));
+          ..color = Color(0xFFFFF0A0));
     final p = Path();
     for (var i = 0; i < 10; i++) {
       final rr = (i.isEven ? .42 : .18) * r;
@@ -369,8 +370,8 @@ class CoinPainter extends CustomPainter {
       i == 0 ? p.moveTo(pt.dx, pt.dy) : p.lineTo(pt.dx, pt.dy);
     }
     p.close();
-    c.drawPath(p.shift(Offset(r * .03, r * .04)), Paint()..color = const Color(0xFFB87800));
-    c.drawPath(p, Paint()..color = const Color(0xFFFFF6C9));
+    c.drawPath(p.shift(Offset(r * .03, r * .04)), Paint()..color = Color(0xFFB87800));
+    c.drawPath(p, Paint()..color = Color(0xFFFFF6C9));
     c.drawArc(
         Rect.fromCircle(center: o, radius: r * .8),
         pi * 1.05,
@@ -392,17 +393,17 @@ class BalancePill extends StatelessWidget {
   const BalancePill(this.points, {super.key});
   @override
   Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.fromLTRB(6, 5, 14, 5),
+        padding: EdgeInsets.fromLTRB(6, 5, 14, 5),
         decoration: BoxDecoration(
-          gradient: const LinearGradient(
+          gradient: LinearGradient(
               begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Colors.white, Color(0xFFE9EFF7)]),
           borderRadius: BorderRadius.circular(99),
           boxShadow: e1,
         ),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
-          const CoinIcon(size: 28),
-          const SizedBox(width: 6),
-          Text('$points', style: nunito(17, weight: FontWeight.w800)),
+          CoinIcon(size: 28),
+          SizedBox(width: 6),
+          Text('${points}', style: nunito(17, weight: FontWeight.w800)),
         ]),
       );
 }
@@ -414,13 +415,13 @@ class DotGrid extends StatelessWidget {
   const DotGrid(this.rows, this.cols, {super.key, this.bg = C.card});
   @override
   Widget build(BuildContext context) {
-    if (rows <= 0 || cols <= 0 || rows > 10 || cols > 10) return const SizedBox.shrink();
+    if (rows <= 0 || cols <= 0 || rows > 10 || cols > 10) return SizedBox.shrink();
     return Container(
-      padding: const EdgeInsets.all(10),
+      padding: EdgeInsets.all(10),
       decoration: BoxDecoration(
         color: bg,
         borderRadius: BorderRadius.circular(14),
-        boxShadow: const [BoxShadow(color: Color(0x14000000), offset: Offset(0, 1), blurRadius: 3)],
+        boxShadow: [BoxShadow(color: Color(0x14000000), offset: Offset(0, 1), blurRadius: 3)],
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -437,12 +438,12 @@ class DotGrid extends StatelessWidget {
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       gradient: RadialGradient(
-                        center: const Alignment(-.4, -.45),
+                        center: Alignment(-.4, -.45),
                         colors: r.isEven
-                            ? const [Color(0xFFFFF3B0), Color(0xFFFFC928), Color(0xFFD89200)]
-                            : const [Color(0xFFBFE9FF), Color(0xFF2AA7F5), Color(0xFF1677B8)],
+                            ? [Color(0xFFFFF3B0), Color(0xFFFFC928), Color(0xFFD89200)]
+                            : [Color(0xFFBFE9FF), Color(0xFF2AA7F5), Color(0xFF1677B8)],
                       ),
-                      boxShadow: const [BoxShadow(color: Color(0x33000000), offset: Offset(0, 1.5), blurRadius: 1.5)],
+                      boxShadow: [BoxShadow(color: Color(0x33000000), offset: Offset(0, 1.5), blurRadius: 1.5)],
                     ),
                   ),
               ]),
@@ -463,7 +464,7 @@ class CoinJar extends StatelessWidget {
   const CoinJar(this.fill, {super.key, this.width = 150});
   @override
   Widget build(BuildContext context) => Semantics(
-        label: 'Skarbonka wypełniona w ${(fill * 100).round()}%',
+        label: tr('Skarbonka wypełniona w {0}%', [(fill * 100).round()]),
         child: CustomPaint(size: Size(width, width * 1.1), painter: _JarPainter(fill.clamp(0, 1).toDouble())),
       );
 }
@@ -475,11 +476,11 @@ class _JarPainter extends CustomPainter {
   void _coin(Canvas c, double x, double y, double w) {
     final h = w * .34;
     final face = Rect.fromCenter(center: Offset(x, y), width: w, height: h);
-    c.drawOval(face.shift(Offset(0, h * .32)), Paint()..color = const Color(0xFFA86C00));
+    c.drawOval(face.shift(Offset(0, h * .32)), Paint()..color = Color(0xFFA86C00));
     c.drawOval(
         face,
         Paint()
-          ..shader = const LinearGradient(
+          ..shader = LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
             colors: [Color(0xFFFFF3B0), Color(0xFFFFD23F), Color(0xFFE6A000)],
@@ -489,7 +490,7 @@ class _JarPainter extends CustomPainter {
         Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = 1.4
-          ..color = const Color(0xFFC98A00));
+          ..color = Color(0xFFC98A00));
   }
 
   @override
@@ -507,10 +508,10 @@ class _JarPainter extends CustomPainter {
       ..quadraticBezierTo(24, 50, 40, 50)
       ..close();
     c.drawOval(
-        Rect.fromCenter(center: const Offset(100, 212), width: 170, height: 16),
+        Rect.fromCenter(center: Offset(100, 212), width: 170, height: 16),
         Paint()
           ..color = Colors.black.withValues(alpha: .35)
-          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6));
+          ..maskFilter = MaskFilter.blur(BlurStyle.normal, 6));
     c.drawPath(
         body,
         Paint()
@@ -520,8 +521,8 @@ class _JarPainter extends CustomPainter {
               Colors.white.withValues(alpha: .08),
               Colors.white.withValues(alpha: .18)
             ],
-            stops: const [0, .6, 1],
-          ).createShader(const Rect.fromLTWH(24, 50, 152, 160)));
+            stops: [0, .6, 1],
+          ).createShader(Rect.fromLTWH(24, 50, 152, 160)));
     c.save();
     c.clipPath(body);
     final h = 150 * f;
@@ -533,7 +534,7 @@ class _JarPainter extends CustomPainter {
         _coin(c, 50 + k * 50 + rnd.nextDouble() * 18 - 9, y - rnd.nextDouble() * 4, 44 + rnd.nextDouble() * 6);
       }
     }
-    c.drawRect(const Rect.fromLTWH(20, 40, 170, 180), Paint()..color = const Color(0xFFBFE6FF).withValues(alpha: .10));
+    c.drawRect(Rect.fromLTWH(20, 40, 170, 180), Paint()..color = Color(0xFFBFE6FF).withValues(alpha: .10));
     c.restore();
     c.drawPath(
         body,
@@ -567,20 +568,20 @@ class _JarPainter extends CustomPainter {
           ..style = PaintingStyle.stroke
           ..strokeWidth = 6
           ..color = Colors.black.withValues(alpha: .10));
-    final lid = RRect.fromRectAndRadius(const Rect.fromLTWH(48, 26, 104, 28), const Radius.circular(9));
-    c.drawRRect(lid.shift(const Offset(0, 4)), Paint()..color = const Color(0xFFA9260F));
+    final lid = RRect.fromRectAndRadius(Rect.fromLTWH(48, 26, 104, 28), Radius.circular(9));
+    c.drawRRect(lid.shift(Offset(0, 4)), Paint()..color = Color(0xFFA9260F));
     c.drawRRect(
         lid,
         Paint()
-          ..shader = const LinearGradient(
+          ..shader = LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
             colors: [Color(0xFFFF8466), Color(0xFFFF4E31), Color(0xFFE5381C)],
           ).createShader(lid.outerRect));
-    c.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(56, 29, 88, 8), const Radius.circular(4)),
+    c.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(56, 29, 88, 8), Radius.circular(4)),
         Paint()..color = Colors.white.withValues(alpha: .45));
-    c.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(80, 38, 40, 7), const Radius.circular(3.5)),
-        Paint()..color = const Color(0xFF7A1A08));
+    c.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(80, 38, 40, 7), Radius.circular(3.5)),
+        Paint()..color = Color(0xFF7A1A08));
   }
 
   @override
@@ -594,7 +595,7 @@ class PointsPop extends StatelessWidget {
   @override
   Widget build(BuildContext context) => TweenAnimationBuilder<double>(
         tween: Tween(begin: 0, end: 1),
-        duration: const Duration(milliseconds: 900),
+        duration: Duration(milliseconds: 900),
         curve: Curves.easeOut,
         builder: (_, v, __) => Opacity(
           opacity: 1 - v,
@@ -602,8 +603,8 @@ class PointsPop extends StatelessWidget {
             offset: Offset(0, -90 * v),
             child: Transform.scale(
               scale: .8 + .4 * Curves.elasticOut.transform(min(1.0, v * 2)),
-              child: Text(points > 0 ? '+$points' : '−${points.abs()}',
-                  style: baloo(48, color: points > 0 ? C.coin : C.bad).copyWith(shadows: const [
+              child: Text(points > 0 ? '+${points}' : '−${points.abs()}',
+                  style: baloo(48, color: points > 0 ? C.coin : C.bad).copyWith(shadows: [
                     Shadow(color: Color(0xAA000000), offset: Offset(0, 3), blurRadius: 6),
                   ])),
             ),
@@ -621,7 +622,7 @@ class Shake extends StatelessWidget {
   Widget build(BuildContext context) => TweenAnimationBuilder<double>(
         key: ValueKey(trigger),
         tween: Tween(begin: trigger == 0 ? 1.0 : 0.0, end: 1.0),
-        duration: const Duration(milliseconds: 360),
+        duration: Duration(milliseconds: 360),
         builder: (_, v, c) => Transform.translate(offset: Offset(sin(v * pi * 6) * 8 * (1 - v), 0), child: c),
         child: child,
       );
@@ -633,9 +634,9 @@ class SpaceBackground extends StatelessWidget {
   const SpaceBackground({super.key, required this.child});
   @override
   Widget build(BuildContext context) => Stack(fit: StackFit.expand, children: [
-        const ColoredBox(color: Color(0xFF070D1E)),
+        ColoredBox(color: Color(0xFF070D1E)),
         Image.asset('assets/img/space_bg.webp', fit: BoxFit.cover),
-        const DecoratedBox(
+        DecoratedBox(
           decoration: BoxDecoration(
             gradient: LinearGradient(
               begin: Alignment.topCenter,
@@ -654,7 +655,7 @@ class Velvet extends StatelessWidget {
   const Velvet({super.key, required this.child});
   @override
   Widget build(BuildContext context) => DecoratedBox(
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           gradient: RadialGradient(
             center: Alignment(0, -.75),
             radius: 1.3,
@@ -662,12 +663,12 @@ class Velvet extends StatelessWidget {
             stops: [0, .55, 1],
           ),
         ),
-        child: CustomPaint(painter: const _GrainPainter(), child: child),
+        child: CustomPaint(painter: _GrainPainter(), child: child),
       );
 }
 
 class _GrainPainter extends CustomPainter {
-  const _GrainPainter();
+  _GrainPainter();
   @override
   void paint(Canvas c, Size s) {
     final r = Random(11);
@@ -680,7 +681,7 @@ class _GrainPainter extends CustomPainter {
         Offset.zero & s,
         Paint()
           ..shader = RadialGradient(
-            center: const Alignment(0, -1),
+            center: Alignment(0, -1),
             radius: .9,
             colors: [Colors.white.withValues(alpha: .10), Colors.white.withValues(alpha: 0)],
           ).createShader(Offset.zero & s));

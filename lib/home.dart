@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:math';
+import 'i18n.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -29,12 +30,12 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
-  late final AnimationController _pulse = AnimationController(vsync: this, duration: const Duration(milliseconds: 1800))
+  late final AnimationController _pulse = AnimationController(vsync: this, duration: Duration(milliseconds: 1800))
     ..repeat();
   final _scroll = ScrollController();
   bool _precached = false;
   // ambient "planet comes alive" moment: every few seconds one planet bounces and bursts
-  late final AnimationController _amb = AnimationController(vsync: this, duration: const Duration(milliseconds: 1500));
+  late final AnimationController _amb = AnimationController(vsync: this, duration: Duration(milliseconds: 1500));
   int _ambId = 0;
   Timer? _ambTimer;
   final _rng = Random();
@@ -42,7 +43,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   @override
   void initState() {
     super.initState();
-    _ambTimer = Timer.periodic(const Duration(milliseconds: 3800), (_) {
+    _ambTimer = Timer.periodic(Duration(milliseconds: 3800), (_) {
       if (!mounted || _amb.isAnimating) return;
       final ids = [
         for (var i = 1; i <= 10; i++) if (app.planetUnlocked(i)) i,
@@ -67,7 +68,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
         context: context,
         barrierDismissible: false,
         barrierColor: Colors.transparent,
-        transitionDuration: const Duration(milliseconds: 200),
+        transitionDuration: Duration(milliseconds: 200),
         pageBuilder: (ctx, _, __) => UnlockScene(
           planet: p,
           onGo: () {
@@ -157,31 +158,31 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
             child: Column(children: [
               // ---------- top bar ----------
               Padding(
-                padding: const EdgeInsets.fromLTRB(14, 8, 14, 6),
+                padding: EdgeInsets.fromLTRB(14, 8, 14, 6),
                 child: Row(children: [
                   GestureDetector(
-                    onTap: () => _go(const ProfileScreen()),
+                    onTap: () => _go(ProfileScreen()),
                     child: Container(
                       width: 56,
                       height: 56,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        gradient: const RadialGradient(colors: [Color(0xFF6B4FD8), Color(0xFF2B1F6B)]),
+                        gradient: RadialGradient(colors: [Color(0xFF6B4FD8), Color(0xFF2B1F6B)]),
                         border: Border.all(color: C.coin, width: 2.5),
                         boxShadow: [BoxShadow(color: C.gem.withValues(alpha: .6), blurRadius: 14)],
                       ),
                       child: ClipOval(child: Image.asset(petAsset(stage), fit: BoxFit.cover)),
                     ),
                   ),
-                  const SizedBox(width: 10),
+                  SizedBox(width: 10),
                   Expanded(
                     child: GestureDetector(
                       behavior: HitTestBehavior.opaque,
-                      onTap: () => _go(const ProfileScreen()),
+                      onTap: () => _go(ProfileScreen()),
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(app.name.isEmpty ? 'Cześć!' : 'Cześć, ${app.name}!',
+                      Text(app.name.isEmpty ? tr('Cześć!') : tr('Cześć, {0}!', [app.name]),
                           maxLines: 1, overflow: TextOverflow.ellipsis, style: baloo(24, color: Colors.white)),
-                      Text('Dziś: ${min(app.todayStations, 2)}/2 misje${app.streak() > 1 ? ' · 🔥 ${app.streak()}' : ''}',
+                      Text(tr('Dziś: {0}/2 misje{1}', [min(app.todayStations, 2), app.streak() > 1 ? ' · 🔥 ${app.streak()}' : '']),
                           style: nunito(14, weight: FontWeight.w700, color: Colors.white70)),
                     ]),
                     ),
@@ -191,16 +192,16 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
               ),
               // ---------- robux goal + chest ----------
               Padding(
-                padding: const EdgeInsets.fromLTRB(14, 2, 14, 6),
+                padding: EdgeInsets.fromLTRB(14, 2, 14, 6),
                 child: Row(children: [
                   Expanded(
                     child: GestureDetector(
                       onTap: () {
                         HapticFeedback.lightImpact();
-                        _go(const RobuxScreen());
+                        _go(RobuxScreen());
                       },
                       child: Container(
-                        padding: const EdgeInsets.fromLTRB(10, 7, 10, 8),
+                        padding: EdgeInsets.fromLTRB(10, 7, 10, 8),
                         decoration: BoxDecoration(
                           color: Colors.white.withValues(alpha: .10),
                           borderRadius: BorderRadius.circular(16),
@@ -213,29 +214,29 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                                   maxLines: 2, overflow: TextOverflow.ellipsis,
                                   style: nunito(13, weight: FontWeight.w800, color: Colors.white)),
                             ),
-                            const SizedBox(width: 4),
-                            Text('Skarbiec ›', style: nunito(13, weight: FontWeight.w900, color: C.coin)),
+                            SizedBox(width: 4),
+                            Text(tr('Skarbiec ›'), style: nunito(13, weight: FontWeight.w900, color: C.coin)),
                           ]),
-                          const SizedBox(height: 5),
+                          SizedBox(height: 5),
                           ClipRRect(
                             borderRadius: BorderRadius.circular(99),
                             child: LinearProgressIndicator(
                               value: app.robuxProgress,
                               minHeight: 10,
                               backgroundColor: Colors.white.withValues(alpha: .15),
-                              valueColor: const AlwaysStoppedAnimation(C.coin),
+                              valueColor: AlwaysStoppedAnimation(C.coin),
                             ),
                           ),
                         ]),
                       ),
                     ),
                   ),
-                  const SizedBox(width: 12),
+                  SizedBox(width: 12),
                   _ChestButton(onOpen: () => _openChest(context)),
                 ]),
               ),
               // ---------- today ----------
-              DayCard(onTap: () => _go(const DayScreen())),
+              DayCard(onTap: () => _go(DayScreen())),
               // ---------- map ----------
               Expanded(
                 child: LayoutBuilder(builder: (context, box) {
@@ -268,8 +269,8 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                               top: 6,
                               child: Center(
                                 child: TextButton(
-                                  onPressed: () => _go(const ParentScreen()),
-                                  child: Text('Dla rodzica',
+                                  onPressed: () => _go(ParentScreen()),
+                                  child: Text(tr('Dla rodzica'),
                                       style: nunito(14, color: Colors.white54).copyWith(decoration: TextDecoration.underline)),
                                 ),
                               ),
@@ -297,7 +298,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   }
 
   Widget _ambBurst(int id, double size) {
-    if (id != _ambId || !_amb.isAnimating) return const SizedBox.shrink();
+    if (id != _ambId || !_amb.isAnimating) return SizedBox.shrink();
     return IgnorePointer(
       child: SizedBox(
         width: size * 2,
@@ -316,7 +317,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     Widget img = Image.asset(p.asset, width: size, height: size, filterQuality: FilterQuality.medium);
     if (!open) {
       img = ColorFiltered(
-        colorFilter: const ColorFilter.matrix([.2, .2, .2, 0, 0, .2, .2, .25, 0, 0, .25, .25, .35, 0, 0, 0, 0, 0, .7, 0]),
+        colorFilter: ColorFilter.matrix([.2, .2, .2, 0, 0, .2, .2, .25, 0, 0, .25, .25, .35, 0, 0, 0, 0, 0, .7, 0]),
         child: img,
       );
     }
@@ -347,7 +348,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
             if (!open) {
               final parent = planets[AppState.themeParent[p.id]! - 1];
               ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                content: Text('Ukończ planetę „${parent.name}”, a otworzy się ${p.name} ${themeEmoji(p.id)}', style: nunito(15, color: Colors.white)),
+                content: Text(tr('Ukończ planetę „{0}”, a otworzy się {1} {2}', [parent.name, p.name, themeEmoji(p.id)]), style: nunito(15, color: Colors.white)),
                 backgroundColor: C.night,
                 behavior: SnackBarBehavior.floating,
               ));
@@ -370,7 +371,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
             Text('${open ? '' : '🔒 '}${p.short}',
                 textAlign: TextAlign.center,
                 style: nunito(13, weight: FontWeight.w900, color: open ? Colors.white : Colors.white38)
-                    .copyWith(shadows: const [Shadow(color: Colors.black, blurRadius: 6)])),
+                    .copyWith(shadows: [Shadow(color: Colors.black, blurRadius: 6)])),
             if (open) Text('★ ${app.planetStars(p.id)}/15', style: nunito(11, weight: FontWeight.w800, color: C.coin)),
           ]),
         ),
@@ -390,7 +391,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     final (sc, rot) = _ambXform(p.id);
     if (!unlocked) {
       img = ColorFiltered(
-        colorFilter: const ColorFilter.matrix([
+        colorFilter: ColorFilter.matrix([
           .25, .25, .25, 0, 0, //
           .25, .25, .3, 0, 0,
           .3, .3, .4, 0, 0,
@@ -428,7 +429,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
             HapticFeedback.lightImpact();
             if (!unlocked) {
               ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                content: Text('Najpierw ukończ planetę „${planets[i - 1].name}”', style: nunito(15, color: Colors.white)),
+                content: Text(tr('Najpierw ukończ planetę „{0}”', [planets[i - 1].name]), style: nunito(15, color: Colors.white)),
                 backgroundColor: C.night,
                 behavior: SnackBarBehavior.floating,
               ));
@@ -448,11 +449,11 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
             Text('${p.id}. ${p.short}',
                 textAlign: TextAlign.center,
                 style: nunito(15, weight: FontWeight.w900, color: unlocked ? Colors.white : Colors.white38)
-                    .copyWith(shadows: const [Shadow(color: Colors.black, blurRadius: 6)])),
+                    .copyWith(shadows: [Shadow(color: Colors.black, blurRadius: 6)])),
             if (unlocked)
-              Text(isCur ? '★ $stars/15 · leć!' : '★ $stars/15',
+              Text(isCur ? tr('★ {0}/15 · leć!', [stars]) : '★ ${stars}/15',
                   style: nunito(13, weight: FontWeight.w800, color: C.coin)),
-            if (!unlocked) const Text('🔒', style: TextStyle(fontSize: 16)),
+            if (!unlocked) Text('🔒', style: TextStyle(fontSize: 16)),
           ]),
         ),
       ),
@@ -461,7 +462,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
           left: c.dx > w / 2 ? c.dx - size / 2 - 96 : c.dx + size / 2 - 4,
           top: c.dy - 74 + 6 * sin(_pulse.value * 2 * pi + 1),
           child: GestureDetector(
-            onTap: () => _go(const LumiScreen()),
+            onTap: () => _go(LumiScreen()),
             child: Image.asset(petAsset(stage), width: 100, height: 100),
           ),
         ),
@@ -471,7 +472,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   void _openChest(BuildContext context) {
     if (!app.chestReady) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(app.chestDay == today() ? 'Skrzynia już otwarta. Jutro kolejna!' : 'Ukończ dziś misję, a skrzynia się otworzy!',
+        content: Text(app.chestDay == today() ? tr('Skrzynia już otwarta. Jutro kolejna!') : tr('Ukończ dziś misję, a skrzynia się otworzy!'),
             style: nunito(15, color: Colors.white)),
         backgroundColor: C.night,
         behavior: SnackBarBehavior.floating,
@@ -489,13 +490,13 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
 
 class _ChestButton extends StatefulWidget {
   final VoidCallback onOpen;
-  const _ChestButton({required this.onOpen});
+  _ChestButton({required this.onOpen});
   @override
   State<_ChestButton> createState() => _ChestButtonState();
 }
 
 class _ChestButtonState extends State<_ChestButton> with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 1600))..repeat();
+  late final AnimationController _c = AnimationController(vsync: this, duration: Duration(milliseconds: 1600))..repeat();
   @override
   void dispose() {
     _c.dispose();
@@ -507,7 +508,7 @@ class _ChestButtonState extends State<_ChestButton> with SingleTickerProviderSta
     final ready = app.chestReady;
     return Semantics(
       button: true,
-      label: 'Skrzynia',
+      label: tr('Skrzynia'),
       child: GestureDetector(
         onTap: widget.onOpen,
         child: AnimatedBuilder(
@@ -536,13 +537,13 @@ class _ChestButtonState extends State<_ChestButton> with SingleTickerProviderSta
 
 class _ChestDialog extends StatefulWidget {
   final int reward;
-  const _ChestDialog({required this.reward});
+  _ChestDialog({required this.reward});
   @override
   State<_ChestDialog> createState() => _ChestDialogState();
 }
 
 class _ChestDialogState extends State<_ChestDialog> with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 1600))
+  late final AnimationController _c = AnimationController(vsync: this, duration: Duration(milliseconds: 1600))
     ..forward();
   @override
   void dispose() {
@@ -563,7 +564,7 @@ class _ChestDialogState extends State<_ChestDialog> with SingleTickerProviderSta
           final pop = open ? Curves.elasticOut.transform(((t - .5) / .5).clamp(0.0, 1.0).toDouble()) : 1.0;
           return Stack(alignment: Alignment.center, children: [
             Panel(
-              padding: const EdgeInsets.all(22),
+              padding: EdgeInsets.all(22),
               child: Column(mainAxisSize: MainAxisSize.min, children: [
                 Transform.translate(
                   offset: Offset(shake, 0),
@@ -573,21 +574,21 @@ class _ChestDialogState extends State<_ChestDialog> with SingleTickerProviderSta
                         width: 200, height: 190, fit: BoxFit.contain),
                   ),
                 ),
-                Text(open ? 'Skrzynia otwarta!' : 'Otwieram…', style: baloo(30), textAlign: TextAlign.center),
-                const SizedBox(height: 6),
+                Text(open ? tr('Skrzynia otwarta!') : tr('Otwieram…'), style: baloo(30), textAlign: TextAlign.center),
+                SizedBox(height: 6),
                 Opacity(
                   opacity: ((t - .55) / .3).clamp(0.0, 1.0).toDouble(),
                   child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                    const CoinIcon(size: 40),
-                    const SizedBox(width: 8),
-                    Text('+${widget.reward} pkt', style: baloo(40, color: C.coinDark)),
+                    CoinIcon(size: 40),
+                    SizedBox(width: 8),
+                    Text(tr('+{0} pkt', [widget.reward]), style: baloo(40, color: C.coinDark)),
                   ]),
                 ),
-                const SizedBox(height: 16),
-                Btn('Super!', t < 1 ? null : () => Navigator.of(context).pop(), expand: true),
+                SizedBox(height: 16),
+                Btn(tr('Super!'), t < 1 ? null : () => Navigator.of(context).pop(), expand: true),
               ]),
             ),
-            if (open) const Positioned.fill(child: ConfettiBurst(count: 60)),
+            if (open) Positioned.fill(child: ConfettiBurst(count: 60)),
           ]);
         },
       ),
@@ -600,7 +601,7 @@ class _PathPainter extends CustomPainter {
   final int done;
   final double t;
   final List<(Offset, Offset, bool)> branches;
-  _PathPainter(this.pts, this.done, this.t, {this.branches = const []});
+  _PathPainter(this.pts, this.done, this.t, {this.branches = []});
   @override
   void paint(Canvas c, Size s) {
     // dotted side branches to theme planets
@@ -612,7 +613,7 @@ class _PathPainter extends CustomPainter {
         var d = open ? (t * 28) % 14 : 0.0;
         while (d < m.length) {
           final pos = m.getTangentForOffset(d)!.position;
-          c.drawCircle(pos, open ? 3.2 : 2.2, Paint()..color = open ? const Color(0xFFB8F2FF) : Colors.white.withValues(alpha: .18));
+          c.drawCircle(pos, open ? 3.2 : 2.2, Paint()..color = open ? Color(0xFFB8F2FF) : Colors.white.withValues(alpha: .18));
           d += 14;
         }
       }
@@ -636,8 +637,8 @@ class _PathPainter extends CustomPainter {
                   ..style = PaintingStyle.stroke
                   ..strokeWidth = 9
                   ..strokeCap = StrokeCap.round
-                  ..color = const Color(0xFFFFC928).withValues(alpha: .25)
-                  ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4));
+                  ..color = Color(0xFFFFC928).withValues(alpha: .25)
+                  ..maskFilter = MaskFilter.blur(BlurStyle.normal, 4));
           }
           c.drawPath(
               seg,
@@ -645,7 +646,7 @@ class _PathPainter extends CustomPainter {
                 ..style = PaintingStyle.stroke
                 ..strokeWidth = lit ? 4 : 3
                 ..strokeCap = StrokeCap.round
-                ..color = lit ? const Color(0xFFFFE07A) : Colors.white.withValues(alpha: .22));
+                ..color = lit ? Color(0xFFFFE07A) : Colors.white.withValues(alpha: .22));
           d += dash + gap;
         }
       }

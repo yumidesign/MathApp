@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'i18n.dart';
 
+import 'lang_picker.dart';
 import 'pet.dart';
 import 'pet_picker.dart';
 import 'questions.dart';
@@ -43,15 +45,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
       context: context,
       isScrollControlled: true,
       backgroundColor: C.card,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
       builder: (ctx) => Padding(
         padding: EdgeInsets.fromLTRB(20, 14, 20, 24 + MediaQuery.viewInsetsOf(ctx).bottom),
         child: StatefulBuilder(
           builder: (ctx, set) => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
             Center(child: Container(width: 44, height: 5, decoration: BoxDecoration(color: C.line, borderRadius: BorderRadius.circular(9)))),
-            const SizedBox(height: 12),
-            Text('Twoje imię', style: nunito(14, weight: FontWeight.w800, color: C.muted)),
-            const SizedBox(height: 4),
+            SizedBox(height: 12),
+            Text(tr('Język'), style: nunito(14, weight: FontWeight.w800, color: C.muted)),
+            SizedBox(height: 8),
+            const LanguagePicker(dark: false),
+            SizedBox(height: 14),
+            Text(tr('Twoje imię'), style: nunito(14, weight: FontWeight.w800, color: C.muted)),
+            SizedBox(height: 4),
             TextField(
               controller: _nick,
               maxLength: 16,
@@ -64,9 +70,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
               ),
             ),
-            const SizedBox(height: 14),
-            Text('Ile masz lat?', style: nunito(14, weight: FontWeight.w800, color: C.muted)),
-            const SizedBox(height: 8),
+            SizedBox(height: 14),
+            Text(tr('Ile masz lat?'), style: nunito(14, weight: FontWeight.w800, color: C.muted)),
+            SizedBox(height: 8),
             Wrap(spacing: 8, runSpacing: 8, children: [
               for (var a = 6; a <= 12; a++)
                 GestureDetector(
@@ -76,7 +82,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     set(() => app.age = a);
                   },
                   child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 160),
+                    duration: Duration(milliseconds: 160),
                     width: 46,
                     height: 46,
                     alignment: Alignment.center,
@@ -85,25 +91,25 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       color: app.age == a ? C.gem : C.bg,
                       border: Border.all(color: app.age == a ? C.gemDark : C.line, width: 2),
                     ),
-                    child: Text('$a', style: baloo(22, color: app.age == a ? Colors.white : C.ink)),
+                    child: Text('${a}', style: baloo(22, color: app.age == a ? Colors.white : C.ink)),
                   ),
                 ),
             ]),
-            const SizedBox(height: 10),
+            SizedBox(height: 10),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
               value: app.sound,
               onChanged: (v) => set(() => app.sound = v),
-              title: Text('Dźwięki', style: nunito(17, weight: FontWeight.w800)),
+              title: Text(tr('Dźwięki'), style: nunito(17, weight: FontWeight.w800)),
             ),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
               value: app.voice,
               onChanged: (v) => set(() => app.voice = v),
-              title: Text('Zwierzątko mówi', style: nunito(17, weight: FontWeight.w800)),
+              title: Text(tr('Zwierzątko mówi'), style: nunito(17, weight: FontWeight.w800)),
             ),
-            const SizedBox(height: 8),
-            Btn('Zapisz', () {
+            SizedBox(height: 8),
+            Btn(tr('Zapisz'), () {
               _saveNick();
               Navigator.of(ctx).pop();
             }, kind: BtnKind.success, expand: true),
@@ -130,103 +136,103 @@ class _ProfileScreenState extends State<ProfileScreen> {
           body: SafeArea(
             child: Center(
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 560),
-                child: ListView(padding: const EdgeInsets.fromLTRB(16, 10, 16, 30), children: [
+                constraints: BoxConstraints(maxWidth: 560),
+                child: ListView(padding: EdgeInsets.fromLTRB(16, 10, 16, 30), children: [
                   Row(children: [
                     CloseBtn(onTap: () => Navigator.of(context).pop(), label: '‹'),
-                    const SizedBox(width: 12),
-                    Expanded(child: Text('Mój profil', style: baloo(32, color: Colors.white))),
+                    SizedBox(width: 12),
+                    Expanded(child: Text(tr('Mój profil'), style: baloo(32, color: Colors.white))),
                   ]),
-                  const SizedBox(height: 8),
+                  SizedBox(height: 8),
                   // ---------- avatar + nick ----------
                   Center(child: LumiView(stage: stage, size: 150, interactive: true)),
                   GestureDetector(
-                    onTap: () => _go(const LumiScreen()),
+                    onTap: () => _go(LumiScreen()),
                     child: Text('${app.petName} · ${mySpecies.type} · ${petNames[stage]} ›',
                         textAlign: TextAlign.center, style: nunito(13, weight: FontWeight.w800, color: Colors.white70)),
                   ),
-                  const SizedBox(height: 8),
+                  SizedBox(height: 8),
                   Center(
                     child: SizedBox(
                       width: 260,
-                      child: Btn('Zmień zwierzątko lub imię', () => _go(const PetPickerScreen()), kind: BtnKind.secondary, expand: true),
+                      child: Btn(tr('Zmień zwierzątko lub imię'), () => _go(PetPickerScreen()), kind: BtnKind.secondary, expand: true),
                     ),
                   ),
-                  const SizedBox(height: 8),
+                  SizedBox(height: 8),
                   Center(
                     child: SizedBox(
                       width: 260,
-                      child: Btn('✨ Cała przemiana', () => _go(const JourneyScreen()), kind: BtnKind.success, expand: true),
+                      child: Btn(tr('✨ Cała przemiana'), () => _go(JourneyScreen()), kind: BtnKind.success, expand: true),
                     ),
                   ),
-                  const SizedBox(height: 10),
+                  SizedBox(height: 10),
                   Panel(
                     child: Row(children: [
                       Expanded(
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Text(app.name.isEmpty ? 'Bez imienia' : app.name, style: baloo(32)),
-                          Text(app.age > 0 ? '${app.age} ${app.age < 5 ? 'lata' : 'lat'}' : 'Wiek: nie ustawiony',
+                          Text(app.name.isEmpty ? tr('Bez imienia') : app.name, style: baloo(32)),
+                          Text(app.age > 0 ? tr('Wiek: {0}', [app.age]) : tr('Wiek: nie ustawiony'),
                               style: nunito(16, weight: FontWeight.w800, color: C.muted)),
                         ]),
                       ),
                       GestureDetector(
                         onTap: _edit,
                         child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                          padding: EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                           decoration: BoxDecoration(color: C.bg, borderRadius: BorderRadius.circular(99)),
-                          child: Text('✏️ Zmień', style: nunito(15, weight: FontWeight.w900, color: C.sky)),
+                          child: Text(tr('✏️ Zmień'), style: nunito(15, weight: FontWeight.w900, color: C.sky)),
                         ),
                       ),
                     ]),
                   ),
-                  const SizedBox(height: 14),
+                  SizedBox(height: 14),
                   // ---------- treasure ----------
-                  Text('Mój skarb', style: baloo(26, color: Colors.white)),
-                  const SizedBox(height: 6),
+                  Text(tr('Mój skarb'), style: baloo(26, color: Colors.white)),
+                  SizedBox(height: 6),
                   Row(children: [
-                    Expanded(child: _stat('🪙', '${app.bal}', 'pkt teraz')),
-                    const SizedBox(width: 10),
-                    Expanded(child: _stat('📈', '${app.earned}', 'zarobione razem')),
+                    Expanded(child: _stat('🪙', '${app.bal}', tr('pkt teraz'))),
+                    SizedBox(width: 10),
+                    Expanded(child: _stat('📈', '${app.earned}', tr('zarobione razem'))),
                   ]),
-                  const SizedBox(height: 10),
+                  SizedBox(height: 10),
                   Row(children: [
-                    Expanded(child: _stat('💎', '${app.robuxReceived}', 'Robux dostałam')),
-                    const SizedBox(width: 10),
-                    Expanded(child: _stat('⏳', '${app.robuxWaiting}', 'Robux czeka')),
+                    Expanded(child: _stat('💎', '${app.robuxReceived}', tr('Robux dostałam'))),
+                    SizedBox(width: 10),
+                    Expanded(child: _stat('⏳', '${app.robuxWaiting}', tr('Robux czeka'))),
                   ]),
-                  const SizedBox(height: 10),
-                  Btn('Skarbiec Robux', () => _go(const RobuxScreen()), kind: BtnKind.success, expand: true),
-                  const SizedBox(height: 18),
+                  SizedBox(height: 10),
+                  Btn(tr('Skarbiec Robux'), () => _go(RobuxScreen()), kind: BtnKind.success, expand: true),
+                  SizedBox(height: 18),
                   // ---------- progress ----------
-                  Text('Moje postępy', style: baloo(26, color: Colors.white)),
-                  const SizedBox(height: 6),
+                  Text(tr('Moje postępy'), style: baloo(26, color: Colors.white)),
+                  SizedBox(height: 6),
                   Row(children: [
-                    Expanded(child: _stat('🪐', '${app.planetsDone}/10', 'planety tabliczki')),
-                    const SizedBox(width: 10),
-                    Expanded(child: _stat('🌲', '${app.themesDone}/${themePlanets.length}', 'planety wiedzy')),
+                    Expanded(child: _stat('🪐', '${app.planetsDone}/10', tr('planety tabliczki'))),
+                    SizedBox(width: 10),
+                    Expanded(child: _stat('🌲', '${app.themesDone}/${themePlanets.length}', tr('planety wiedzy'))),
                   ]),
-                  const SizedBox(height: 10),
+                  SizedBox(height: 10),
                   Row(children: [
                     Expanded(child: _stat('⭐', '${app.totalStars}', 'gwiazdek')),
-                    const SizedBox(width: 10),
-                    Expanded(child: _stat('🚀', '${app.lessonsTotal}', pl(app.lessonsTotal, ['misja', 'misje', 'misji']))),
+                    SizedBox(width: 10),
+                    Expanded(child: _stat('🚀', '${app.lessonsTotal}', plt(app.lessonsTotal, 'misja|misje|misji'))),
                   ]),
-                  const SizedBox(height: 10),
+                  SizedBox(height: 10),
                   Row(children: [
-                    Expanded(child: _stat('✅', '${app.okTotal}', 'dobrych odpowiedzi')),
-                    const SizedBox(width: 10),
-                    Expanded(child: _stat('🔥', '${app.streak()}', 'dni z rzędu')),
+                    Expanded(child: _stat('✅', '${app.okTotal}', tr('dobrych odpowiedzi'))),
+                    SizedBox(width: 10),
+                    Expanded(child: _stat('🔥', '${app.streak()}', tr('dni z rzędu'))),
                   ]),
-                  const SizedBox(height: 18),
+                  SizedBox(height: 18),
                   // ---------- badges ----------
-                  Text('Moje naklejki · ${app.stickersTotal}/36', style: baloo(26, color: Colors.white)),
-                  const SizedBox(height: 6),
-                  const StickerAlbum(),
-                  const SizedBox(height: 18),
-                  Text('Moje odznaki · ${app.badges.length}/${AppState.badgeList.length}', style: baloo(26, color: Colors.white)),
-                  const SizedBox(height: 6),
+                  Text(tr('Moje naklejki · {0}/36', [app.stickersTotal]), style: baloo(26, color: Colors.white)),
+                  SizedBox(height: 6),
+                  StickerAlbum(),
+                  SizedBox(height: 18),
+                  Text(tr('Moje odznaki · {0}/{1}', [app.badges.length, AppState.badgeList.length]), style: baloo(26, color: Colors.white)),
+                  SizedBox(height: 6),
                   Panel(
-                    padding: const EdgeInsets.all(12),
+                    padding: EdgeInsets.all(12),
                     child: Wrap(spacing: 8, runSpacing: 10, alignment: WrapAlignment.center, children: [
                       for (final b in AppState.badgeList)
                         SizedBox(
@@ -241,13 +247,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 decoration: BoxDecoration(
                                   shape: BoxShape.circle,
                                   gradient: app.badges.contains(b.$1)
-                                      ? const RadialGradient(colors: [Color(0xFFFFF1B8), Color(0xFFFFC928)])
+                                      ? RadialGradient(colors: [Color(0xFFFFF1B8), Color(0xFFFFC928)])
                                       : null,
                                   color: app.badges.contains(b.$1) ? null : C.line,
                                 ),
-                                child: Text(app.badges.contains(b.$1) ? b.$2 : '🔒', style: const TextStyle(fontSize: 26)),
+                                child: Text(app.badges.contains(b.$1) ? b.$2 : '🔒', style: TextStyle(fontSize: 26)),
                               ),
-                              const SizedBox(height: 4),
+                              SizedBox(height: 4),
                               Text(b.$3, textAlign: TextAlign.center, style: nunito(12, weight: FontWeight.w800)),
                             ]),
                           ),
@@ -264,10 +270,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Widget _stat(String icon, String value, String label) => Panel(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+        padding: EdgeInsets.symmetric(horizontal: 12, vertical: 12),
         child: Row(children: [
-          Text(icon, style: const TextStyle(fontSize: 28)),
-          const SizedBox(width: 8),
+          Text(icon, style: TextStyle(fontSize: 28)),
+          SizedBox(width: 8),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(value, style: baloo(26))),

@@ -1,4 +1,5 @@
 import 'dart:math';
+import 'i18n.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -60,22 +61,22 @@ class _FactCardsState extends State<FactCards> {
           },
         ),
       ),
-      const SizedBox(height: 8),
+      SizedBox(height: 8),
       Row(mainAxisAlignment: MainAxisAlignment.center, children: [
         for (var i = 0; i < n; i++)
           AnimatedContainer(
-            duration: const Duration(milliseconds: 200),
+            duration: Duration(milliseconds: 200),
             width: (_page.round() == i) ? 18 : 7,
             height: 7,
-            margin: const EdgeInsets.symmetric(horizontal: 2.5),
+            margin: EdgeInsets.symmetric(horizontal: 2.5),
             decoration: BoxDecoration(
               color: _flipped.contains(i) ? C.ok : (_page.round() == i ? C.sky : C.line),
               borderRadius: BorderRadius.circular(9),
             ),
           ),
       ]),
-      const SizedBox(height: 4),
-      Text('Odkryte: ${_flipped.length}/$n', style: nunito(13, weight: FontWeight.w800, color: C.muted)),
+      SizedBox(height: 4),
+      Text(tr('Odkryte: {0}/{1}', [_flipped.length, n]), style: nunito(13, weight: FontWeight.w800, color: C.muted)),
     ]);
   }
 
@@ -90,7 +91,7 @@ class _FactCardsState extends State<FactCards> {
       },
       child: TweenAnimationBuilder<double>(
         tween: Tween(begin: 0, end: open ? 1 : 0),
-        duration: const Duration(milliseconds: 520),
+        duration: Duration(milliseconds: 520),
         curve: Curves.easeInOutBack,
         builder: (_, v, __) {
           final back = v > .5;
@@ -100,7 +101,7 @@ class _FactCardsState extends State<FactCards> {
               ..setEntry(3, 2, .0015)
               ..rotateY(v * pi),
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+              padding: EdgeInsets.symmetric(horizontal: 6, vertical: 8),
               child: back
                   ? Transform(alignment: Alignment.center, transform: Matrix4.rotationY(pi), child: _back(title, text, col))
                   : _front(emoji, year, title, col),
@@ -116,41 +117,41 @@ class _FactCardsState extends State<FactCards> {
           borderRadius: BorderRadius.circular(26),
           gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: col),
           border: Border.all(color: Colors.white.withValues(alpha: .7), width: 3),
-          boxShadow: [BoxShadow(color: col[1].withValues(alpha: .5), blurRadius: 18, offset: const Offset(0, 10))],
+          boxShadow: [BoxShadow(color: col[1].withValues(alpha: .5), blurRadius: 18, offset: Offset(0, 10))],
         ),
         child: Stack(children: [
           Positioned(right: -20, top: -20, child: Text(emoji, style: TextStyle(fontSize: 150, color: Colors.white.withValues(alpha: .15)))),
           Padding(
-            padding: const EdgeInsets.all(18),
+            padding: EdgeInsets.all(18),
             child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
               if (year.isNotEmpty)
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+                  padding: EdgeInsets.symmetric(horizontal: 14, vertical: 4),
                   decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(99)),
                   child: Text(year, style: baloo(24, color: col[1])),
                 ),
-              const SizedBox(height: 10),
-              Text(emoji, style: const TextStyle(fontSize: 86)),
-              const SizedBox(height: 8),
+              SizedBox(height: 10),
+              Text(emoji, style: TextStyle(fontSize: 86)),
+              SizedBox(height: 8),
               Text(title, textAlign: TextAlign.center, style: baloo(28, color: Colors.white)),
-              const SizedBox(height: 6),
-              Text('dotknij, żeby odkryć 👆', style: nunito(13, weight: FontWeight.w800, color: Colors.white70)),
+              SizedBox(height: 6),
+              Text(tr('dotknij, żeby odkryć 👆'), style: nunito(13, weight: FontWeight.w800, color: Colors.white70)),
             ]),
           ),
         ]),
       );
 
   Widget _back(String title, String text, List<Color> col) => Container(
-        padding: const EdgeInsets.all(18),
+        padding: EdgeInsets.all(18),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(26),
-          color: const Color(0xFFFFFBF0),
+          color: Color(0xFFFFFBF0),
           border: Border.all(color: col[0], width: 4),
-          boxShadow: [BoxShadow(color: col[1].withValues(alpha: .4), blurRadius: 18, offset: const Offset(0, 10))],
+          boxShadow: [BoxShadow(color: col[1].withValues(alpha: .4), blurRadius: 18, offset: Offset(0, 10))],
         ),
         child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
           Text(title, textAlign: TextAlign.center, style: baloo(24, color: col[1])),
-          const SizedBox(height: 10),
+          SizedBox(height: 10),
           Text(text, textAlign: TextAlign.center, style: nunito(17, weight: FontWeight.w700).copyWith(height: 1.35)),
         ]),
       );
