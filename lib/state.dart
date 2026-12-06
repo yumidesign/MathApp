@@ -44,6 +44,7 @@ class AppState extends ChangeNotifier {
   List<int> intro = [];
   Map<String, DayLog> days = {};
   List<Map<String, dynamic>> log = [];
+  List<Map<String, dynamic>> pending = []; // child's Robux requests waiting for the parent
   Map<String, List<int>> stats = {}; // key -> [ok, bad]
   bool saveOk = true;
 
@@ -83,6 +84,7 @@ class AppState extends ChangeNotifier {
         'intro': intro,
         'days': days.map((k, v) => MapEntry(k, v.toJson())),
         'log': log,
+        'pending': pending,
         'stats': stats.map((k, v) => MapEntry(k, {'ok': v[0], 'bad': v[1]})),
         'gems': gems,
         'xp': xp,
@@ -112,6 +114,7 @@ class AppState extends ChangeNotifier {
     intro = ((j['intro'] ?? []) as List).map((e) => (e as num).toInt()).toList();
     days = ((j['days'] ?? {}) as Map).map((k, v) => MapEntry(k as String, DayLog.fromJson(v as Map)));
     log = ((j['log'] ?? []) as List).map((e) => Map<String, dynamic>.from(e as Map)).toList();
+    pending = ((j['pending'] ?? []) as List).map((e) => Map<String, dynamic>.from(e as Map)).toList();
     stats = ((j['stats'] ?? {}) as Map).map((k, v) {
       final m = v as Map;
       return MapEntry(k as String, [(m['ok'] ?? 0) as int, (m['bad'] ?? 0) as int]);
@@ -163,7 +166,7 @@ class AppState extends ChangeNotifier {
       'streak7': streak() >= 7,
       'lessons10': days.values.where((d) => d.lesson).length >= 10,
       'table': tableOrder.any((t) => intro.contains(t) && mastery(t) >= .8),
-      'robux': log.isNotEmpty,
+      'robux': log.isNotEmpty || pending.isNotEmpty,
       'hatch': planetsDone >= 1,
       'planet3': planetsDone >= 3,
       'cosmic': planetsDone >= 9,
@@ -282,14 +285,76 @@ class AppState extends ChangeNotifier {
     return n;
   }
 
-  bool redeem() {
-    if (bal < ratePts) return false;
-    bal -= ratePts;
-    log.add({'d': today(), 'pts': ratePts, 'robux': rateRobux});
+  // ---------- Robux packages ----------
+  /// Robux package sizes with a "saving bonus": bigger packages cost relatively fewer points.
+  static const robuxPacks = [(400, 0), (800, 5), (1700, 10), (4500, 15)]; // (robux, % cheaper)
+
+  /// Points needed for a package (rounded to 10). Base price comes from the parent's rate.
+  int packCost(int robux, int bonusPct) => (ratePts * robux / rateRobux * (100 - bonusPct) / 100 / 10).round() * 10;
+
+  List<(int robux, int bonus, int cost)> get packs => [for (final (r, b) in robuxPacks) (r, b, packCost(r, b))];
+
+  /// Biggest package the child can take right now, or null.
+  (int, int, int)? get bestAffordable {
+    (int, int, int)? best;
+    for (final p in packs) {
+      if (p.$3 <= bal) best = p;
+    }
+    return best;
+  }
+
+  /// Next package the child cannot afford yet, or null when everything is affordable.
+  (int, int, int)? get nextPack {
+    for (final p in packs) {
+      if (p.$3 > bal) return p;
+    }
+    return null;
+  }
+
+  /// Short hint for the home screen / lesson result.
+  String robuxHint() {
+    final best = bestAffordable, next = nextPack;
+    if (best == null && next != null) return 'Do ${next.$1} Robux brakuje ${next.$3 - bal} pkt';
+    if (best != null && next != null) {
+      return 'Możesz wziąć ${best.$1} Robux! Albo zbieraj do ${next.$1} — jeszcze ${next.$3 - bal} pkt';
+    }
+    return 'Masz dość nawet na ${best!.$1} Robux! 🎉';
+  }
+
+  /// Progress (0..1) toward the next package (or full when all are affordable).
+  double get robuxProgress {
+    final next = nextPack;
+    if (next == null) return 1;
+    final prev = bestAffordable?.$3 ?? 0;
+    return ((bal - prev) / (next.$3 - prev)).clamp(0.0, 1.0).toDouble();
+  }
+
+  /// Child asks for a package: points are taken now and the request waits for the parent.
+  bool requestRobux(int robux, int cost) {
+    if (cost > bal) return false;
+    bal -= cost;
+    pending.add({'d': today(), 'pts': cost, 'robux': robux});
     save();
     checkBadges();
     return true;
   }
+
+  /// Parent bought the Robux.
+  void confirmRequest(int i) {
+    if (i < 0 || i >= pending.length) return;
+    final r = pending.removeAt(i);
+    log.add({...r, 'done': today()});
+    save();
+  }
+
+  /// Parent cancels: points go back to the child.
+  void cancelRequest(int i) {
+    if (i < 0 || i >= pending.length) return;
+    final r = pending.removeAt(i);
+    bal += (r['pts'] as num).toInt();
+    save();
+  }
+
 
   // ---------- mastery ----------
   String fk(int t, int k) => '${t}x$k';

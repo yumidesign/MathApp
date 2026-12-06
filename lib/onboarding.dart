@@ -128,7 +128,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           _rule(const CoinIcon(size: 34), 'Punkty',
               'Dobra odpowiedź +${app.plus} pkt, błąd −${app.minus} pkt. Za całą lekcję +20 pkt. Nie zgaduj — pomyśl!', C.coin),
           _rule(const Text('🎮', style: TextStyle(fontSize: 28)), 'Robuxy',
-              '${app.ratePts} pkt = ${app.rateRobux} Robux. Kiedy uzbierasz, pokaż mamie — ona kupi Robuxy.', C.gem),
+              '${app.packs.first.$3} pkt = ${app.packs.first.$1} Robux. Możesz wymienić od razu albo zbierać dalej — większe pakiety są tańsze!', C.gem),
           _rule(Image.asset('assets/img/chest_closed.webp', width: 44), 'Skrzynia i odznaki',
               'Po misji otwierasz skrzynię z bonusem 10–40 pkt. Dwie misje dziennie to około 20 minut.', C.gold),
         ]);

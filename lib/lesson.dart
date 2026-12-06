@@ -339,7 +339,6 @@ class _LessonScreenState extends State<LessonScreen> {
 
   Widget _result() {
     final l = widget.lesson;
-    final need = app.ratePts - app.bal;
     final mins = DateTime.now().difference(t0).inMinutes;
     final title = l.station == 0
         ? 'Trening skończony!'
@@ -411,9 +410,7 @@ class _LessonScreenState extends State<LessonScreen> {
         ],
         const SizedBox(height: 12),
         Text(
-            need > 0
-                ? 'Masz ${app.bal} pkt. Do ${app.rateRobux} Robux brakuje $need.'
-                : 'Masz ${app.bal} pkt — wystarczy na ${app.rateRobux} Robux! 🎉',
+            'Masz ${app.bal} pkt. ${app.robuxHint()}',
             textAlign: TextAlign.center,
             style: nunito(16, weight: FontWeight.w800)),
         const SizedBox(height: 18),

@@ -167,8 +167,33 @@ class _ParentScreenState extends State<ParentScreen> {
           Text('Планета ${app.currentPlanet} із 10 · пройдено планет: ${app.planetsDone} · значків: ${app.badges.length} із ${AppState.badgeList.length}',
               style: nunito(14, weight: FontWeight.w700, color: C.muted)),
           const SizedBox(height: 12),
-          Btn('Обміняти ${app.ratePts} балів → ${app.rateRobux} Robux', app.bal >= app.ratePts ? () => app.redeem() : null,
-              kind: BtnKind.success, expand: true),
+          Text(app.robuxHint() /* Polish hint as daughter sees it */, style: nunito(14, color: C.muted)),
+          const SizedBox(height: 10),
+          if (app.pending.isEmpty)
+            Text('Запитів на Robux немає.', style: nunito(15, weight: FontWeight.w700))
+          else ...[
+            Text('Чекає на вас:', style: nunito(16, weight: FontWeight.w800, color: C.red)),
+            const SizedBox(height: 6),
+            for (var i = 0; i < app.pending.length; i++)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(color: C.okBg, borderRadius: BorderRadius.circular(14)),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text('${app.pending[i]['robux']} Robux · списано ${app.pending[i]['pts']} балів · ${app.pending[i]['d']}',
+                        style: nunito(15, weight: FontWeight.w800)),
+                    const SizedBox(height: 8),
+                    Row(children: [
+                      Expanded(child: Btn('Купила ✓', () => setState(() => app.confirmRequest(i)), kind: BtnKind.success, expand: true, cyrillic: true)),
+                      const SizedBox(width: 8),
+                      Expanded(child: Btn('Скасувати', () => setState(() => app.cancelRequest(i)), kind: BtnKind.secondary, expand: true, cyrillic: true)),
+                    ]),
+                  ]),
+                ),
+              ),
+            Text('«Скасувати» повертає бали доньці.', style: nunito(13, color: C.muted)),
+          ],
           const SizedBox(height: 8),
           Text('Robux купуєте ви — застосунок лише списує бали й зберігає історію.', style: nunito(14, color: C.muted)),
         ]),
@@ -237,7 +262,7 @@ class _ParentScreenState extends State<ParentScreen> {
       const SizedBox(height: 12),
       Panel(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('Історія обмінів', style: nunito(17, weight: FontWeight.w800)),
+          Text('Історія (куплено)', style: nunito(17, weight: FontWeight.w800)),
           const SizedBox(height: 6),
           Text(
               app.log.isEmpty

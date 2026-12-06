@@ -7,6 +7,7 @@ import 'effects.dart';
 import 'parent.dart';
 import 'pet.dart';
 import 'planet.dart';
+import 'robux.dart';
 import 'state.dart';
 import 'theme.dart';
 import 'widgets.dart';
@@ -74,7 +75,6 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
       builder: (context, _) {
         final cur = app.currentPlanet;
         final stage = petStage(app.planetsDone);
-        final need = max(0, app.ratePts - app.bal);
         return Scaffold(
           body: SafeArea(
             bottom: false,
@@ -114,20 +114,41 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                 padding: const EdgeInsets.fromLTRB(14, 2, 14, 6),
                 child: Row(children: [
                   Expanded(
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(need > 0 ? 'Do ${app.rateRobux} Robux: jeszcze $need pkt' : 'Masz dość na ${app.rateRobux} Robux! 🎉',
-                          style: nunito(13, weight: FontWeight.w800, color: Colors.white)),
-                      const SizedBox(height: 4),
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(99),
-                        child: LinearProgressIndicator(
-                          value: (app.bal / app.ratePts).clamp(0.0, 1.0).toDouble(),
-                          minHeight: 10,
-                          backgroundColor: Colors.white.withValues(alpha: .15),
-                          valueColor: const AlwaysStoppedAnimation(C.coin),
+                    child: GestureDetector(
+                      onTap: () {
+                        HapticFeedback.lightImpact();
+                        _go(const RobuxScreen());
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.fromLTRB(10, 7, 10, 8),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: .10),
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(color: C.coin.withValues(alpha: .5)),
                         ),
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Row(children: [
+                            Expanded(
+                              child: Text(app.robuxHint(),
+                                  maxLines: 2, overflow: TextOverflow.ellipsis,
+                                  style: nunito(13, weight: FontWeight.w800, color: Colors.white)),
+                            ),
+                            const SizedBox(width: 4),
+                            Text('Skarbiec ›', style: nunito(13, weight: FontWeight.w900, color: C.coin)),
+                          ]),
+                          const SizedBox(height: 5),
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(99),
+                            child: LinearProgressIndicator(
+                              value: app.robuxProgress,
+                              minHeight: 10,
+                              backgroundColor: Colors.white.withValues(alpha: .15),
+                              valueColor: const AlwaysStoppedAnimation(C.coin),
+                            ),
+                          ),
+                        ]),
                       ),
-                    ]),
+                    ),
                   ),
                   const SizedBox(width: 12),
                   _ChestButton(onOpen: () => _openChest(context)),
