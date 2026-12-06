@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'sound.dart';
 import 'theme.dart';
 import 'widgets.dart';
 import 'world.dart';
@@ -287,6 +288,7 @@ class _UnlockSceneState extends State<UnlockScene> with SingleTickerProviderStat
   @override
   void initState() {
     super.initState();
+    Sfx.unlock();
     Future.delayed(const Duration(milliseconds: 900), () => HapticFeedback.heavyImpact());
   }
 

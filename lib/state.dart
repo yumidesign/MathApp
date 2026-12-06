@@ -39,6 +39,9 @@ class AppState extends ChangeNotifier {
   String name = '';
   int age = 0; // 0 = not set
   String petKind = 'lumi', petName = 'Lumi';
+  bool sound = true, voice = true;
+  Map<String, int> stickers = {}; // pack id -> how many stickers collected
+  List<String> stickersSeen = [];
   List<int> seenUnlocks = []; // theme planets whose unlock animation was shown
   List<int> streakClaimed = []; // streak milestones already rewarded
   String goalDay = ''; // day when the daily goal bonus was given
@@ -83,6 +86,10 @@ class AppState extends ChangeNotifier {
         'age': age,
         'petKind': petKind,
         'petName': petName,
+        'sound': sound,
+        'voice': voice,
+        'stickers': stickers,
+        'stickersSeen': stickersSeen,
         'seenUnlocks': seenUnlocks,
         'streakClaimed': streakClaimed,
         'goalDay': goalDay,
@@ -118,6 +125,10 @@ class AppState extends ChangeNotifier {
     age = (j['age'] ?? 0) as int;
     petKind = (j['petKind'] ?? 'lumi') as String;
     petName = (j['petName'] ?? 'Lumi') as String;
+    sound = (j['sound'] ?? true) as bool;
+    voice = (j['voice'] ?? true) as bool;
+    stickers = ((j['stickers'] ?? {}) as Map).map((k, v) => MapEntry(k as String, (v as num).toInt()));
+    stickersSeen = ((j['stickersSeen'] ?? []) as List).cast<String>();
     seenUnlocks = ((j['seenUnlocks'] ?? []) as List).map((e) => (e as num).toInt()).toList();
     streakClaimed = ((j['streakClaimed'] ?? []) as List).map((e) => (e as num).toInt()).toList();
     goalDay = (j['goalDay'] ?? '') as String;

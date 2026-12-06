@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'sound.dart';
 import 'theme.dart';
 
 // ============================================================================
@@ -93,6 +94,7 @@ class _TactileState extends State<Tactile> with TickerProviderStateMixin {
           onTapDown: _down,
           onTapUp: (_) {
             _up();
+            if (widget.onTap != null) Sfx.tap();
             widget.onTap?.call();
           },
           onTapCancel: _up,

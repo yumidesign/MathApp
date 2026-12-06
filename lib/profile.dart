@@ -5,6 +5,8 @@ import 'pet.dart';
 import 'pet_picker.dart';
 import 'questions.dart';
 import 'robux.dart';
+import 'sound.dart';
+import 'stickers.dart';
 import 'state.dart';
 import 'theme.dart';
 import 'widgets.dart';
@@ -19,7 +21,6 @@ class ProfileScreen extends StatefulWidget {
 
 class _ProfileScreenState extends State<ProfileScreen> {
   late final TextEditingController _nick = TextEditingController(text: app.name);
-  bool _editing = false;
 
   @override
   void dispose() {
@@ -33,7 +34,85 @@ class _ProfileScreenState extends State<ProfileScreen> {
     _nick.text = app.name;
     app.save();
     HapticFeedback.lightImpact();
-    setState(() => _editing = false);
+  }
+
+  Future<void> _edit() async {
+    Sfx.tap();
+    _nick.text = app.name;
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: C.card,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
+      builder: (ctx) => Padding(
+        padding: EdgeInsets.fromLTRB(20, 14, 20, 24 + MediaQuery.viewInsetsOf(ctx).bottom),
+        child: StatefulBuilder(
+          builder: (ctx, set) => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Center(child: Container(width: 44, height: 5, decoration: BoxDecoration(color: C.line, borderRadius: BorderRadius.circular(9)))),
+            const SizedBox(height: 12),
+            Text('Twoje imię', style: nunito(14, weight: FontWeight.w800, color: C.muted)),
+            const SizedBox(height: 4),
+            TextField(
+              controller: _nick,
+              maxLength: 16,
+              textCapitalization: TextCapitalization.words,
+              style: baloo(26),
+              decoration: InputDecoration(
+                counterText: '',
+                filled: true,
+                fillColor: C.bg,
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
+              ),
+            ),
+            const SizedBox(height: 14),
+            Text('Ile masz lat?', style: nunito(14, weight: FontWeight.w800, color: C.muted)),
+            const SizedBox(height: 8),
+            Wrap(spacing: 8, runSpacing: 8, children: [
+              for (var a = 6; a <= 12; a++)
+                GestureDetector(
+                  onTap: () {
+                    Sfx.tap();
+                    HapticFeedback.selectionClick();
+                    set(() => app.age = a);
+                  },
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 160),
+                    width: 46,
+                    height: 46,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: app.age == a ? C.gem : C.bg,
+                      border: Border.all(color: app.age == a ? C.gemDark : C.line, width: 2),
+                    ),
+                    child: Text('$a', style: baloo(22, color: app.age == a ? Colors.white : C.ink)),
+                  ),
+                ),
+            ]),
+            const SizedBox(height: 10),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              value: app.sound,
+              onChanged: (v) => set(() => app.sound = v),
+              title: Text('Dźwięki', style: nunito(17, weight: FontWeight.w800)),
+            ),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              value: app.voice,
+              onChanged: (v) => set(() => app.voice = v),
+              title: Text('Zwierzątko mówi', style: nunito(17, weight: FontWeight.w800)),
+            ),
+            const SizedBox(height: 8),
+            Btn('Zapisz', () {
+              _saveNick();
+              Navigator.of(ctx).pop();
+            }, kind: BtnKind.success, expand: true),
+          ]),
+        ),
+      ),
+    );
+    app.save();
+    if (mounted) setState(() {});
   }
 
   Future<void> _go(Widget w) async {
@@ -60,12 +139,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ]),
                   const SizedBox(height: 8),
                   // ---------- avatar + nick ----------
+                  Center(child: LumiView(stage: stage, size: 150, interactive: true)),
                   GestureDetector(
                     onTap: () => _go(const LumiScreen()),
-                    child: Center(child: LumiView(stage: stage, size: 150)),
+                    child: Text('${app.petName} · ${mySpecies.type} · ${petNames[stage]} ›',
+                        textAlign: TextAlign.center, style: nunito(13, weight: FontWeight.w800, color: Colors.white70)),
                   ),
-                  Text('${app.petName} · ${mySpecies.type} · ${petNames[stage]}',
-                      textAlign: TextAlign.center, style: nunito(13, weight: FontWeight.w700, color: Colors.white60)),
                   const SizedBox(height: 8),
                   Center(
                     child: SizedBox(
@@ -82,61 +161,22 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ),
                   const SizedBox(height: 10),
                   Panel(
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text('Mój nick', style: nunito(14, weight: FontWeight.w800, color: C.muted)),
-                      const SizedBox(height: 4),
-                      if (_editing)
-                        Row(children: [
-                          Expanded(
-                            child: TextField(
-                              controller: _nick,
-                              autofocus: true,
-                              maxLength: 16,
-                              textCapitalization: TextCapitalization.words,
-                              style: baloo(26),
-                              decoration: const InputDecoration(counterText: '', isDense: true),
-                              onSubmitted: (_) => _saveNick(),
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          SizedBox(width: 110, child: Btn('Zapisz', _saveNick, kind: BtnKind.success, expand: true)),
-                        ])
-                      else
-                        GestureDetector(
-                          onTap: () => setState(() => _editing = true),
-                          child: Row(children: [
-                            Expanded(
-                              child: Text(app.name.isEmpty ? 'Dodaj nick' : app.name,
-                                  style: baloo(30, color: app.name.isEmpty ? C.muted : C.ink)),
-                            ),
-                            Text('✏️ Zmień', style: nunito(15, weight: FontWeight.w800, color: C.sky)),
-                          ]),
+                    child: Row(children: [
+                      Expanded(
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text(app.name.isEmpty ? 'Bez imienia' : app.name, style: baloo(32)),
+                          Text(app.age > 0 ? '${app.age} ${app.age < 5 ? 'lata' : 'lat'}' : 'Wiek: nie ustawiony',
+                              style: nunito(16, weight: FontWeight.w800, color: C.muted)),
+                        ]),
+                      ),
+                      GestureDetector(
+                        onTap: _edit,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                          decoration: BoxDecoration(color: C.bg, borderRadius: BorderRadius.circular(99)),
+                          child: Text('✏️ Zmień', style: nunito(15, weight: FontWeight.w900, color: C.sky)),
                         ),
-                      const SizedBox(height: 14),
-                      Text('Ile masz lat?', style: nunito(14, weight: FontWeight.w800, color: C.muted)),
-                      const SizedBox(height: 8),
-                      Wrap(spacing: 8, runSpacing: 8, children: [
-                        for (var a = 6; a <= 12; a++)
-                          GestureDetector(
-                            onTap: () {
-                              HapticFeedback.selectionClick();
-                              app.age = a;
-                              app.save();
-                            },
-                            child: AnimatedContainer(
-                              duration: const Duration(milliseconds: 160),
-                              width: 48,
-                              height: 48,
-                              alignment: Alignment.center,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: app.age == a ? C.gem : C.bg,
-                                border: Border.all(color: app.age == a ? C.gemDark : C.line, width: 2),
-                              ),
-                              child: Text('$a', style: baloo(22, color: app.age == a ? Colors.white : C.ink)),
-                            ),
-                          ),
-                      ]),
+                      ),
                     ]),
                   ),
                   const SizedBox(height: 14),
@@ -179,6 +219,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ]),
                   const SizedBox(height: 18),
                   // ---------- badges ----------
+                  Text('Moje naklejki · ${app.stickersTotal}/36', style: baloo(26, color: Colors.white)),
+                  const SizedBox(height: 6),
+                  const StickerAlbum(),
+                  const SizedBox(height: 18),
                   Text('Moje odznaki · ${app.badges.length}/${AppState.badgeList.length}', style: baloo(26, color: Colors.white)),
                   const SizedBox(height: 6),
                   Panel(

@@ -73,7 +73,7 @@ class _PlanetScreenState extends State<PlanetScreen> with SingleTickerProviderSt
                       Positioned(
                         right: 6,
                         bottom: 4 + 4 * sin(t + 1.5),
-                        child: LumiView(stage: stage, size: 96, float: false),
+                        child: LumiView(stage: stage, size: 96, float: false, interactive: true),
                       ),
                     ]);
                   },

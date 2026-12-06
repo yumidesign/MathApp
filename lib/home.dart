@@ -12,6 +12,7 @@ import 'pet.dart';
 import 'planet.dart';
 import 'profile.dart';
 import 'robux.dart';
+import 'sound.dart';
 import 'questions.dart';
 import 'state.dart';
 import 'theme.dart';
@@ -85,6 +86,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
 
   Future<void> _warp(Planet p, Offset origin) async {
     HapticFeedback.mediumImpact();
+    Sfx.whoosh();
     await Navigator.of(context).push(WarpRoute(page: PlanetScreen(planet: p), origin: origin, glow: p.glow));
     if (!mounted) return;
     await maybeEvolve(context);

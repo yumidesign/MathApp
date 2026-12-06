@@ -7,6 +7,8 @@ import 'cards.dart';
 import 'effects.dart';
 import 'fx.dart';
 import 'questions.dart';
+import 'sound.dart';
+import 'stickers.dart';
 import 'state.dart';
 import 'theme.dart';
 import 'visuals.dart';
@@ -38,6 +40,7 @@ class _LessonScreenState extends State<LessonScreen> {
   bool stationPassed = false, planetFinished = false;
   List<(String, String, String)> newBadges = [];
   List<String> dailyRewards = [];
+  (StickerPack, int)? newSticker;
 
   bool get extra => widget.lesson.extra;
   Stage? get stage => si < stages.length ? stages[si] : null;
@@ -96,11 +99,13 @@ class _LessonScreenState extends State<LessonScreen> {
     }
     if (correct) {
       HapticFeedback.mediumImpact();
+      Sfx.correct();
       ok++;
       praise = pick(_praise);
       if (!review) firstOk++;
     } else {
       HapticFeedback.heavyImpact();
+      Sfx.wrong();
       shakeId++;
       bad++;
       if (!review) firstBad++;
@@ -162,6 +167,7 @@ class _LessonScreenState extends State<LessonScreen> {
       if (first) {
         app.addPts(20);
         earned += 20;
+        newSticker = app.awardSticker();
       }
       if (planetFin) {
         app.addPts(50);
@@ -178,6 +184,17 @@ class _LessonScreenState extends State<LessonScreen> {
       }
     }
     newBadges = app.checkBadges();
+    Future.delayed(const Duration(milliseconds: 600), Sfx.coin);
+    if (newSticker != null) {
+      final (sp, si) = newSticker!;
+      Future.delayed(const Duration(milliseconds: 1500), () {
+        if (mounted) {
+          app.stickersSeen.add('${sp.id}$si');
+          app.save();
+          showSticker(context, sp, si, isNew: true);
+        }
+      });
+    }
   }
 
   KeyEventResult _onHardwareKey(FocusNode _, KeyEvent e) {
@@ -548,6 +565,24 @@ class _LessonScreenState extends State<LessonScreen> {
         if (petStage(app.planetsDone) > app.petSeen) ...[
           const SizedBox(height: 10),
           Text('✨ ${app.petName} czuje, że coś się zmienia…', textAlign: TextAlign.center, style: nunito(18, weight: FontWeight.w800, color: C.gem)),
+        ],
+        if (newSticker != null) ...[
+          const SizedBox(height: 10),
+          GestureDetector(
+            onTap: () => showSticker(context, newSticker!.$1, newSticker!.$2),
+            child: Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(color: newSticker!.$1.color.withValues(alpha: .15), borderRadius: BorderRadius.circular(16)),
+              child: Row(children: [
+                Image.asset(newSticker!.$1.asset(newSticker!.$2), width: 60, height: 60),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text('Nowa naklejka: ${newSticker!.$1.items[newSticker!.$2].$1}',
+                      style: nunito(16, weight: FontWeight.w900)),
+                ),
+              ]),
+            ),
+          ),
         ],
         for (final r in dailyRewards) ...[
           const SizedBox(height: 8),

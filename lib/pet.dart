@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'effects.dart';
 import 'fx.dart';
 import 'questions.dart';
+import 'sound.dart';
 import 'parent.dart';
 import 'pet_picker.dart';
 import 'state.dart';
@@ -19,13 +20,24 @@ class LumiView extends StatefulWidget {
   final double size;
   final bool float;
   final String? kind; // null = the child's chosen creature
-  const LumiView({super.key, required this.stage, this.size = 160, this.float = true, this.kind});
+  final bool interactive; // tap → the pet jumps, makes its sound, sometimes says hello
+  const LumiView({super.key, required this.stage, this.size = 160, this.float = true, this.kind, this.interactive = false});
   @override
   State<LumiView> createState() => _LumiViewState();
 }
 
-class _LumiViewState extends State<LumiView> with SingleTickerProviderStateMixin {
+class _LumiViewState extends State<LumiView> with TickerProviderStateMixin {
   late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 2800));
+  late final AnimationController _hop = AnimationController(vsync: this, duration: const Duration(milliseconds: 900));
+  int _taps = 0;
+
+  void _poke() {
+    _taps++;
+    HapticFeedback.lightImpact();
+    Sfx.pet(widget.kind);
+    _hop.forward(from: 0);
+    if (_taps == 1 || _taps % 4 == 0) Sfx.say(Sfx.greet());
+  }
 
   @override
   void initState() {
@@ -36,13 +48,14 @@ class _LumiViewState extends State<LumiView> with SingleTickerProviderStateMixin
   @override
   void dispose() {
     _c.dispose();
+    _hop.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     final s = widget.size;
-    return SizedBox(
+    final v = SizedBox(
       width: s,
       height: s,
       child: AnimatedBuilder(
@@ -64,9 +77,39 @@ class _LumiViewState extends State<LumiView> with SingleTickerProviderStateMixin
             Transform.translate(offset: Offset(0, -s * .03 * (t + 1)), child: child),
           ]);
         },
-        child: Image.asset(petAsset(widget.stage, widget.kind), width: s, height: s, fit: BoxFit.contain, filterQuality: FilterQuality.medium),
+        child: AnimatedBuilder(
+          animation: _hop,
+          builder: (_, child) {
+            final h = _hop.value;
+            if (h == 0 || h == 1) return child!;
+            // anticipation squash → jump with stretch → land squash → wiggle
+            final jump = h < .15 ? 0.0 : sin(((h - .15) / .55).clamp(0.0, 1.0) * pi);
+            final squash = h < .15 ? h / .15 : (h > .7 && h < .85 ? 1 - (h - .7) / .15 : 0.0);
+            final wig = h > .7 ? sin((h - .7) * 40) * .08 * (1 - h) / .3 : 0.0;
+            return Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
+              Transform.translate(
+                offset: Offset(0, -s * .22 * jump),
+                child: Transform.rotate(
+                  angle: wig,
+                  child: Transform.scale(scaleX: 1 + .12 * squash - .05 * jump, scaleY: 1 - .12 * squash + .08 * jump, alignment: Alignment.bottomCenter, child: child),
+                ),
+              ),
+              for (var i = 0; i < 3; i++)
+                Positioned(
+                  top: s * (.1 - .25 * h) + i * 6,
+                  left: s * (.25 + i * .22),
+                  child: Opacity(
+                    opacity: (1 - h).clamp(0.0, 1.0),
+                    child: Text(['💜', '✨', '💛'][i], style: TextStyle(fontSize: s * .1)),
+                  ),
+                ),
+            ]);
+          },
+          child: Image.asset(petAsset(widget.stage, widget.kind), width: s, height: s, fit: BoxFit.contain, filterQuality: FilterQuality.medium),
+        ),
       ),
     );
+    return widget.interactive ? GestureDetector(behavior: HitTestBehavior.opaque, onTap: _poke, child: v) : v;
   }
 }
 
@@ -82,8 +125,18 @@ class _EvolutionScreenState extends State<EvolutionScreen> with SingleTickerProv
   late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 3200))
     ..forward()
     ..addStatusListener((s) {
-      if (s == AnimationStatus.completed) HapticFeedback.heavyImpact();
+      if (s == AnimationStatus.completed) {
+        HapticFeedback.heavyImpact();
+        Sfx.pet();
+        Future.delayed(const Duration(milliseconds: 700), () => Sfx.say('Hurra! Patrz na mnie!'));
+      }
     });
+
+  @override
+  void initState() {
+    super.initState();
+    Sfx.evolve();
+  }
 
   @override
   void dispose() {
@@ -225,7 +278,7 @@ class LumiScreen extends StatelessWidget {
                 CloseBtn(onTap: () => Navigator.of(context).pop()),
                 const Spacer(),
               ]),
-              Center(child: Hero(tag: 'lumi', child: LumiView(stage: st, size: 280))),
+              Center(child: Hero(tag: 'lumi', child: LumiView(stage: st, size: 280, interactive: true))),
               Text(app.petName, textAlign: TextAlign.center, style: baloo(40, color: Colors.white)),
               Text('${mySpecies.type} · ${petNames[st]}',
                   textAlign: TextAlign.center, style: nunito(16, weight: FontWeight.w800, color: C.coin)),
@@ -358,7 +411,10 @@ class _JourneyScreenState extends State<JourneyScreen> with TickerProviderStateM
       _from = _to;
       _to = i;
     });
-    if (i <= _reached) HapticFeedback.mediumImpact();
+    if (i <= _reached) {
+      HapticFeedback.mediumImpact();
+      Future.delayed(const Duration(milliseconds: 450), Sfx.sparkle);
+    }
     _step.forward(from: 0);
   }
 

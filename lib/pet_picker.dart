@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'pet.dart';
+import 'sound.dart';
 import 'state.dart';
 import 'theme.dart';
 import 'widgets.dart';
@@ -44,7 +45,7 @@ class _PetPickerState extends State<PetPicker> {
               transitionBuilder: (c, a) => ScaleTransition(scale: Tween(begin: .7, end: 1.0).animate(a), child: c),
               child: Center(
                 key: ValueKey(sp.id),
-                child: LumiView(stage: stage == 0 ? 2 : stage, size: 190, kind: sp.id),
+                child: LumiView(stage: stage == 0 ? 2 : stage, size: 190, kind: sp.id, interactive: true),
               ),
             ),
             Text(sp.type, textAlign: TextAlign.center, style: baloo(28, color: Colors.white)),
@@ -65,6 +66,8 @@ class _PetPickerState extends State<PetPicker> {
                     HapticFeedback.selectionClick();
                     app.petKind = s.id;
                     app.save();
+                    Sfx.pet(s.id);
+                    Sfx.say('Cześć! Jestem ${app.petName}!');
                   },
                   child: AnimatedContainer(
                     duration: const Duration(milliseconds: 180),
