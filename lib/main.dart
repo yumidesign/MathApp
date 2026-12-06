@@ -4,6 +4,7 @@ import 'home.dart';
 import 'lesson.dart';
 import 'onboarding.dart';
 import 'pet.dart';
+import 'robux.dart';
 import 'planet.dart';
 import 'state.dart';
 import 'theme.dart';
@@ -32,6 +33,10 @@ Widget _start() {
       return const EvolutionScreen(from: 1, to: 2);
     case 'lumi':
       return const LumiScreen();
+    case 'robux':
+      final b = int.tryParse(q['bal'] ?? '');
+      if (b != null) app.bal = b; // in memory only, for viewing
+      return const RobuxScreen();
   }
   return app.onboarded ? const HomeScreen() : const OnboardingScreen();
 }
