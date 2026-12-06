@@ -188,6 +188,8 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                     ),
                   ),
                   BalancePill(app.bal),
+                  SizedBox(width: 8),
+                  ParentShield(label: false),
                 ]),
               ),
               // ---------- robux goal + chest ----------
@@ -263,18 +265,6 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                             ),
                             for (final p in themePlanets) ..._themeNode(p, w),
                             for (var i = 0; i < 10; i++) ..._planet(i, w, cur, stage),
-                            Positioned(
-                              left: 0,
-                              right: 0,
-                              top: 6,
-                              child: Center(
-                                child: TextButton(
-                                  onPressed: () => _go(ParentScreen()),
-                                  child: Text(tr('Dla rodzica'),
-                                      style: nunito(14, color: Colors.white54).copyWith(decoration: TextDecoration.underline)),
-                                ),
-                              ),
-                            ),
                           ]),
                         ),
                       ),

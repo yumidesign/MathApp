@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 import 'i18n.dart';
 
@@ -15,13 +16,18 @@ import 'theme.dart';
 import 'widgets.dart';
 import 'world.dart';
 
-/// Lumi at a given stage, gently floating, with a soft glow under it.
+/// Things the pet can do. Each one is a short "acting" clip built from
+/// squash/stretch/rotation of the art plus small overlay effects.
+enum Act { hop, curl, wave, stretch, spin, look, pet }
+
+/// The pet at a given stage: floats, and (when [interactive]) reacts to touch and
+/// now and then does something on its own — looks around, stretches, curls up for a nap.
 class LumiView extends StatefulWidget {
   final int stage;
   final double size;
   final bool float;
   final String? kind; // null = the child's chosen creature
-  final bool interactive; // tap → the pet jumps, makes its sound, sometimes says hello
+  final bool interactive;
   const LumiView({super.key, required this.stage, this.size = 160, this.float = true, this.kind, this.interactive = false});
   @override
   State<LumiView> createState() => _LumiViewState();
@@ -29,28 +35,207 @@ class LumiView extends StatefulWidget {
 
 class _LumiViewState extends State<LumiView> with TickerProviderStateMixin {
   late final AnimationController _c = AnimationController(vsync: this, duration: Duration(milliseconds: 2800));
-  late final AnimationController _hop = AnimationController(vsync: this, duration: Duration(milliseconds: 900));
+  late final AnimationController _a = AnimationController(vsync: this, duration: Duration(milliseconds: 900));
+  Act _act = Act.hop;
   int _taps = 0;
+  Timer? _idle;
+  final _rng = Random();
 
-  void _poke() {
+  static const _dur = {
+    Act.hop: 900,
+    Act.curl: 3600,
+    Act.wave: 1500,
+    Act.stretch: 1100,
+    Act.spin: 1000,
+    Act.look: 1800,
+    Act.pet: 1600,
+  };
+
+  String get _kind => widget.kind ?? app.petKind;
+
+  Future<void> _buzz(int n, int gapMs, {bool strong = false}) async {
+    for (var i = 0; i < n; i++) {
+      if (!mounted) return;
+      strong ? HapticFeedback.mediumImpact() : HapticFeedback.selectionClick();
+      await Future.delayed(Duration(milliseconds: gapMs));
+    }
+  }
+
+  void _play(Act a, {bool user = true}) {
+    if (_a.isAnimating && !user) return;
+    setState(() => _act = a);
+    _a.duration = Duration(milliseconds: _dur[a]!);
+    _a.forward(from: 0);
+    if (!user) return; // idle acting is silent
+    switch (a) {
+      case Act.hop:
+        HapticFeedback.lightImpact();
+        Sfx.pet(widget.kind);
+      case Act.curl:
+        Sfx.play(_kind == 'kot' ? 'purr' : (_kind == 'smok' ? 'dragon' : 'lumi'), volume: .45);
+        _buzz(3, 900);
+      case Act.wave:
+        Sfx.play(_kind == 'kot' ? 'mrrp' : (_kind == 'lis' ? 'fox' : 'lumi'), volume: .55);
+        _buzz(3, 220);
+      case Act.stretch:
+        Sfx.pop();
+        HapticFeedback.lightImpact();
+      case Act.spin:
+        Sfx.whoosh();
+        _buzz(2, 300, strong: true);
+      case Act.look:
+        HapticFeedback.selectionClick();
+      case Act.pet:
+        Sfx.play(_kind == 'kot' ? 'purr' : 'sparkle', volume: .5);
+        _buzz(6, 220);
+    }
+  }
+
+  void _tap() {
     _taps++;
-    HapticFeedback.lightImpact();
-    Sfx.pet(widget.kind);
-    _hop.forward(from: 0);
+    final options = [Act.hop, Act.wave, Act.stretch, Act.spin, Act.look];
+    _play(_taps == 1 ? Act.wave : options[_rng.nextInt(options.length)]);
     if (_taps == 1 || _taps % 4 == 0) Sfx.say(Sfx.greet());
+    _scheduleIdle();
+  }
+
+  void _scheduleIdle() {
+    _idle?.cancel();
+    if (!widget.interactive) return;
+    _idle = Timer(Duration(milliseconds: 7000 + _rng.nextInt(6000)), () {
+      if (!mounted) return;
+      final r = _rng.nextInt(10);
+      _play(r < 3 ? Act.look : r < 5 ? Act.stretch : r < 7 ? Act.wave : r < 9 ? Act.curl : Act.hop, user: false);
+      _scheduleIdle();
+    });
   }
 
   @override
   void initState() {
     super.initState();
     if (widget.float) _c.repeat();
+    _scheduleIdle();
   }
 
   @override
   void dispose() {
+    _idle?.cancel();
     _c.dispose();
-    _hop.dispose();
+    _a.dispose();
     super.dispose();
+  }
+
+  /// Body transform for the current act at time t (0..1).
+  Widget _actBody(Widget child, double t, double s) {
+    double ease(double x) => Curves.easeInOut.transform(x.clamp(0.0, 1.0));
+    switch (_act) {
+      case Act.hop:
+        final jump = t < .15 ? 0.0 : sin(((t - .15) / .55).clamp(0.0, 1.0) * pi);
+        final squash = t < .15 ? t / .15 : (t > .7 && t < .85 ? 1 - (t - .7) / .15 : 0.0);
+        final wig = t > .7 ? sin((t - .7) * 40) * .08 * (1 - t) / .3 : 0.0;
+        return Transform.translate(
+          offset: Offset(0, -s * .22 * jump),
+          child: Transform.rotate(
+            angle: wig,
+            child: Transform.scale(
+                scaleX: 1 + .12 * squash - .05 * jump, scaleY: 1 - .12 * squash + .08 * jump, alignment: Alignment.bottomCenter, child: child),
+          ),
+        );
+      case Act.curl:
+        // curl into a ball → breathe slowly → uncurl with a little stretch
+        final down = t < .18 ? ease(t / .18) : (t > .82 ? 1 - ease((t - .82) / .18) : 1.0);
+        final breathe = (t > .18 && t < .82) ? sin((t - .18) / .64 * 4 * pi) * .025 : 0.0;
+        return Transform.translate(
+          offset: Offset(0, s * .07 * down),
+          child: Transform.rotate(
+            angle: .18 * down,
+            child: Transform.scale(
+              scaleX: 1 + .14 * down + breathe,
+              scaleY: 1 - .24 * down - breathe,
+              alignment: Alignment.bottomCenter,
+              child: child,
+            ),
+          ),
+        );
+      case Act.wave:
+        // lean to one side and raise a paw: rocking waves
+        final lean = t < .15 ? ease(t / .15) : (t > .85 ? 1 - ease((t - .85) / .15) : 1.0);
+        final rock = sin(t * 6 * pi) * .07 * lean;
+        return Transform.rotate(
+          angle: -.12 * lean + rock,
+          alignment: Alignment.bottomCenter,
+          child: Transform.translate(offset: Offset(-s * .03 * lean, -s * .03 * lean), child: child),
+        );
+      case Act.stretch:
+        final st = t < .35 ? ease(t / .35) : (1 - Curves.elasticOut.transform((t - .35) / .65));
+        return Transform.scale(scaleX: 1 - .12 * st, scaleY: 1 + .2 * st, alignment: Alignment.bottomCenter, child: child);
+      case Act.spin:
+        final jump = sin(t * pi);
+        return Transform.translate(
+          offset: Offset(0, -s * .18 * jump),
+          child: Transform(
+            alignment: Alignment.center,
+            transform: Matrix4.identity()
+              ..setEntry(3, 2, .0012)
+              ..rotateY(Curves.easeInOutCubic.transform(t) * 2 * pi),
+            child: child,
+          ),
+        );
+      case Act.look:
+        // glance one way, then the other
+        final side = t < .45 ? 1.0 : -1.0;
+        final tilt = sin(t * 2 * pi) * .1;
+        return Transform.rotate(
+          angle: tilt,
+          alignment: Alignment.bottomCenter,
+          child: Transform(alignment: Alignment.center, transform: Matrix4.diagonal3Values(side, 1, 1), child: child),
+        );
+      case Act.pet:
+        final w = sin(t * 10 * pi) * .06 * (1 - t);
+        final sq = sin(t * 5 * pi).abs() * .06;
+        return Transform.rotate(
+          angle: w,
+          alignment: Alignment.bottomCenter,
+          child: Transform.scale(scaleX: 1 + sq, scaleY: 1 - sq, alignment: Alignment.bottomCenter, child: child),
+        );
+    }
+  }
+
+  List<Widget> _overlay(double t, double s) {
+    final fade = (t < .1 ? t / .1 : (t > .85 ? (1 - t) / .15 : 1.0)).clamp(0.0, 1.0);
+    Widget at(double x, double y, String e, double size, {double op = 1}) => Positioned(
+          left: x,
+          top: y,
+          child: IgnorePointer(child: Opacity(opacity: (op * fade).clamp(0.0, 1.0), child: Text(e, style: TextStyle(fontSize: size)))),
+        );
+    switch (_act) {
+      case Act.curl:
+        return [
+          for (var i = 0; i < 3; i++)
+            () {
+              final p = ((t * 2.2 + i / 3) % 1.0);
+              return at(s * (.62 + .1 * i + .05 * sin(p * 6)), s * (.35 - .3 * p), 'z', s * (.08 + .03 * i), op: 1 - p);
+            }(),
+        ];
+      case Act.wave:
+        return [at(s * .72, s * (.18 - .06 * sin(t * 6 * pi).abs()), '🐾', s * .14), at(s * .08, s * .12, '👋', s * .1, op: .9)];
+      case Act.spin:
+        return [for (var i = 0; i < 5; i++) at(s * (.5 + .45 * cos(i * 1.25 + t * 6)), s * (.45 + .4 * sin(i * 1.25 + t * 6)), '✦', s * .08)];
+      case Act.pet:
+        return [
+          for (var i = 0; i < 5; i++)
+            () {
+              final p = ((t * 1.4 + i / 5) % 1.0);
+              return at(s * (.2 + .15 * i), s * (.3 - .35 * p), ['💜', '💛', '💖', '✨', '💗'][i], s * .1, op: 1 - p);
+            }(),
+        ];
+      case Act.hop:
+        return [for (var i = 0; i < 3; i++) at(s * (.25 + i * .22), s * (.1 - .25 * t) + i * 6, ['💜', '✨', '💛'][i], s * .1, op: 1 - t)];
+      case Act.stretch:
+        return [at(s * .44, s * (.02 - .05 * t), '✨', s * .1, op: 1 - t)];
+      case Act.look:
+        return [at(t < .45 ? s * .02 : s * .82, s * .22, '?', s * .12, op: .8)];
+    }
   }
 
   @override
@@ -75,42 +260,41 @@ class _LumiViewState extends State<LumiView> with TickerProviderStateMixin {
                 ),
               ),
             ),
-            Transform.translate(offset: Offset(0, -s * .03 * (t + 1)), child: child),
+            Transform.translate(offset: Offset(0, (_a.isAnimating && _act == Act.curl) ? 0 : -s * .03 * (t + 1)), child: child),
           ]);
         },
         child: AnimatedBuilder(
-          animation: _hop,
+          animation: _a,
           builder: (_, child) {
-            final h = _hop.value;
-            if (h == 0 || h == 1) return child!;
-            // anticipation squash → jump with stretch → land squash → wiggle
-            final jump = h < .15 ? 0.0 : sin(((h - .15) / .55).clamp(0.0, 1.0) * pi);
-            final squash = h < .15 ? h / .15 : (h > .7 && h < .85 ? 1 - (h - .7) / .15 : 0.0);
-            final wig = h > .7 ? sin((h - .7) * 40) * .08 * (1 - h) / .3 : 0.0;
+            final t = _a.value;
+            if (!_a.isAnimating) return child!;
             return Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
-              Transform.translate(
-                offset: Offset(0, -s * .22 * jump),
-                child: Transform.rotate(
-                  angle: wig,
-                  child: Transform.scale(scaleX: 1 + .12 * squash - .05 * jump, scaleY: 1 - .12 * squash + .08 * jump, alignment: Alignment.bottomCenter, child: child),
-                ),
-              ),
-              for (var i = 0; i < 3; i++)
-                Positioned(
-                  top: s * (.1 - .25 * h) + i * 6,
-                  left: s * (.25 + i * .22),
-                  child: Opacity(
-                    opacity: (1 - h).clamp(0.0, 1.0),
-                    child: Text(['💜', '✨', '💛'][i], style: TextStyle(fontSize: s * .1)),
-                  ),
-                ),
+              _actBody(child!, t, s),
+              ..._overlay(t, s),
             ]);
           },
           child: Image.asset(petAsset(widget.stage, widget.kind), width: s, height: s, fit: BoxFit.contain, filterQuality: FilterQuality.medium),
         ),
       ),
     );
-    return widget.interactive ? GestureDetector(behavior: HitTestBehavior.opaque, onTap: _poke, child: v) : v;
+    if (!widget.interactive) return v;
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: _tap,
+      onDoubleTap: () {
+        _play(Act.curl);
+        _scheduleIdle();
+      },
+      onLongPress: () {
+        _play(Act.pet);
+        _scheduleIdle();
+      },
+      onHorizontalDragEnd: (_) {
+        _play(Act.pet);
+        _scheduleIdle();
+      },
+      child: Semantics(label: tr('Dotknij, przytrzymaj albo pogłaszcz zwierzątko'), child: v),
+    );
   }
 }
 

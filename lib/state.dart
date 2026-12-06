@@ -36,9 +36,12 @@ class DayLog {
 /// so a backup code from the browser version can be restored here.
 /// One thing in the rewards shop.
 class Offer {
-  final String id, emoji, title;
+  final String id, emoji, title, img;
   final int cost, robux, zl, bonus;
-  const Offer(this.id, this.emoji, this.title, this.cost, {this.robux = 0, this.zl = 0, this.bonus = 0});
+  const Offer(this.id, this.emoji, this.title, this.cost, {this.robux = 0, this.zl = 0, this.bonus = 0, this.img = 'gift'});
+  String get asset => 'assets/img/shop_$img.webp';
+  bool get custom => id.startsWith('r:') && img == 'gift';
+  String get kind => robux > 0 ? 'robux' : (zl > 0 ? 'zl' : 'reward');
 }
 
 class AppState extends ChangeNotifier {
@@ -437,15 +440,19 @@ class AppState extends ChangeNotifier {
   }
 
   /// Everything the child can buy, cheapest first.
+  static const _art = {
+    'game': 'game', 'movie': 'movie', 'dessert': 'icecream', 'late': 'moon',
+    'dinner': 'pizza', 'book': 'book', 'toy': 'teddy', 'trip': 'trip',
+  };
   List<Offer> get offers {
     final o = <Offer>[
       if (robuxOn)
-        for (final (r, b, c) in packs) Offer('robux:$r', '💎', '$r Robux', c, robux: r, bonus: b),
+        for (final (r, b, c) in packs) Offer('robux:$r', '💎', '$r Robux', c, robux: r, bonus: b, img: 'gems${packs.indexWhere((p) => p.$1 == r).clamp(0, 3) + 1}'),
       if (pocketOn)
-        for (final z in pocketAmounts) Offer('zl:$z', '🪙', tr('{0} zł kieszonkowego', [z]), z * ratePocket, zl: z),
+        for (final z in pocketAmounts) Offer('zl:$z', '🪙', tr('{0} zł kieszonkowego', [z]), z * ratePocket, zl: z, img: z <= 5 ? 'coins' : (z <= 10 ? 'pouch' : 'piggy')),
       for (final r in rewards)
         if (r['on'] == true)
-          Offer('r:${r['id']}', r['emoji'] as String, tr(r['title'] as String), (r['cost'] as num).toInt()),
+          Offer('r:${r['id']}', r['emoji'] as String, tr(r['title'] as String), (r['cost'] as num).toInt(), img: _art[r['id']] ?? 'gift'),
     ];
     o.sort((a, b) => a.cost.compareTo(b.cost));
     return o;

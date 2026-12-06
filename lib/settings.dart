@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'robux.dart';
 import 'package:flutter/services.dart';
 
 import 'i18n.dart';
@@ -143,6 +144,34 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       title: Text(tr('Zwierzątko mówi'), style: nunito(17, weight: FontWeight.w800)),
                     ),
                   ]),
+                ),
+                SizedBox(height: 12),
+                GestureDetector(
+                  onTap: () => openParent(context),
+                  child: Container(
+                    padding: EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(22),
+                      gradient: LinearGradient(colors: [Color(0xFF3B4C78), Color(0xFF26345A)]),
+                      border: Border.all(color: Colors.white24, width: 1.5),
+                      boxShadow: e1,
+                    ),
+                    child: Row(children: [
+                      Text('🛡️', style: TextStyle(fontSize: 34)),
+                      SizedBox(width: 12),
+                      Expanded(
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text(tr('Panel rodzica'), style: baloo(22, color: Colors.white)),
+                          Text(
+                              app.pending.isEmpty
+                                  ? tr('Nagrody, kurs punktów, postępy. Chroniony PIN-em.')
+                                  : tr('{0} nagród czeka na potwierdzenie', [app.pending.length]),
+                              style: nunito(14, weight: FontWeight.w700, color: app.pending.isEmpty ? Colors.white70 : C.coin)),
+                        ]),
+                      ),
+                      Text('›', style: baloo(30, color: Colors.white70)),
+                    ]),
+                  ),
                 ),
               ]),
             ),
