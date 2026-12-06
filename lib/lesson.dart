@@ -15,13 +15,15 @@ const _praise = ['Brawo!', 'Super!', 'Świetnie!', 'Dokładnie tak!', 'Ekstra!',
 
 class LessonScreen extends StatefulWidget {
   final Lesson lesson;
-  const LessonScreen({super.key, required this.lesson});
+  final bool skipIntro; // preview only
+  const LessonScreen({super.key, required this.lesson, this.skipIntro = false});
   @override
   State<LessonScreen> createState() => _LessonScreenState();
 }
 
 class _LessonScreenState extends State<LessonScreen> {
   late final List<Stage> stages = List.of(widget.lesson.stages);
+  late final bool _skip = widget.skipIntro;
   int si = 0, qi = 0, earned = 0, ok = 0, bad = 0, popId = 0, lastPts = 0, shakeId = 0;
   String val = '';
   bool done = false, correct = false, showIntro = true, review = false, finished = false;
@@ -220,7 +222,7 @@ class _LessonScreenState extends State<LessonScreen> {
   Widget _header() {
     final n = stages.length + (extra || review ? 0 : 1);
     final s = stage!;
-    final showingIntro = showIntro && s.hasIntro;
+    final showingIntro = showIntro && s.hasIntro && !_skip;
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Row(children: [
         GestureDetector(
@@ -267,7 +269,7 @@ class _LessonScreenState extends State<LessonScreen> {
 
   Widget _body() {
     final s = stage!;
-    if (showIntro && s.hasIntro) return _intro(s);
+    if (showIntro && s.hasIntro && !_skip) return _intro(s);
     if (q.isChoice) return _choiceBody(q);
     final question = q;
     final slotColor = !done ? C.sky : (correct ? C.ok : C.bad);

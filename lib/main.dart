@@ -30,7 +30,7 @@ Widget _start() {
     case 'planet':
       return PlanetScreen(planet: planetById(p));
     case 'lesson':
-      return LessonScreen(lesson: buildStation(planetById(p), st));
+      return LessonScreen(lesson: buildStation(planetById(p), st), skipIntro: q['q'] == '1');
     case 'evolve':
       return const EvolutionScreen(from: 1, to: 2);
     case 'lumi':
