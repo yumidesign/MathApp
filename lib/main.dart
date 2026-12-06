@@ -37,7 +37,9 @@ Widget _start() {
     case 'lesson':
       return LessonScreen(lesson: buildStation(planetById(p), st), skipIntro: q['q'] == '1');
     case 'evolve':
-      return const EvolutionScreen(from: 1, to: 2);
+      if (q['kind'] != null) app.petKind = q['kind']!; // in memory only
+      final f = int.tryParse(q['from'] ?? '') ?? 1;
+      return EvolutionScreen(from: f, to: f + 1);
     case 'lumi':
       return const LumiScreen();
     case 'journey':

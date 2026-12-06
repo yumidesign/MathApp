@@ -4,6 +4,7 @@ import 'i18n.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:video_player/video_player.dart';
 
 import 'effects.dart';
 import 'fx.dart';
@@ -306,9 +307,13 @@ class EvolutionScreen extends StatefulWidget {
   State<EvolutionScreen> createState() => _EvolutionScreenState();
 }
 
+/// Rendered evolution films: '<kind>:<from stage>' → asset.
+const petEvolutionVideos = {'kot:2': 'assets/vid/evo_kot_2.mp4'};
+
 class _EvolutionScreenState extends State<EvolutionScreen> with SingleTickerProviderStateMixin {
+  VideoPlayerController? _v;
+  bool _vDone = false;
   late final AnimationController _c = AnimationController(vsync: this, duration: Duration(milliseconds: 3200))
-    ..forward()
     ..addStatusListener((s) {
       if (s == AnimationStatus.completed) {
         HapticFeedback.heavyImpact();
@@ -321,12 +326,57 @@ class _EvolutionScreenState extends State<EvolutionScreen> with SingleTickerProv
   void initState() {
     super.initState();
     Sfx.evolve();
+    final src = petEvolutionVideos['${app.petKind}:${widget.from}'];
+    if (src == null) {
+      _c.forward();
+      return;
+    }
+    final v = VideoPlayerController.asset(src);
+    _v = v;
+    v.setVolume(0); // muted, so browsers allow autoplay; sound comes from Sfx
+    v.initialize().then((_) {
+      if (!mounted) return;
+      setState(() {});
+      v.play();
+    }).catchError((_) {
+      if (mounted) setState(() => _v = null);
+      _c.forward();
+    });
+    v.addListener(() {
+      final val = v.value;
+      if (!_vDone && val.isInitialized && val.position >= val.duration - Duration(milliseconds: 120)) {
+        _vDone = true;
+        Sfx.sparkle();
+        _c.forward(from: .55);
+        if (mounted) setState(() {});
+      }
+    });
   }
 
   @override
   void dispose() {
+    _v?.dispose();
     _c.dispose();
     super.dispose();
+  }
+
+  Widget _film() {
+    final v = _v!;
+    return Container(
+      width: 320,
+      height: 320,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(48),
+        border: Border.all(color: C.coin.withValues(alpha: .8), width: 3),
+        boxShadow: [BoxShadow(color: C.gem.withValues(alpha: .7), blurRadius: 40, spreadRadius: 4)],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(45),
+        child: v.value.isInitialized
+            ? FittedBox(fit: BoxFit.cover, child: SizedBox(width: v.value.size.width, height: v.value.size.height, child: VideoPlayer(v)))
+            : Image.asset(petAsset(widget.from), fit: BoxFit.contain),
+      ),
+    );
   }
 
   @override
@@ -355,7 +405,9 @@ class _EvolutionScreenState extends State<EvolutionScreen> with SingleTickerProv
                 Text(done ? tr('Przemiana!') : tr('{0} się zmienia…', [app.petName]),
                     textAlign: TextAlign.center, style: baloo(38, color: Colors.white)),
                 SizedBox(height: 18),
-                SizedBox(
+                _v != null
+                    ? _film()
+                    : SizedBox(
                   width: 300,
                   height: 300,
                   child: t < .55
@@ -367,7 +419,7 @@ class _EvolutionScreenState extends State<EvolutionScreen> with SingleTickerProv
                           ),
                         )
                       : Transform.scale(scale: .4 + .6 * pop, child: LumiView(stage: widget.to, size: 300)),
-                ),
+                    ),
                 SizedBox(height: 14),
                 Opacity(
                   opacity: ((t - .7) / .3).clamp(0.0, 1.0).toDouble(),
@@ -394,7 +446,7 @@ class _EvolutionScreenState extends State<EvolutionScreen> with SingleTickerProv
                   ),
                 ),
               ]),
-              if (flash > 0) Positioned.fill(child: IgnorePointer(child: ColoredBox(color: Colors.white.withValues(alpha: flash)))),
+              if (flash > 0 && _v == null) Positioned.fill(child: IgnorePointer(child: ColoredBox(color: Colors.white.withValues(alpha: flash)))),
               if (t > .55) Positioned.fill(child: ConfettiBurst(count: 90)),
             ]);
           },
@@ -671,7 +723,7 @@ class _JourneyScreenState extends State<JourneyScreen> with TickerProviderStateM
                           Transform.scale(scale: _from == _to ? 1 : .35 + .65 * pop, child: _creature(_to, 290)),
                         if (t > .45 && t < 1 && lit)
                           Positioned.fill(child: CustomPaint(painter: BurstPainter((t - .45) / .55, Fx.stars, count: 16, seed: _to))),
-                        if (flash > 0) Positioned.fill(child: IgnorePointer(child: ColoredBox(color: Colors.white.withValues(alpha: flash * .9)))),
+                        if (flash > 0 && _v == null) Positioned.fill(child: IgnorePointer(child: ColoredBox(color: Colors.white.withValues(alpha: flash * .9)))),
                         Positioned(
                           bottom: 6,
                           child: Opacity(
