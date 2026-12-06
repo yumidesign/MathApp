@@ -8,7 +8,9 @@ import 'pet.dart';
 import 'pet_picker.dart';
 import 'robux.dart';
 import 'planet.dart';
+import 'parent.dart';
 import 'profile.dart';
+import 'settings.dart';
 import 'state.dart';
 import 'theme.dart';
 import 'widgets.dart';
@@ -43,6 +45,10 @@ Widget _start() {
       return const DayScreen();
     case 'pets':
       return const PetPickerScreen();
+    case 'settings':
+      return SettingsScreen();
+    case 'parent':
+      return ParentScreen();
     case 'profile':
       return const ProfileScreen();
     case 'robux':

@@ -1,21 +1,28 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'i18n.dart';
 
 import 'effects.dart';
+import 'i18n.dart';
+import 'sound.dart';
 import 'state.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
-/// "Skarbiec Robux": packages, how many points are missing, and requests to mum.
+/// Rewards shop: the child spends points on Robux packs, pocket money
+/// or rewards the parent set up. Every purchase is a request the parent approves.
 class RobuxScreen extends StatelessWidget {
   const RobuxScreen({super.key});
 
-  Future<void> _ask(BuildContext context, (int, int, int) pack) async {
-    final (robux, _, cost) = pack;
-    // the package she could get if she keeps saving
-    final next = app.packs.where((p) => p.$1 > robux).toList();
-    final after = next.isEmpty ? null : next.first;
+  Future<void> _ask(BuildContext context, Offer o) async {
+    Offer? after;
+    if (o.robux > 0) {
+      for (final x in app.offers) {
+        if (x.robux > o.robux) {
+          after = x;
+          break;
+        }
+      }
+    }
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => Dialog(
@@ -23,15 +30,16 @@ class RobuxScreen extends StatelessWidget {
         child: Panel(
           padding: EdgeInsets.all(22),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Text(tr('Wymienić na {0} Robux?', [robux]), textAlign: TextAlign.center, style: baloo(30)),
+            Text(o.emoji, style: TextStyle(fontSize: 56)),
+            Text(tr('Wymienić na: {0}?', [o.title]), textAlign: TextAlign.center, style: baloo(28)),
             SizedBox(height: 8),
             Row(mainAxisAlignment: MainAxisAlignment.center, children: [
               CoinIcon(size: 30),
               SizedBox(width: 6),
-              Text(tr('−{0} pkt', [cost]), style: baloo(30, color: C.bad)),
+              Text(tr('−{0} pkt', [o.cost]), style: baloo(30, color: C.bad)),
             ]),
             SizedBox(height: 6),
-            Text(tr('Zostanie Ci {0} pkt. Mama dostanie prośbę i kupi Robuxy.', [app.bal - cost]),
+            Text(tr('Zostanie Ci {0} pkt. Rodzic dostanie prośbę i potwierdzi nagrodę.', [app.bal - o.cost]),
                 textAlign: TextAlign.center, style: nunito(16, color: C.muted)),
             if (after != null) ...[
               SizedBox(height: 12),
@@ -39,8 +47,8 @@ class RobuxScreen extends StatelessWidget {
                 color: C.okBg,
                 padding: EdgeInsets.all(12),
                 child: Text(
-                    tr('💡 Albo zbieraj dalej: jeszcze {0} pkt i dostaniesz {1} Robux', [after.$3 - app.bal, after.$1]) +
-                    '${after.$2 > 0 ? tr(' (o {0}% taniej!)', [after.$2]) : ''}.',
+                    tr('💡 Albo zbieraj dalej: jeszcze {0} pkt i dostaniesz {1} Robux', [after.cost - app.bal, after.robux]) +
+                        (after.bonus > 0 ? tr(' (o {0}% taniej!)', [after.bonus]) : ''),
                     textAlign: TextAlign.center,
                     style: nunito(16, weight: FontWeight.w800, color: C.ok)),
               ),
@@ -54,8 +62,9 @@ class RobuxScreen extends StatelessWidget {
       ),
     );
     if (ok != true || !context.mounted) return;
-    if (app.requestRobux(robux, cost)) {
+    if (app.requestOffer(o)) {
       HapticFeedback.heavyImpact();
+      Sfx.coin();
       await showDialog<void>(
         context: context,
         builder: (ctx) => Dialog(
@@ -67,7 +76,7 @@ class RobuxScreen extends StatelessWidget {
                 Image.asset('assets/img/chest_open.webp', width: 170, height: 160),
                 Text(tr('Prośba wysłana!'), style: baloo(32), textAlign: TextAlign.center),
                 SizedBox(height: 6),
-                Text(tr('{0} Robux czeka na mamę. Pokaż jej telefon — potwierdzi w panelu rodzica, kiedy kupi.', [robux]),
+                Text(tr('„{0}” czeka na rodzica. Pokaż telefon — rodzic potwierdzi w swoim panelu.', [o.title]),
                     textAlign: TextAlign.center, style: nunito(16, color: C.muted)),
                 SizedBox(height: 16),
                 Btn(tr('Super!'), () => Navigator.of(ctx).pop(), expand: true),
@@ -85,7 +94,10 @@ class RobuxScreen extends StatelessWidget {
     return ListenableBuilder(
       listenable: app,
       builder: (context, _) {
-        final next = app.nextPack;
+        final all = app.offers;
+        final robux = all.where((o) => o.robux > 0).toList();
+        final pocket = all.where((o) => o.zl > 0).toList();
+        final other = all.where((o) => o.robux == 0 && o.zl == 0).toList();
         return Scaffold(
           body: SafeArea(
             child: Center(
@@ -95,10 +107,9 @@ class RobuxScreen extends StatelessWidget {
                   Row(children: [
                     CloseBtn(onTap: () => Navigator.of(context).pop(), label: '‹'),
                     SizedBox(width: 12),
-                    Expanded(child: Text(tr('Skarbiec Robux'), style: baloo(32, color: Colors.white))),
+                    Expanded(child: Text(tr('Sklep nagród'), style: baloo(32, color: Colors.white))),
                   ]),
                   SizedBox(height: 14),
-                  // ---------- balance ----------
                   Panel(
                     child: Column(children: [
                       Text(tr('Masz'), style: nunito(15, weight: FontWeight.w700, color: C.muted)),
@@ -108,12 +119,7 @@ class RobuxScreen extends StatelessWidget {
                         Text(tr('{0} pkt', [app.bal]), style: baloo(48, color: C.coinDark)),
                       ]),
                       SizedBox(height: 6),
-                      Text(
-                          next == null
-                              ? tr('Masz dość na każdy pakiet! 🎉')
-                              : tr('Do {0} Robux brakuje {1} pkt', [next.$1, next.$3 - app.bal]),
-                          textAlign: TextAlign.center,
-                          style: nunito(17, weight: FontWeight.w800)),
+                      Text(app.robuxHint(), textAlign: TextAlign.center, style: nunito(16, weight: FontWeight.w800)),
                       SizedBox(height: 8),
                       ClipRRect(
                         borderRadius: BorderRadius.circular(99),
@@ -125,17 +131,20 @@ class RobuxScreen extends StatelessWidget {
                         ),
                       ),
                       SizedBox(height: 8),
-                      Text(tr('Im dłużej zbierasz, tym taniej wychodzą większe pakiety!'),
+                      Text(tr('Wybierz, na co chcesz wydać punkty. Każdą nagrodę potwierdza rodzic.'),
                           textAlign: TextAlign.center, style: nunito(14, color: C.muted)),
                     ]),
                   ),
-                  SizedBox(height: 14),
-                  // ---------- packages ----------
-                  for (final p in app.packs) _pack(context, p),
-                  // ---------- waiting for mum ----------
+                  if (all.isEmpty) ...[
+                    SizedBox(height: 20),
+                    Text(tr('Rodzic jeszcze nie dodał nagród.'), textAlign: TextAlign.center, style: nunito(16, color: Colors.white70)),
+                  ],
+                  if (robux.isNotEmpty) ..._section(context, '💎 Robux', robux, tr('Im dłużej zbierasz, tym taniej wychodzą większe pakiety!')),
+                  if (pocket.isNotEmpty) ..._section(context, tr('🪙 Kieszonkowe'), pocket, null),
+                  if (other.isNotEmpty) ..._section(context, tr('🎁 Nagrody od rodziców'), other, null),
                   if (app.pending.isNotEmpty) ...[
-                    SizedBox(height: 10),
-                    Text(tr('Czeka na mamę'), style: baloo(24, color: Colors.white)),
+                    SizedBox(height: 14),
+                    Text(tr('Czeka na rodzica'), style: baloo(24, color: Colors.white)),
                     SizedBox(height: 8),
                     for (final r in app.pending)
                       Padding(
@@ -146,7 +155,7 @@ class RobuxScreen extends StatelessWidget {
                             Text('⏳', style: TextStyle(fontSize: 26)),
                             SizedBox(width: 10),
                             Expanded(
-                              child: Text(tr('{0} Robux · {1} pkt · {2}', [r['robux'], r['pts'], r['d']]),
+                              child: Text('${AppState.rewardLabel(r)} · ${tr('{0} pkt', [r['pts']])} · ${r['d']}',
                                   style: nunito(16, weight: FontWeight.w800)),
                             ),
                           ]),
@@ -157,8 +166,8 @@ class RobuxScreen extends StatelessWidget {
                     SizedBox(height: 10),
                     Text(tr('Już dostałaś'), style: baloo(24, color: Colors.white)),
                     SizedBox(height: 6),
-                    for (final r in app.log.reversed.take(6))
-                      Text(tr('✅ {0} Robux · {1}', [r['robux'], r['d']]), style: nunito(15, color: Colors.white70)),
+                    for (final r in app.log.reversed.take(8))
+                      Text('✅ ${AppState.rewardLabel(r)} · ${r['d']}', style: nunito(15, color: Colors.white70)),
                   ],
                 ]),
               ),
@@ -169,10 +178,19 @@ class RobuxScreen extends StatelessWidget {
     );
   }
 
-  Widget _pack(BuildContext context, (int, int, int) p) {
-    final (robux, bonus, cost) = p;
-    final can = app.bal >= cost;
-    final prog = (app.bal / cost).clamp(0.0, 1.0).toDouble();
+  List<Widget> _section(BuildContext context, String title, List<Offer> items, String? sub) => [
+        SizedBox(height: 18),
+        Text(title, style: baloo(24, color: Colors.white)),
+        if (sub != null) Text(sub, style: nunito(13, weight: FontWeight.w700, color: Colors.white60)),
+        SizedBox(height: 8),
+        for (final o in items) _card(context, o),
+      ];
+
+  Widget _card(BuildContext context, Offer o) {
+    final can = app.bal >= o.cost;
+    final prog = (app.bal / o.cost).clamp(0.0, 1.0).toDouble();
+    final missing = o.cost - app.bal;
+    final days = (missing / 150).ceil();
     return Padding(
       padding: EdgeInsets.only(bottom: 12),
       child: Container(
@@ -189,28 +207,34 @@ class RobuxScreen extends StatelessWidget {
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
-            Image.asset(robux >= 1700 ? 'assets/img/chest_open.webp' : 'assets/img/chest_closed.webp', width: 54, height: 54),
+            Container(
+              width: 56,
+              height: 56,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), boxShadow: e1),
+              child: o.robux >= 1700 ? Image.asset('assets/img/chest_open.webp', width: 48) : Text(o.emoji, style: TextStyle(fontSize: 32)),
+            ),
             SizedBox(width: 12),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(tr('{0} Robux', [robux]), style: baloo(28)),
+                Text(o.title, style: baloo(22)),
                 Row(children: [
                   CoinIcon(size: 18),
                   SizedBox(width: 4),
-                  Text(tr('{0} pkt', [cost]), style: nunito(16, weight: FontWeight.w800, color: C.coinDark)),
+                  Text(tr('{0} pkt', [o.cost]), style: nunito(16, weight: FontWeight.w800, color: C.coinDark)),
                 ]),
               ]),
             ),
-            if (bonus > 0)
+            if (o.bonus > 0)
               Container(
                 padding: EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                 decoration: BoxDecoration(color: C.ok, borderRadius: BorderRadius.circular(99)),
-                child: Text('−${bonus}%', style: nunito(14, weight: FontWeight.w900, color: Colors.white)),
+                child: Text('−${o.bonus}%', style: nunito(14, weight: FontWeight.w900, color: Colors.white)),
               ),
           ]),
           SizedBox(height: 10),
           if (can)
-            Btn(tr('Wymień na {0} Robux', [robux]), () => _ask(context, p), kind: BtnKind.success, expand: true)
+            Btn(tr('Wymień'), () => _ask(context, o), kind: BtnKind.success, expand: true)
           else ...[
             ClipRRect(
               borderRadius: BorderRadius.circular(99),
@@ -222,7 +246,7 @@ class RobuxScreen extends StatelessWidget {
               ),
             ),
             SizedBox(height: 6),
-            Text(tr('Brakuje {0} pkt · to około {1} {2} nauki', [cost - app.bal, ((cost - app.bal) / 150).ceil(), plt(((cost - app.bal) / 150).ceil(), tr('dzień|dni|dni'))]),
+            Text(tr('Brakuje {0} pkt · to około {1} {2} nauki', [missing, days, plt(days, 'dzień|dni|dni')]),
                 style: nunito(14, weight: FontWeight.w700, color: C.muted)),
           ],
         ]),

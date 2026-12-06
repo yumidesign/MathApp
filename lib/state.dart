@@ -34,6 +34,13 @@ class DayLog {
 
 /// All progress. The JSON format is the same as the web version's backup code,
 /// so a backup code from the browser version can be restored here.
+/// One thing in the rewards shop.
+class Offer {
+  final String id, emoji, title;
+  final int cost, robux, zl, bonus;
+  const Offer(this.id, this.emoji, this.title, this.cost, {this.robux = 0, this.zl = 0, this.bonus = 0});
+}
+
 class AppState extends ChangeNotifier {
   static const _key = 'mathrobux_v1';
   final _rng = Random();
@@ -60,6 +67,21 @@ class AppState extends ChangeNotifier {
   List<int> intro = [];
   Map<String, DayLog> days = {};
   List<Map<String, dynamic>> log = [];
+  // ---------- rewards shop (managed by the parent) ----------
+  bool robuxOn = true, pocketOn = true;
+  int ratePocket = 100; // points for 1 zł of pocket money
+  static const pocketAmounts = [5, 10, 20];
+  static List<Map<String, dynamic>> defaultRewards() => [
+        {'id': 'game', 'emoji': '🎮', 'title': '30 minut gry', 'cost': 300, 'on': true},
+        {'id': 'movie', 'emoji': '🎬', 'title': 'Wybieram film na wieczór', 'cost': 250, 'on': true},
+        {'id': 'dessert', 'emoji': '🍦', 'title': 'Lody albo deser', 'cost': 400, 'on': true},
+        {'id': 'late', 'emoji': '🌙', 'title': 'Później spać (+30 min)', 'cost': 500, 'on': true},
+        {'id': 'dinner', 'emoji': '🍕', 'title': 'Wybieram obiad', 'cost': 600, 'on': true},
+        {'id': 'book', 'emoji': '📚', 'title': 'Nowa książka', 'cost': 1200, 'on': true},
+        {'id': 'toy', 'emoji': '🧸', 'title': 'Mała zabawka', 'cost': 1500, 'on': true},
+        {'id': 'trip', 'emoji': '🎡', 'title': 'Wyjście: kino, basen albo park', 'cost': 2000, 'on': true},
+      ];
+  List<Map<String, dynamic>> rewards = defaultRewards();
   List<Map<String, dynamic>> pending = []; // child's Robux requests waiting for the parent
   Map<String, List<int>> stats = {}; // key -> [ok, bad]
   bool saveOk = true;
@@ -113,6 +135,10 @@ class AppState extends ChangeNotifier {
         'days': days.map((k, v) => MapEntry(k, v.toJson())),
         'log': log,
         'pending': pending,
+        'robuxOn': robuxOn,
+        'pocketOn': pocketOn,
+        'ratePocket': ratePocket,
+        'rewards': rewards,
         'stats': stats.map((k, v) => MapEntry(k, {'ok': v[0], 'bad': v[1]})),
         'gems': gems,
         'xp': xp,
@@ -154,6 +180,12 @@ class AppState extends ChangeNotifier {
     days = ((j['days'] ?? {}) as Map).map((k, v) => MapEntry(k as String, DayLog.fromJson(v as Map)));
     log = ((j['log'] ?? []) as List).map((e) => Map<String, dynamic>.from(e as Map)).toList();
     pending = ((j['pending'] ?? []) as List).map((e) => Map<String, dynamic>.from(e as Map)).toList();
+    robuxOn = j['robuxOn'] != false;
+    pocketOn = j['pocketOn'] != false;
+    ratePocket = (j['ratePocket'] ?? 100) as int;
+    rewards = j['rewards'] == null
+        ? defaultRewards()
+        : (j['rewards'] as List).map((e) => Map<String, dynamic>.from(e as Map)).toList();
     stats = ((j['stats'] ?? {}) as Map).map((k, v) {
       final m = v as Map;
       return MapEntry(k as String, [(m['ok'] ?? 0) as int, (m['bad'] ?? 0) as int]);
@@ -404,32 +436,72 @@ class AppState extends ChangeNotifier {
     return null;
   }
 
+  /// Everything the child can buy, cheapest first.
+  List<Offer> get offers {
+    final o = <Offer>[
+      if (robuxOn)
+        for (final (r, b, c) in packs) Offer('robux:$r', '💎', '$r Robux', c, robux: r, bonus: b),
+      if (pocketOn)
+        for (final z in pocketAmounts) Offer('zl:$z', '🪙', tr('{0} zł kieszonkowego', [z]), z * ratePocket, zl: z),
+      for (final r in rewards)
+        if (r['on'] == true)
+          Offer('r:${r['id']}', r['emoji'] as String, tr(r['title'] as String), (r['cost'] as num).toInt()),
+    ];
+    o.sort((a, b) => a.cost.compareTo(b.cost));
+    return o;
+  }
+
+  /// Cheapest thing the child can't afford yet.
+  Offer? get nextOffer {
+    for (final o in offers) {
+      if (o.cost > bal) return o;
+    }
+    return null;
+  }
+
   /// Short hint for the home screen / lesson result.
   String robuxHint() {
-    final best = bestAffordable, next = nextPack;
-    if (best == null && next != null) return tr('Do {0} Robux brakuje {1} pkt', [next.$1, next.$3 - bal]);
-    if (best != null && next != null) {
-      return tr('Możesz wziąć {0} Robux! Albo zbieraj do {1} — jeszcze {2} pkt', [best.$1, next.$1, next.$3 - bal]);
-    }
-    return tr('Masz dość nawet na {0} Robux! 🎉', [best!.$1]);
+    final all = offers;
+    if (all.isEmpty) return tr('Zbieraj punkty!');
+    final can = all.where((o) => o.cost <= bal).length;
+    final next = nextOffer;
+    if (next == null) return tr('Możesz wymienić każdą nagrodę! 🎉');
+    if (can > 0) return tr('Już możesz coś wybrać! Do „{0}” brakuje {1} pkt', [next.title, next.cost - bal]);
+    return tr('Do „{0}” brakuje {1} pkt', [next.title, next.cost - bal]);
   }
 
-  /// Progress (0..1) toward the next package (or full when all are affordable).
+  /// Progress (0..1) toward the next reward.
   double get robuxProgress {
-    final next = nextPack;
+    final next = nextOffer;
     if (next == null) return 1;
-    final prev = bestAffordable?.$3 ?? 0;
-    return ((bal - prev) / (next.$3 - prev)).clamp(0.0, 1.0).toDouble();
+    final prev = offers.where((o) => o.cost <= bal).fold<int>(0, (a, o) => o.cost > a ? o.cost : a);
+    return ((bal - prev) / (next.cost - prev)).clamp(0.0, 1.0).toDouble();
   }
 
-  /// Child asks for a package: points are taken now and the request waits for the parent.
-  bool requestRobux(int robux, int cost) {
-    if (cost > bal) return false;
-    bal -= cost;
-    pending.add({'d': today(), 'pts': cost, 'robux': robux});
+  /// Child asks for a reward: points are taken now and the request waits for the parent.
+  bool requestOffer(Offer o) {
+    if (o.cost > bal) return false;
+    bal -= o.cost;
+    pending.add({
+      'd': today(),
+      'pts': o.cost,
+      'title': o.title,
+      'emoji': o.emoji,
+      if (o.robux > 0) 'robux': o.robux,
+      if (o.zl > 0) 'zl': o.zl,
+    });
     save();
     checkBadges();
     return true;
+  }
+
+  bool requestRobux(int robux, int cost) => requestOffer(Offer('robux:$robux', '💎', '$robux Robux', cost, robux: robux));
+
+  /// Display line for a request / history entry (older entries only had robux).
+  static String rewardLabel(Map r) {
+    final e = r['emoji'] ?? '💎';
+    final t = r['title'] ?? '${r['robux']} Robux';
+    return '$e $t';
   }
 
   /// Parent bought the Robux.

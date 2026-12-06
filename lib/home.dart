@@ -215,7 +215,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                                   style: nunito(13, weight: FontWeight.w800, color: Colors.white)),
                             ),
                             SizedBox(width: 4),
-                            Text(tr('Skarbiec ›'), style: nunito(13, weight: FontWeight.w900, color: C.coin)),
+                            Text(tr('Nagrody ›'), style: nunito(13, weight: FontWeight.w900, color: C.coin)),
                           ]),
                           SizedBox(height: 5),
                           ClipRRect(
