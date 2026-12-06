@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'fx.dart';
 import 'lesson.dart';
 import 'pet.dart';
 import 'questions.dart';
@@ -40,7 +41,9 @@ class _PlanetScreenState extends State<PlanetScreen> with SingleTickerProviderSt
     final p = widget.planet;
     final stage = petStage(app.planetsDone);
     return Scaffold(
-      body: SafeArea(
+      body: Stack(children: [
+        Positioned.fill(child: ThemeParticles(fx: fxFor(p.id), count: p.isTheme ? 26 : 16, opacity: p.isTheme ? .9 : .6)),
+        SafeArea(
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 560),
@@ -74,7 +77,7 @@ class _PlanetScreenState extends State<PlanetScreen> with SingleTickerProviderSt
                       ),
                     ]);
                   },
-                  child: Hero(tag: 'planet-${p.id}', child: Image.asset(p.asset, width: 220, height: 220, errorBuilder: (_, __, ___) => Text(themeEmoji(p.id), style: const TextStyle(fontSize: 120)))),
+                  child: Hero(tag: 'planet-${p.id}', child: Image.asset(p.asset, width: 220, height: 220, filterQuality: FilterQuality.medium, errorBuilder: (_, __, ___) => Text(themeEmoji(p.id), style: const TextStyle(fontSize: 120)))),
                 ),
               ),
               Text(p.name, textAlign: TextAlign.center, style: baloo(32, color: Colors.white)),
@@ -96,6 +99,7 @@ class _PlanetScreenState extends State<PlanetScreen> with SingleTickerProviderSt
           ),
         ),
       ),
+      ]),
     );
   }
 

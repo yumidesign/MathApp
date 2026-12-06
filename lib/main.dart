@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'daily.dart';
 import 'home.dart';
 import 'lesson.dart';
 import 'onboarding.dart';
@@ -36,6 +37,10 @@ Widget _start() {
       return const EvolutionScreen(from: 1, to: 2);
     case 'lumi':
       return const LumiScreen();
+    case 'journey':
+      return const JourneyScreen();
+    case 'day':
+      return const DayScreen();
     case 'pets':
       return const PetPickerScreen();
     case 'profile':

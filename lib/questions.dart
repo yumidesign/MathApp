@@ -205,7 +205,8 @@ class Stage {
 
   /// Reading text shown before the questions (and available during them).
   final String? passage, passageTitle;
-  Stage(this.name, this.qs, {this.introTable = 0, this.tip, this.passage, this.passageTitle});
+  final List<(String, String, String, String)> cards; // fact cards (emoji, year, title, text)
+  Stage(this.name, this.qs, {this.introTable = 0, this.tip, this.passage, this.passageTitle, this.cards = const []});
   bool get hasIntro => introTable > 0 || tip != null || passage != null;
 }
 

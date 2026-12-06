@@ -73,6 +73,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       child: Btn('Zmień zwierzątko lub imię', () => _go(const PetPickerScreen()), kind: BtnKind.secondary, expand: true),
                     ),
                   ),
+                  const SizedBox(height: 8),
+                  Center(
+                    child: SizedBox(
+                      width: 260,
+                      child: Btn('✨ Cała przemiana', () => _go(const JourneyScreen()), kind: BtnKind.success, expand: true),
+                    ),
+                  ),
                   const SizedBox(height: 10),
                   Panel(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'effects.dart';
+import 'fx.dart';
+import 'questions.dart';
 import 'parent.dart';
 import 'pet_picker.dart';
 import 'state.dart';
@@ -256,6 +258,9 @@ class LumiScreen extends StatelessWidget {
                   ),
                 ),
               const SizedBox(height: 20),
+              Btn('✨ Zobacz całą przemianę', () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const JourneyScreen())),
+                  kind: BtnKind.success, expand: true),
+              const SizedBox(height: 16),
               Text('Przemiany', style: baloo(24, color: Colors.white)),
               const SizedBox(height: 10),
               GridView.count(
@@ -306,6 +311,210 @@ class LumiScreen extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// "Cała przemiana": plays the creature's whole evolution, stage by stage.
+/// Each step: anticipation (shrink + glow) → flash → new form pops (ease-out-back) with a star burst.
+class JourneyScreen extends StatefulWidget {
+  const JourneyScreen({super.key});
+  @override
+  State<JourneyScreen> createState() => _JourneyScreenState();
+}
+
+class _JourneyScreenState extends State<JourneyScreen> with TickerProviderStateMixin {
+  late final AnimationController _step = AnimationController(vsync: this, duration: const Duration(milliseconds: 1300));
+  late final AnimationController _spin = AnimationController(vsync: this, duration: const Duration(seconds: 12))..repeat();
+  int _from = 0, _to = 0;
+  bool _playing = true;
+  final int _reached = petStage(app.planetsDone);
+
+  @override
+  void initState() {
+    super.initState();
+    _step.addStatusListener((s) {
+      if (s == AnimationStatus.completed && _playing && mounted) {
+        Future.delayed(const Duration(milliseconds: 1100), () {
+          if (mounted && _playing && !_step.isAnimating) _next();
+        });
+      }
+    });
+    Future.delayed(const Duration(milliseconds: 700), () {
+      if (mounted) _next();
+    });
+  }
+
+  void _next() {
+    if (_to >= 5) {
+      setState(() => _playing = false);
+      return;
+    }
+    _goTo(_to + 1);
+  }
+
+  void _goTo(int i) {
+    setState(() {
+      _from = _to;
+      _to = i;
+    });
+    if (i <= _reached) HapticFeedback.mediumImpact();
+    _step.forward(from: 0);
+  }
+
+  @override
+  void dispose() {
+    _step.dispose();
+    _spin.dispose();
+    super.dispose();
+  }
+
+  Widget _creature(int st, double size) {
+    final img = LumiView(stage: st, size: size, float: false);
+    if (st <= _reached) return img;
+    return ColorFiltered(
+      colorFilter: const ColorFilter.mode(Color(0xFF1B1446), BlendMode.srcATop),
+      child: Opacity(opacity: .9, child: img),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final sp = mySpecies;
+    return Scaffold(
+      body: Stack(children: [
+        const Positioned.fill(child: ThemeParticles(fx: Fx.stars, count: 30, opacity: .7)),
+        SafeArea(
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 560),
+              child: Column(children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+                  child: Row(children: [
+                    CloseBtn(onTap: () => Navigator.of(context).pop(), label: '‹'),
+                    const SizedBox(width: 12),
+                    Expanded(child: Text('Przemiana: ${app.petName}', maxLines: 1, overflow: TextOverflow.ellipsis, style: baloo(28, color: Colors.white))),
+                  ]),
+                ),
+                Expanded(
+                  child: AnimatedBuilder(
+                    animation: Listenable.merge([_step, _spin]),
+                    builder: (_, __) {
+                      final t = _step.isAnimating || _step.isCompleted ? _step.value : 1.0;
+                      // 0–.35 anticipation, .35–.45 flash, .45–1 pop
+                      final shrink = t < .35 ? Curves.easeIn.transform(t / .35) : 0.0;
+                      final flash = t < .35 ? 0.0 : (t < .45 ? (t - .35) / .1 : max(0.0, 1 - (t - .45) / .25));
+                      final pop = t < .45 ? 0.0 : Curves.easeOutBack.transform(((t - .45) / .55).clamp(0.0, 1.0));
+                      final showNew = t >= .4 || _from == _to;
+                      final lit = _to <= _reached;
+                      return Stack(alignment: Alignment.center, children: [
+                        Opacity(
+                          opacity: lit ? .55 : .2,
+                          child: CustomPaint(size: const Size(420, 420), painter: _RaysPainter(_spin.value * 2 * pi)),
+                        ),
+                        Container(
+                          width: 300,
+                          height: 300,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            gradient: RadialGradient(colors: [sp.color.withValues(alpha: .35 + .4 * shrink), sp.color.withValues(alpha: 0)]),
+                          ),
+                        ),
+                        if (!showNew)
+                          Transform.scale(
+                            scale: 1 - .12 * shrink,
+                            child: Transform.translate(offset: Offset(sin(t * 80) * 5 * shrink, 0), child: _creature(_from, 290)),
+                          )
+                        else
+                          Transform.scale(scale: _from == _to ? 1 : .35 + .65 * pop, child: _creature(_to, 290)),
+                        if (t > .45 && t < 1 && lit)
+                          Positioned.fill(child: CustomPaint(painter: BurstPainter((t - .45) / .55, Fx.stars, count: 16, seed: _to))),
+                        if (flash > 0) Positioned.fill(child: IgnorePointer(child: ColoredBox(color: Colors.white.withValues(alpha: flash * .9)))),
+                        Positioned(
+                          bottom: 6,
+                          child: Opacity(
+                            opacity: showNew ? pop.clamp(0.0, 1.0) : 1,
+                            child: Column(children: [
+                              Text(lit ? petNames[_to] : '???', style: baloo(32, color: lit ? C.coin : Colors.white38)),
+                              Text(
+                                  _to == 0
+                                      ? 'Start przygody'
+                                      : lit
+                                          ? 'Po ${petNext[_to - 1]} ${pl(petNext[_to - 1], ['planecie', 'planetach', 'planetach'])}'
+                                          : 'Ukończ ${petNext[_to - 1]} ${pl(petNext[_to - 1], ['planetę', 'planety', 'planet'])}, żeby to zobaczyć',
+                                  style: nunito(15, weight: FontWeight.w700, color: Colors.white70)),
+                            ]),
+                          ),
+                        ),
+                      ]);
+                    },
+                  ),
+                ),
+                // ---------- timeline ----------
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  child: SizedBox(
+                    height: 92,
+                    child: Stack(children: [
+                      Positioned(
+                        left: 30,
+                        right: 30,
+                        top: 34,
+                        child: Container(height: 4, decoration: BoxDecoration(color: Colors.white24, borderRadius: BorderRadius.circular(4))),
+                      ),
+                      Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                        for (var i = 0; i < 6; i++)
+                          GestureDetector(
+                            onTap: () {
+                              setState(() => _playing = false);
+                              if (i != _to) _goTo(i);
+                            },
+                            child: Column(children: [
+                              AnimatedContainer(
+                                duration: const Duration(milliseconds: 250),
+                                width: i == _to ? 64 : 52,
+                                height: i == _to ? 64 : 52,
+                                padding: const EdgeInsets.all(3),
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: const Color(0xFF1B1446),
+                                  border: Border.all(color: i == _to ? C.coin : (i <= _reached ? sp.color : Colors.white24), width: 3),
+                                  boxShadow: i == _to ? [BoxShadow(color: C.coin.withValues(alpha: .6), blurRadius: 12)] : null,
+                                ),
+                                child: ClipOval(child: i <= _reached ? Image.asset(petAsset(i)) : const Center(child: Text('🔒', style: TextStyle(fontSize: 18)))),
+                              ),
+                              const SizedBox(height: 2),
+                              Text('${i + 1}', style: nunito(12, weight: FontWeight.w900, color: i == _to ? C.coin : Colors.white60)),
+                            ]),
+                          ),
+                      ]),
+                    ]),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 4, 24, 18),
+                  child: Btn(_playing ? 'Pauza' : 'Odtwórz od początku ▶', () {
+                    if (_playing) {
+                      setState(() => _playing = false);
+                    } else {
+                      setState(() {
+                        _playing = true;
+                        _from = 0;
+                        _to = 0;
+                      });
+                      _step.value = 1;
+                      Future.delayed(const Duration(milliseconds: 500), () {
+                        if (mounted) _next();
+                      });
+                    }
+                  }, kind: _playing ? BtnKind.secondary : BtnKind.success, expand: true),
+                ),
+              ]),
+            ),
+          ),
+        ),
+      ]),
     );
   }
 }

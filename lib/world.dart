@@ -23,13 +23,17 @@ class Planet {
 const themePlanets = [
   Planet(11, 'Planeta Las', 'Las', 'Mrówki i mieszkańcy lasu: czytanie, zadania, zegar i ortografia.', 0, Color(0xFF5BD67A), []),
   Planet(12, 'Planeta Łąka', 'Łąka', 'Pszczoły, motyle i kwiaty: czytanie, zadania, miary i ortografia.', 0, Color(0xFFFFD84D), []),
+  Planet(15, 'Planeta Halloween', 'Halloween', 'Dynie, nietoperze i sowy: czytanie, zadania, zegar i ortografia.', 0, Color(0xFFB45CFF), []),
   Planet(13, 'Planeta Morze', 'Morze', 'Bałtyk, foki i bursztyn: czytanie, zadania, miary i ortografia.', 0, Color(0xFF4DB8FF), []),
   Planet(14, 'Planeta Zima', 'Zima', 'Zwierzęta zimą: czytanie, zadania, termometr i ortografia.', 0, Color(0xFFCFEFFF), []),
+  Planet(16, 'Planeta Święta', 'Święta', 'Wigilia i polskie tradycje świąteczne: czytanie, zadania i ortografia.', 0, Color(0xFFFF6B6B), []),
+  Planet(17, 'Planeta Wielkanoc', 'Wielkanoc', 'Pisanki, święconka i śmigus-dyngus: czytanie, zadania i ortografia.', 0, Color(0xFF9BE15D), []),
+  Planet(18, 'Planeta Historia', 'Historia', 'Karty z historii Polski: od Mieszka I do niepodległości.', 0, Color(0xFFFFD27A), []),
 ];
 
-String themeEmoji(int id) => const {11: '🌲', 12: '🐝', 13: '🌊', 14: '❄️'}[id] ?? '🪐';
+String themeEmoji(int id) => const {11: '🌲', 12: '🐝', 13: '🌊', 14: '❄️', 15: '🎃', 16: '🎄', 17: '🐣', 18: '🏰'}[id] ?? '🪐';
 
-Planet planetById(int id) => id > 10 ? themePlanets[id - 11] : planets[id - 1];
+Planet planetById(int id) => id > 10 ? themePlanets.firstWhere((p) => p.id == id) : planets[id - 1];
 
 const planets = [
   Planet(1, 'Księżyc Dwójek', 'Księżyc', 'Mnożenie i dzielenie przez 2, podwajanie i dodawanie do 20.', 2, Color(0xFFDCE3F0),

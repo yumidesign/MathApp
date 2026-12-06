@@ -3,7 +3,9 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'cards.dart';
 import 'effects.dart';
+import 'fx.dart';
 import 'questions.dart';
 import 'state.dart';
 import 'theme.dart';
@@ -35,6 +37,7 @@ class _LessonScreenState extends State<LessonScreen> {
   int firstOk = 0, firstBad = 0, gotStars = 0;
   bool stationPassed = false, planetFinished = false;
   List<(String, String, String)> newBadges = [];
+  List<String> dailyRewards = [];
 
   bool get extra => widget.lesson.extra;
   Stage? get stage => si < stages.length ? stages[si] : null;
@@ -167,6 +170,13 @@ class _LessonScreenState extends State<LessonScreen> {
     }
     d.min += DateTime.now().difference(t0).inMinutes;
     app.save();
+    if (stationPassed) {
+      dailyRewards = app.claimDaily();
+      for (final r in dailyRewards) {
+        final m = RegExp(r'\+(\d+)').firstMatch(r);
+        if (m != null) earned += int.parse(m.group(1)!);
+      }
+    }
     newBadges = app.checkBadges();
   }
 
@@ -197,6 +207,7 @@ class _LessonScreenState extends State<LessonScreen> {
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 560),
               child: Stack(alignment: Alignment.center, children: [
+                if (widget.lesson.planet > 10) Positioned.fill(child: ThemeParticles(fx: fxFor(widget.lesson.planet), count: 14, opacity: .5)),
                 ListView(padding: const EdgeInsets.fromLTRB(18, 12, 18, 34), children: [
                   if (finished)
                     _result()
@@ -353,6 +364,12 @@ class _LessonScreenState extends State<LessonScreen> {
               style: nunito(14, weight: FontWeight.w700, color: C.muted)),
           const SizedBox(height: 10),
           Panel(color: C.bg, padding: const EdgeInsets.all(12), child: Text('💡 ${tips[t] ?? ''}', style: nunito(17))),
+        ] else if (s.cards.isNotEmpty && s.passage != null) ...[
+          Text('🏰 ${s.name}', textAlign: TextAlign.center, style: baloo(28)),
+          const SizedBox(height: 4),
+          Text('Przesuwaj karty palcem. Potem pytania!', textAlign: TextAlign.center, style: nunito(14, color: C.muted)),
+          const SizedBox(height: 10),
+          FactCards(cards: s.cards),
         ] else if (s.passage != null) ...[
           Text('📖 ${s.passageTitle ?? s.name}', textAlign: TextAlign.center, style: baloo(28)),
           const SizedBox(height: 4),
@@ -372,7 +389,7 @@ class _LessonScreenState extends State<LessonScreen> {
           const DotGrid(3, 4, bg: C.bg),
         ],
         const SizedBox(height: 16),
-        Btn(s.passage != null ? 'Przeczytałam! Pytania' : 'Rozumiem, zaczynamy!', () {
+        Btn(s.cards.isNotEmpty ? 'Znam karty! Pytania' : s.passage != null ? 'Przeczytałam! Pytania' : 'Rozumiem, zaczynamy!', () {
           if (t > 0) app.introduce(t);
           setState(() => showIntro = false);
         }, expand: true),
@@ -531,6 +548,23 @@ class _LessonScreenState extends State<LessonScreen> {
         if (petStage(app.planetsDone) > app.petSeen) ...[
           const SizedBox(height: 10),
           Text('✨ ${app.petName} czuje, że coś się zmienia…', textAlign: TextAlign.center, style: nunito(18, weight: FontWeight.w800, color: C.gem)),
+        ],
+        for (final r in dailyRewards) ...[
+          const SizedBox(height: 8),
+          TweenAnimationBuilder<double>(
+            tween: Tween(begin: 0, end: 1),
+            duration: const Duration(milliseconds: 700),
+            curve: Curves.easeOutBack,
+            builder: (_, v, child) => Transform.scale(scale: .5 + .5 * v, child: child),
+            child: Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(16),
+                gradient: const LinearGradient(colors: [Color(0xFFFFE08A), Color(0xFFFF9A4D)]),
+              ),
+              child: Text(r, textAlign: TextAlign.center, style: nunito(18, weight: FontWeight.w900, color: C.ink)),
+            ),
+          ),
         ],
         for (final b in newBadges) ...[
           const SizedBox(height: 8),

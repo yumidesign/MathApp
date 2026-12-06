@@ -39,6 +39,9 @@ class AppState extends ChangeNotifier {
   String name = '';
   int age = 0; // 0 = not set
   String petKind = 'lumi', petName = 'Lumi';
+  List<int> seenUnlocks = []; // theme planets whose unlock animation was shown
+  List<int> streakClaimed = []; // streak milestones already rewarded
+  String goalDay = ''; // day when the daily goal bonus was given
   int earned = 0; // all points ever earned (before spending)
   String pin = '1234';
   bool pinSet = false;
@@ -80,6 +83,9 @@ class AppState extends ChangeNotifier {
         'age': age,
         'petKind': petKind,
         'petName': petName,
+        'seenUnlocks': seenUnlocks,
+        'streakClaimed': streakClaimed,
+        'goalDay': goalDay,
         'earned': earned,
         'pin': pin,
         'pinSet': pinSet,
@@ -112,6 +118,9 @@ class AppState extends ChangeNotifier {
     age = (j['age'] ?? 0) as int;
     petKind = (j['petKind'] ?? 'lumi') as String;
     petName = (j['petName'] ?? 'Lumi') as String;
+    seenUnlocks = ((j['seenUnlocks'] ?? []) as List).map((e) => (e as num).toInt()).toList();
+    streakClaimed = ((j['streakClaimed'] ?? []) as List).map((e) => (e as num).toInt()).toList();
+    goalDay = (j['goalDay'] ?? '') as String;
     pin = (j['pin'] ?? '1234') as String;
     pinSet = j['pinSet'] == true;
     final rate = (j['rate'] ?? {}) as Map;
@@ -170,6 +179,7 @@ class AppState extends ChangeNotifier {
     ('cosmic', '🌌', 'Kosmiczna forma'),
     ('reader', '📚', 'Planeta wiedzy'),
     ('scholar', '🎓', 'Wszystkie planety wiedzy'),
+    ('streak14', '🏆', '14 dni z rzędu'),
   ];
 
   /// Grants badges whose condition is met; returns the newly earned ones.
@@ -185,7 +195,8 @@ class AppState extends ChangeNotifier {
       'planet3': planetsDone >= 3,
       'cosmic': planetsDone >= 9,
       'reader': themesDone >= 1,
-      'scholar': themesDone >= 4,
+      'streak14': streak() >= 14,
+      'scholar': themesDone >= 8,
     };
     final fresh = <(String, String, String)>[];
     for (final b in badgeList) {
@@ -214,8 +225,44 @@ class AppState extends ChangeNotifier {
   int get currentPlanet => min(10, planetsDone + 1);
   /// Math planets 1..10 unlock one after another. Theme planets (11+) unlock
   /// as math planets are finished: Las is open from the start, then one more per math planet.
-  bool planetUnlocked(int p) => p > 10 ? planetsDone >= p - 11 : p <= currentPlanet;
-  int get themesDone => [for (var p = 11; p <= 15; p++) if (planetDone(p)) p].length;
+  /// Theme planets (11+) branch off a math planet and open when that planet is finished.
+  bool planetUnlocked(int p) => p > 10 ? planetDone(themeParent[p] ?? 1) : p <= currentPlanet;
+  static const themeParent = {11: 1, 12: 2, 15: 3, 13: 4, 14: 5, 16: 6, 17: 7, 18: 8};
+  int get themesDone => [for (final p in themeParent.keys) if (planetDone(p)) p].length;
+
+  // ---------- daily goal & streak rewards ----------
+  static const dailyGoal = 2; // missions per day
+  static const goalBonus = 15;
+  static const streakRewards = [(3, 30), (7, 70), (14, 150), (30, 300), (60, 500)]; // (days, pts)
+  (int, int)? get nextStreakReward {
+    for (final r in streakRewards) {
+      if (!streakClaimed.contains(r.$1)) return r;
+    }
+    return null;
+  }
+
+  /// Call after a finished mission. Returns texts of rewards given now.
+  List<String> claimDaily() {
+    final out = <String>[];
+    if (todayStations >= dailyGoal && goalDay != today()) {
+      goalDay = today();
+      addPts(goalBonus);
+      out.add('🎯 Cel dnia zrobiony! +$goalBonus pkt');
+    }
+    final st = streak();
+    for (final r in streakRewards) {
+      if (st >= r.$1 && !streakClaimed.contains(r.$1)) {
+        streakClaimed.add(r.$1);
+        addPts(r.$2);
+        out.add('🔥 Seria ${r.$1} dni! +${r.$2} pkt');
+      }
+    }
+    if (out.isNotEmpty) save();
+    return out;
+  }
+
+  /// Theme planets that just opened and whose unlock scene was not shown yet.
+  List<int> get freshUnlocks => [for (final p in themeParent.keys) if (planetUnlocked(p) && !seenUnlocks.contains(p)) p];
   int get totalStars => stars.values.fold(0, (a, b) => a + b);
   int get robuxReceived => log.fold(0, (a, r) => a + ((r['robux'] ?? 0) as num).toInt());
   int get robuxWaiting => pending.fold(0, (a, r) => a + ((r['robux'] ?? 0) as num).toInt());

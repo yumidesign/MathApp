@@ -1,9 +1,12 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'daily.dart';
 import 'effects.dart';
+import 'fx.dart';
 import 'parent.dart';
 import 'pet.dart';
 import 'planet.dart';
@@ -24,11 +27,70 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateMixin {
+class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   late final AnimationController _pulse = AnimationController(vsync: this, duration: const Duration(milliseconds: 1800))
     ..repeat();
   final _scroll = ScrollController();
   bool _precached = false;
+  // ambient "planet comes alive" moment: every few seconds one planet bounces and bursts
+  late final AnimationController _amb = AnimationController(vsync: this, duration: const Duration(milliseconds: 1500));
+  int _ambId = 0;
+  Timer? _ambTimer;
+  final _rng = Random();
+
+  @override
+  void initState() {
+    super.initState();
+    _ambTimer = Timer.periodic(const Duration(milliseconds: 3800), (_) {
+      if (!mounted || _amb.isAnimating) return;
+      final ids = [
+        for (var i = 1; i <= 10; i++) if (app.planetUnlocked(i)) i,
+        for (final p in themePlanets) if (app.planetUnlocked(p.id)) p.id,
+      ];
+      if (ids.isEmpty) return;
+      _ambId = ids[_rng.nextInt(ids.length)];
+      _amb.forward(from: 0);
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) => _showUnlocks());
+  }
+
+  /// Plays the unlock scene for each theme planet that opened since last time.
+  Future<void> _showUnlocks() async {
+    for (final id in app.freshUnlocks) {
+      if (!mounted) return;
+      final p = planetById(id);
+      app.seenUnlocks.add(id);
+      app.save();
+      var go = false;
+      await showGeneralDialog<void>(
+        context: context,
+        barrierDismissible: false,
+        barrierColor: Colors.transparent,
+        transitionDuration: const Duration(milliseconds: 200),
+        pageBuilder: (ctx, _, __) => UnlockScene(
+          planet: p,
+          onGo: () {
+            go = true;
+            Navigator.of(ctx).pop();
+          },
+        ),
+      );
+      if (go && mounted) {
+        final sz = MediaQuery.sizeOf(context);
+        await _warp(p, Offset(sz.width / 2, sz.height * .42));
+        return;
+      }
+    }
+  }
+
+  Future<void> _warp(Planet p, Offset origin) async {
+    HapticFeedback.mediumImpact();
+    await Navigator.of(context).push(WarpRoute(page: PlanetScreen(planet: p), origin: origin, glow: p.glow));
+    if (!mounted) return;
+    await maybeEvolve(context);
+    if (mounted) setState(() {});
+    await _showUnlocks();
+  }
 
   @override
   void didChangeDependencies() {
@@ -53,6 +115,8 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
 
   @override
   void dispose() {
+    _ambTimer?.cancel();
+    _amb.dispose();
     _pulse.dispose();
     _scroll.dispose();
     super.dispose();
@@ -63,6 +127,14 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
     if (!mounted) return;
     await maybeEvolve(context);
     if (mounted) setState(() {});
+    await _showUnlocks();
+  }
+
+  /// Theme planet branches off its parent math planet, on the other side of the path.
+  Offset _branch(int parent, double w) {
+    final c = _center(parent - 1, w);
+    final x = c.dx < w / 2 ? w * .85 : w * .15;
+    return Offset(x, c.dy - 36);
   }
 
   Offset _center(int i, double w) {
@@ -160,8 +232,8 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                   _ChestButton(onOpen: () => _openChest(context)),
                 ]),
               ),
-              // ---------- theme planets ----------
-              _themeStrip(),
+              // ---------- today ----------
+              DayCard(onTap: () => _go(const DayScreen())),
               // ---------- map ----------
               Expanded(
                 child: LayoutBuilder(builder: (context, box) {
@@ -175,13 +247,18 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                         width: w,
                         height: h,
                         child: AnimatedBuilder(
-                          animation: _pulse,
+                          animation: Listenable.merge([_pulse, _amb]),
                           builder: (context, _) => Stack(clipBehavior: Clip.none, children: [
                             Positioned.fill(
                               child: CustomPaint(
-                                painter: _PathPainter([for (var i = 0; i < 10; i++) _center(i, w)], app.planetsDone, _pulse.value),
+                                painter: _PathPainter([for (var i = 0; i < 10; i++) _center(i, w)], app.planetsDone, _pulse.value,
+                                    branches: [
+                                      for (final p in themePlanets)
+                                        (_center(AppState.themeParent[p.id]! - 1, w), _branch(AppState.themeParent[p.id]!, w), app.planetUnlocked(p.id))
+                                    ]),
                               ),
                             ),
+                            for (final p in themePlanets) ..._themeNode(p, w),
                             for (var i = 0; i < 10; i++) ..._planet(i, w, cur, stage),
                             Positioned(
                               left: 0,
@@ -209,61 +286,94 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
     );
   }
 
-  Widget _themeStrip() {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(14, 0, 14, 4),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('Planety wiedzy', style: nunito(13, weight: FontWeight.w900, color: Colors.white70)),
-        const SizedBox(height: 4),
-        Row(children: [
-          for (final p in themePlanets)
-            Expanded(
-              child: GestureDetector(
-                onTap: () {
-                  HapticFeedback.lightImpact();
-                  if (!app.planetUnlocked(p.id)) {
-                    final need = p.id - 11;
-                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                      content: Text('Otworzy się, gdy ukończysz $need ${pl(need, ['planetę', 'planety', 'planet'])} z tabliczką',
-                          style: nunito(15, color: Colors.white)),
-                      backgroundColor: C.night,
-                      behavior: SnackBarBehavior.floating,
-                    ));
-                    return;
-                  }
-                  _go(PlanetScreen(planet: p));
-                },
-                child: Opacity(
-                  opacity: app.planetUnlocked(p.id) ? 1 : .45,
-                  child: Column(children: [
-                    Stack(alignment: Alignment.center, children: [
-                      Container(
-                        width: 58,
-                        height: 58,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          gradient: RadialGradient(colors: [p.glow.withValues(alpha: .45), p.glow.withValues(alpha: 0)]),
-                        ),
-                      ),
-                      Hero(
-                        tag: 'planet-${p.id}',
-                        child: Image.asset(p.asset, width: 52, height: 52,
-                            errorBuilder: (_, __, ___) => Text(themeEmoji(p.id), style: const TextStyle(fontSize: 34))),
-                      ),
-                      if (!app.planetUnlocked(p.id)) const Text('🔒', style: TextStyle(fontSize: 18)),
-                    ]),
-                    Text(p.short,
-                        style: nunito(13, weight: FontWeight.w900, color: Colors.white)
-                            .copyWith(shadows: const [Shadow(color: Colors.black, blurRadius: 4)])),
-                    if (app.planetUnlocked(p.id))
-                      Text('★ ${app.planetStars(p.id)}/15', style: nunito(11, weight: FontWeight.w800, color: C.coin)),
-                  ]),
-                ),
+  /// Ambient bounce for planet [id]: scale & wiggle with ease-out-back feel.
+  (double, double) _ambXform(int id) {
+    if (id != _ambId || !_amb.isAnimating) return (1, 0);
+    final t = _amb.value;
+    final up = t < .25 ? Curves.easeOut.transform(t / .25) : 1 - Curves.elasticOut.transform((t - .25) / .75);
+    return (1 + .14 * up, sin(t * pi * 6) * .07 * (1 - t));
+  }
+
+  Widget _ambBurst(int id, double size) {
+    if (id != _ambId || !_amb.isAnimating) return const SizedBox.shrink();
+    return IgnorePointer(
+      child: SizedBox(
+        width: size * 2,
+        height: size * 2,
+        child: CustomPaint(painter: BurstPainter(((_amb.value - .15) / .85).clamp(0.0, 1.0), fxFor(id), count: 12, seed: id * 7 + _rng.nextInt(1))),
+      ),
+    );
+  }
+
+  List<Widget> _themeNode(Planet p, double w) {
+    final c = _branch(AppState.themeParent[p.id]!, w);
+    final open = app.planetUnlocked(p.id);
+    final done = app.planetDone(p.id);
+    const size = 88.0;
+    final (sc, rot) = _ambXform(p.id);
+    Widget img = Image.asset(p.asset, width: size, height: size, filterQuality: FilterQuality.medium);
+    if (!open) {
+      img = ColorFiltered(
+        colorFilter: const ColorFilter.matrix([.2, .2, .2, 0, 0, .2, .2, .25, 0, 0, .25, .25, .35, 0, 0, 0, 0, 0, .7, 0]),
+        child: img,
+      );
+    }
+    final pulse = sin(_pulse.value * 2 * pi);
+    return [
+      if (open)
+        Positioned(
+          left: c.dx - size * .8,
+          top: c.dy - size * .8,
+          child: IgnorePointer(
+            child: Container(
+              width: size * 1.6,
+              height: size * 1.6,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: RadialGradient(colors: [p.glow.withValues(alpha: (done ? .25 : .38) + .1 * pulse), p.glow.withValues(alpha: 0)]),
               ),
             ),
-        ]),
-      ]),
-    );
+          ),
+        ),
+      Positioned(left: c.dx - size, top: c.dy - size, child: _ambBurst(p.id, size)),
+      Positioned(
+        left: c.dx - size / 2,
+        top: c.dy - size / 2,
+        child: GestureDetector(
+          onTapUp: (d) {
+            HapticFeedback.lightImpact();
+            if (!open) {
+              final parent = planets[AppState.themeParent[p.id]! - 1];
+              ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                content: Text('Ukończ planetę „${parent.name}”, a otworzy się ${p.name} ${themeEmoji(p.id)}', style: nunito(15, color: Colors.white)),
+                backgroundColor: C.night,
+                behavior: SnackBarBehavior.floating,
+              ));
+              return;
+            }
+            _warp(p, d.globalPosition);
+          },
+          child: Transform.rotate(
+            angle: rot,
+            child: Transform.scale(scale: sc, child: Hero(tag: 'planet-${p.id}', child: img)),
+          ),
+        ),
+      ),
+      Positioned(
+        left: c.dx - 70,
+        top: c.dy + size / 2 - 6,
+        width: 140,
+        child: IgnorePointer(
+          child: Column(children: [
+            Text('${open ? '' : '🔒 '}${p.short}',
+                textAlign: TextAlign.center,
+                style: nunito(13, weight: FontWeight.w900, color: open ? Colors.white : Colors.white38)
+                    .copyWith(shadows: const [Shadow(color: Colors.black, blurRadius: 6)])),
+            if (open) Text('★ ${app.planetStars(p.id)}/15', style: nunito(11, weight: FontWeight.w800, color: C.coin)),
+          ]),
+        ),
+      ),
+    ];
   }
 
   List<Widget> _planet(int i, double w, int cur, int stage) {
@@ -274,7 +384,8 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
     final isCur = p.id == cur && !done;
     final size = isCur ? 150.0 : 124.0;
     final pulse = sin(_pulse.value * 2 * pi);
-    Widget img = Image.asset(p.asset, width: size, height: size, fit: BoxFit.contain);
+    Widget img = Image.asset(p.asset, width: size, height: size, fit: BoxFit.contain, filterQuality: FilterQuality.medium);
+    final (sc, rot) = _ambXform(p.id);
     if (!unlocked) {
       img = ColorFiltered(
         colorFilter: const ColorFilter.matrix([
@@ -306,11 +417,12 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
             ),
           ),
         ),
+      Positioned(left: c.dx - size, top: c.dy - size, child: _ambBurst(p.id, size)),
       Positioned(
         left: c.dx - size / 2,
         top: c.dy - size / 2 + (isCur ? 4 * pulse : 0),
         child: GestureDetector(
-          onTap: () {
+          onTapUp: (d) {
             HapticFeedback.lightImpact();
             if (!unlocked) {
               ScaffoldMessenger.of(context).showSnackBar(SnackBar(
@@ -320,9 +432,9 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
               ));
               return;
             }
-            _go(PlanetScreen(planet: p));
+            _warp(p, d.globalPosition);
           },
-          child: Hero(tag: 'planet-${p.id}', child: img),
+          child: Transform.rotate(angle: rot, child: Transform.scale(scale: sc, child: Hero(tag: 'planet-${p.id}', child: img))),
         ),
       ),
       Positioned(
@@ -485,9 +597,24 @@ class _PathPainter extends CustomPainter {
   final List<Offset> pts;
   final int done;
   final double t;
-  _PathPainter(this.pts, this.done, this.t);
+  final List<(Offset, Offset, bool)> branches;
+  _PathPainter(this.pts, this.done, this.t, {this.branches = const []});
   @override
   void paint(Canvas c, Size s) {
+    // dotted side branches to theme planets
+    for (final (a, b, open) in branches) {
+      final path = Path()
+        ..moveTo(a.dx, a.dy)
+        ..quadraticBezierTo((a.dx + b.dx) / 2, a.dy - 70, b.dx, b.dy);
+      for (final m in path.computeMetrics()) {
+        var d = open ? (t * 28) % 14 : 0.0;
+        while (d < m.length) {
+          final pos = m.getTangentForOffset(d)!.position;
+          c.drawCircle(pos, open ? 3.2 : 2.2, Paint()..color = open ? const Color(0xFFB8F2FF) : Colors.white.withValues(alpha: .18));
+          d += 14;
+        }
+      }
+    }
     for (var i = 0; i < pts.length - 1; i++) {
       final a = pts[i], b = pts[i + 1];
       final ctrl = Offset((a.dx + b.dx) / 2 + (i.isEven ? 60 : -60), (a.dy + b.dy) / 2);

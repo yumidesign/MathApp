@@ -21,7 +21,9 @@ class ThemeData {
   final List<(String, String)> punct; // sentence without mark, right mark
   final List<String> alpha; // words to put in alphabetical order
   final List<MC> lang;
+  final List<(String, String, String, String)> cards; // emoji, year, title, text
   const ThemeData({
+    this.cards = const [],
     required this.title,
     required this.text,
     required this.read,
@@ -595,7 +597,373 @@ Antek nasypał ziaren do karmnika. Po chwili przyleciały dwie sikorki.''',
   ],
 );
 
-final themeData = <int, ThemeData>{11: _las, 12: _laka, 13: _morze, 14: _zima};
+final themeData = <int, ThemeData>{
+  11: _las, 12: _laka, 13: _morze, 14: _zima, 15: _halloween, 16: _swieta, 17: _wielkanoc, 18: _historia, //
+};
+
+final _halloween = ThemeData(
+  title: 'Noc dyń i nietoperzy',
+  text: '''Pod koniec października Maja z bratem wydrążyli wielką dynię. Wycięli w niej oczy i uśmiech, a w środku postawili lampion. Wieczorem dynia świeciła na parapecie jak latarnia.
+Dynia to warzywo. Rośnie na długich pędach przy ziemi i może być naprawdę ogromna. Z jej miąższu można ugotować zupę, a pestki są smaczne i zdrowe.
+Kiedy zrobiło się ciemno, nad ogrodem przeleciały nietoperze. Nietoperz to jedyny ssak, który naprawdę lata. W dzień śpi, wisząc głową w dół, a nocą poluje na komary i ćmy. W ciemności „widzi uszami”: wydaje cichutkie piski i słucha, jak odbijają się od przeszkód.
+Na gałęzi starej lipy siedziała sowa. Sowy też polują nocą. Potrafią obrócić głowę prawie do tyłu i latają zupełnie bezszelestnie.
+— Noc wcale nie jest straszna — powiedziała Maja. — Po prostu wtedy pracują inne zwierzęta!''',
+  read: [
+    ('Co Maja postawiła w środku dyni?', ['lampion', 'kwiatek', 'cukierki'], 0, 'W środku dyni stał lampion.'),
+    ('Czym jest dynia?', ['warzywem', 'owocem z drzewa', 'grzybem'], 0, 'W tekście: dynia to warzywo.'),
+    ('Kiedy nietoperze polują?', ['nocą', 'w południe', 'rano'], 0, 'Nietoperze polują nocą.'),
+    ('Jak śpi nietoperz?', ['wisząc głową w dół', 'w gnieździe', 'pod ziemią'], 0, 'Nietoperz śpi głową w dół.'),
+    ('Jak nietoperz „widzi” w ciemności?', ['słucha odbitych pisków', 'świeci oczami', 'węchem'], 0,
+        'Wydaje piski i słucha echa — „widzi uszami”.'),
+    ('Na co polują nietoperze?', ['na komary i ćmy', 'na myszy', 'na ryby'], 0, 'Na komary i ćmy.'),
+    ('Sowy latają bezszelestnie.', ['Prawda', 'Fałsz'], 0, 'Prawda — sowa leci zupełnie cicho.'),
+    ('Nietoperz to ptak.', ['Prawda', 'Fałsz'], 1, 'Fałsz — nietoperz to ssak, który lata.'),
+  ],
+  problems: [
+    () {
+      final d = 3 + rnd(6), p = 3 + rnd(7);
+      return _num('hw:seeds', 'Maja wyjęła pestki z $d dyń, z każdej po $p garści. Ile garści pestek ma razem?', d * p, '$d × $p = ${d * p}.',
+          post: 'garści');
+    },
+    () {
+      final a = 40 + rnd(50), b = 12 + rnd(a - 20);
+      return _num('hw:candy', 'W misce było $a cukierków. Dzieci zjadły $b. Ile cukierków zostało?', a - b, '$a − $b = ${a - b}.',
+          post: 'cukierków');
+    },
+    () {
+      final k = 2 + rnd(4), m = 3 + rnd(7);
+      return _num('hw:div', 'Brat rozdzielił ${k * m} lampionów po równo na $k okna. Ile lampionów stoi w każdym oknie?', m,
+          '${k * m} : $k = $m.', post: 'lampionów');
+    },
+    () {
+      final x = 15 + rnd(30), y = 6 + rnd(12);
+      return _num('hw:price', 'Duża dynia kosztowała $x zł, a mała była o $y zł tańsza. Ile kosztowała mała dynia?', x - y,
+          '$x − $y = ${x - y} zł.', post: 'zł');
+    },
+    () {
+      final n = 2 + rnd(4), a = 4 + rnd(6);
+      return _num('hw:bats', 'Rano Maja widziała $a nietoperzy, a wieczorem $n razy więcej. Ile nietoperzy widziała wieczorem?', a * n,
+          '$a × $n = ${a * n}.', post: 'nietoperzy');
+    },
+    () {
+      final a = 20 + rnd(40), b = 15 + rnd(40);
+      return _num('hw:sum', 'Nietoperz zjadł w nocy $a komarów i $b ciem. Ile owadów zjadł razem?', a + b, '$a + $b = ${a + b}.',
+          post: 'owadów');
+    },
+  ],
+  measures: [
+    () => clockQ((d, e) => 'Maja i brat drążyli dynię przez $d. Skończyli o $e. O której zaczęli? Wskaż zegar.'),
+    () => romanQ((m) => 'Dynie zbiera się $m.'),
+    () => thermoQ((t) => 'W noc Halloween było $t°C. Który termometr to pokazuje?', [5, 10, -5, 0, 15]),
+    () => rectQ((a, b) => 'Grządka z dyniami ma ${a == b ? 'kształt kwadratu' : 'kształt prostokąta'}: $a m na $b m. Ile metrów płotka trzeba dookoła?'),
+    unitsQ,
+  ],
+  spell: [
+    ('s_wa', 'o', 'ó', 'sowa piszemy przez zwykłe o'),
+    ('n_c', 'o', 'ó', 'noc piszemy przez zwykłe o'),
+    ('g_ra', 'ó', 'u', 'bo górski — ó wymienia się na o'),
+    ('nietope_', 'rz', 'ż', 'zakończenie -erz piszemy przez rz (nietoperz, rycerz)'),
+    ('st_aszny', 'rz', 'ż', 'po literze t piszemy rz'),
+    ('dyni_w', 'ó', 'u', 'zakończenie -ów piszemy przez ó'),
+    ('k_t', 'o', 'ó', 'kot piszemy przez zwykłe o'),
+  ],
+  punct: [
+    ('Czy nietoperz to ptak', '?'),
+    ('Ale wielka dynia', '!'),
+    ('Sowa siedzi na lipie', '.'),
+    ('Uważaj na świecę', '!'),
+    ('Kiedy polują sowy', '?'),
+    ('Dynia świeci na parapecie', '.'),
+  ],
+  alpha: ['dynia', 'nietoperz', 'sowa', 'lampion', 'noc', 'komar', 'pestka', 'ćma', 'księżyc', 'brat'],
+  lang: [
+    ('Które słowo to czynność?', ['świeci', 'dynia', 'ciemny'], 0, '„Świeci” mówi, co robi dynia.'),
+    ('Wyraz przeciwny do „ciemno”:', ['jasno', 'nocą', 'straszno'], 0, 'Ciemno ↔ jasno.'),
+    ('Które zwierzę to ssak, który lata?', ['nietoperz', 'sowa', 'ćma'], 0, 'Nietoperz to latający ssak.'),
+    ('Jaka jest dynia? Wybierz cechę:', ['pomarańczowa', 'świeci', 'pestka'], 0, '„Pomarańczowa” opisuje dynię.'),
+    ('Kiedy jest Halloween?', ['31 października', '24 grudnia', '1 czerwca'], 0, 'Halloween jest 31 października.'),
+  ],
+);
+
+final _swieta = ThemeData(
+  title: 'Wigilia u babci',
+  text: '''24 grudnia cała rodzina Kasi przyjechała do babci. Rano ubierali choinkę: bombki, łańcuchy i złotą gwiazdę na czubku.
+Kiedy zrobiło się ciemno, Kasia stanęła przy oknie. W Polsce wieczerzę wigilijną zaczyna się, gdy na niebie pojawi się pierwsza gwiazdka.
+— Jest! — zawołała Kasia.
+Przed kolacją wszyscy podzielili się opłatkiem i złożyli sobie życzenia. Na stole stało dwanaście potraw: barszcz z uszkami, pierogi, ryba, kompot z suszu i inne. Pod obrusem leżało trochę sianka, a przy stole zostawiono jedno puste miejsce dla niespodziewanego gościa.
+Po kolacji rodzina śpiewała kolędy, a pod choinką czekały prezenty. Babcia opowiedziała, że w Wigilię zwierzęta podobno mówią ludzkim głosem.
+— Sprawdzę to u naszego kota! — zaśmiała się Kasia.''',
+  read: [
+    ('Kiedy jest Wigilia?', ['24 grudnia', '31 grudnia', '6 grudnia'], 0, 'Wigilia jest 24 grudnia.'),
+    ('Kiedy zaczyna się wieczerzę wigilijną?', ['gdy pojawi się pierwsza gwiazdka', 'w południe', 'o północy'], 0,
+        'Czekamy na pierwszą gwiazdkę.'),
+    ('Czym dzielimy się przed kolacją?', ['opłatkiem', 'chlebem', 'pierogiem'], 0, 'Dzielimy się opłatkiem i składamy życzenia.'),
+    ('Ile potraw stało na stole?', ['dwanaście', 'pięć', 'dwadzieścia'], 0, 'Tradycyjnie jest 12 potraw.'),
+    ('Dla kogo jest puste miejsce przy stole?', ['dla niespodziewanego gościa', 'dla kota', 'dla Mikołaja'], 0,
+        'Dla niespodziewanego gościa.'),
+    ('Co leżało pod obrusem?', ['sianko', 'prezenty', 'bombki'], 0, 'Pod obrusem kładzie się trochę sianka.'),
+    ('Po kolacji rodzina śpiewała kolędy.', ['Prawda', 'Fałsz'], 0, 'Prawda.'),
+    ('Choinkę ubierali wieczorem po kolacji.', ['Prawda', 'Fałsz'], 1, 'Fałsz — ubierali ją rano.'),
+  ],
+  problems: [
+    () {
+      final p = 3 + rnd(6), u = 4 + rnd(6);
+      return _num('sw:pierogi', 'Babcia ulepiła $p tacki pierogów, po $u na każdej. Ile pierogów ulepiła?', p * u, '$p × $u = ${p * u}.',
+          post: 'pierogów');
+    },
+    () {
+      final a = 30 + rnd(40), b = 8 + rnd(20);
+      return _num('sw:bombki', 'Na choince wisiało $a bombek. Kasia dowiesiła jeszcze $b. Ile bombek jest teraz?', a + b,
+          '$a + $b = ${a + b}.', post: 'bombek');
+    },
+    () {
+      final k = 2 + rnd(5), m = 3 + rnd(6);
+      return _num('sw:div', 'Pod choinką leżało ${k * m} prezentów dla $k dzieci, każde dostało tyle samo. Ile prezentów dostało każde dziecko?',
+          m, '${k * m} : $k = $m.', post: 'prezentów');
+    },
+    () {
+      final x = 60 + rnd(60), y = 15 + rnd(30);
+      return _num('sw:price', 'Choinka kosztowała $x zł, a lampki były o $y zł tańsze. Ile kosztowały lampki?', x - y,
+          '$x − $y = ${x - y} zł.', post: 'zł');
+    },
+    () {
+      final g = 3 + rnd(6);
+      return _num('sw:potrawy', 'Każda z $g rodzin przygotowała 12 potraw wigilijnych. Ile potraw przygotowały razem?', g * 12,
+          '$g × 12 = ${g * 12}. Możesz policzyć: $g × 10 + $g × 2 = ${g * 10} + ${g * 2}.', post: 'potraw');
+    },
+    () {
+      final d = 1 + rnd(20);
+      return _num('sw:days', 'Dziś jest $d grudnia. Ile dni zostało do Wigilii (24 grudnia)?', 24 - d, '24 − $d = ${24 - d}.',
+          post: 'dni');
+    },
+  ],
+  measures: [
+    () => clockQ((d, e) => 'Kasia z tatą jechali do babci przez $d. Dojechali o $e. O której wyjechali? Wskaż zegar.'),
+    () => romanQ((m) => 'Wigilia jest $m.'),
+    () => thermoQ((t) => 'W Wigilię za oknem było $t°C. Który termometr to pokazuje?', [-10, -5, 0, -15, 5]),
+    () => rectQ((a, b) => 'Babcia ma ${a == b ? 'kwadratowy' : 'prostokątny'} obrus: $a m na $b m. Ile metrów koronki potrzeba na jego brzeg?'),
+    unitsQ,
+  ],
+  spell: [
+    ('g_iazdka', 'w', 'f', 'gwiazdka — słyszymy „f”, ale piszemy w (bo gwiazda)'),
+    ('ko_ęda', 'l', 'ł', 'kolęda piszemy przez l'),
+    ('bomb_k', 'e', 'ę', 'bombek — bez ogonka'),
+    ('p_ezent', 'rz', 'ż', 'po literze p piszemy rz'),
+    ('_yczenia', 'ż', 'rz', 'bo życzyć — na początku ż'),
+    ('opłat_k', 'e', 'a', 'opłatek'),
+    ('ch_inka', 'o', 'ó', 'choinka piszemy przez o'),
+  ],
+  punct: [
+    ('Czy już widać pierwszą gwiazdkę', '?'),
+    ('Wesołych Świąt', '!'),
+    ('Na stole stoi barszcz', '.'),
+    ('Ale piękna choinka', '!'),
+    ('Ile jest potraw wigilijnych', '?'),
+    ('Rodzina śpiewa kolędy', '.'),
+  ],
+  alpha: ['choinka', 'opłatek', 'kolęda', 'barszcz', 'pierogi', 'gwiazdka', 'prezent', 'bombka', 'sianko', 'życzenia'],
+  lang: [
+    ('Które słowo to czynność?', ['śpiewa', 'kolęda', 'wesoły'], 0, '„Śpiewa” mówi, co ktoś robi.'),
+    ('Wyraz przeciwny do „pusty”:', ['pełny', 'stary', 'mały'], 0, 'Pusty ↔ pełny.'),
+    ('Co wieszamy na choince?', ['bombki', 'pierogi', 'opłatek'], 0, 'Na choince wiszą bombki.'),
+    ('Jak nazywamy świąteczne piosenki?', ['kolędy', 'kołysanki', 'hymny'], 0, 'Kolędy.'),
+    ('Ile miesięcy ma rok, w którym są Święta?', ['12', '10', '7'], 0, 'Rok ma 12 miesięcy.'),
+  ],
+);
+
+final _wielkanoc = ThemeData(
+  title: 'Wielkanocny koszyczek',
+  text: '''Wiosną, przed Wielkanocą, Staś z mamą malowali jajka. Pomalowane farbami albo woskiem jajka to pisanki. Mama pokazała też kraszanki — jajka gotowane w łupinach cebuli, które robią się brązowe.
+W Wielką Sobotę Staś niósł do kościoła koszyczek ze święconką. W środku były pisanki, chleb, sól, kawałek kiełbasy i cukrowy baranek. Koszyczek przystroili gałązkami bukszpanu.
+W niedzielę wielkanocną rodzina zjadła uroczyste śniadanie i podzieliła się jajkiem.
+A w poniedziałek był śmigus-dyngus! Od rana wszyscy oblewali się wodą. Staś miał pistolet na wodę, ale siostra była szybsza i pierwsza oblała go z butelki.
+— To na szczęście! — śmiała się.
+Na podwórku kwitły już tulipany, a na wierzbie pojawiły się puszyste bazie.''',
+  read: [
+    ('Jak nazywają się jajka malowane farbami lub woskiem?', ['pisanki', 'kraszanki', 'baranki'], 0, 'To pisanki.'),
+    ('Jak robi się kraszanki?', ['gotuje się jajka w łupinach cebuli', 'maluje się je flamastrem', 'owija się je papierem'], 0,
+        'Kraszanki gotuje się w łupinach cebuli.'),
+    ('Kiedy Staś niósł święconkę?', ['w Wielką Sobotę', 'w poniedziałek', 'w piątek'], 0, 'W Wielką Sobotę.'),
+    ('Czym przystroili koszyczek?', ['bukszpanem', 'bombkami', 'balonami'], 0, 'Gałązkami bukszpanu.'),
+    ('Co robi się w śmigus-dyngus?', ['oblewa się wodą', 'szuka się jajek', 'puszcza się latawce'], 0,
+        'W lany poniedziałek oblewamy się wodą.'),
+    ('Kto pierwszy oblał Stasia?', ['siostra', 'mama', 'tata'], 0, 'Siostra była szybsza.'),
+    ('W koszyczku był cukrowy baranek.', ['Prawda', 'Fałsz'], 0, 'Prawda.'),
+    ('Wielkanoc jest zimą.', ['Prawda', 'Fałsz'], 1, 'Fałsz — Wielkanoc jest wiosną.'),
+  ],
+  problems: [
+    () {
+      final k = 3 + rnd(6), j = 3 + rnd(5);
+      return _num('wn:eggs', 'Staś pomalował jajka do $k koszyczków, po $j w każdym. Ile pisanek pomalował?', k * j, '$k × $j = ${k * j}.',
+          post: 'pisanek');
+    },
+    () {
+      final a = 20 + rnd(30), b = 5 + rnd(a - 8);
+      return _num('wn:hunt', 'W ogrodzie ukryto $a czekoladowych jajek. Dzieci znalazły $b. Ile jajek jest jeszcze ukrytych?', a - b,
+          '$a − $b = ${a - b}.', post: 'jajek');
+    },
+    () {
+      final k = 2 + rnd(4), m = 3 + rnd(7);
+      return _num('wn:div', 'Mama podzieliła ${k * m} pisanek po równo do $k koszyczków. Ile pisanek jest w każdym?', m,
+          '${k * m} : $k = $m.', post: 'pisanek');
+    },
+    () {
+      final a = 5 + rnd(10), b = 3 + rnd(8);
+      return _num('wn:water', 'W śmigus-dyngus Staś oblał siostrę $a razy, a ona jego o $b razy więcej. Ile razy siostra oblała Stasia?',
+          a + b, '„O $b więcej” — dodajemy: $a + $b = ${a + b}.', post: 'razy');
+    },
+    () {
+      final x = 12 + rnd(20), n = 2 + rnd(3);
+      return _num('wn:tulips', 'Na grządce rośnie $x tulipanów, a na drugiej $n razy więcej. Ile tulipanów jest na drugiej grządce?', x * n,
+          '$x × $n = ${x * n}.', post: 'tulipanów');
+    },
+  ],
+  measures: [
+    () => clockQ((d, e) => 'Staś malował pisanki przez $d. Skończył o $e. O której zaczął? Wskaż zegar.'),
+    () => romanQ((m) => 'W tym roku Wielkanoc była $m.'),
+    () => thermoQ((t) => 'W lany poniedziałek było $t°C. Który termometr to pokazuje?', [10, 15, 5, 20]),
+    () => rectQ((a, b) => 'Grządka z tulipanami ma $a m na $b m. Ile metrów ma jej obwód?'),
+    unitsQ,
+  ],
+  spell: [
+    ('pisank_', 'i', 'y', 'pisanki — po k piszemy i'),
+    ('koszycz_k', 'e', 'ę', 'koszyczek'),
+    ('wi_sna', 'o', 'ó', 'wiosna piszemy przez o'),
+    ('ba_anek', 'r', 'rz', 'baranek'),
+    ('kw_ty', 'ia', 'ja', 'kwiaty'),
+    ('ma_owany', 'l', 'ł', 'malowany piszemy przez l'),
+    ('tulipan_w', 'ó', 'u', 'zakończenie -ów piszemy przez ó'),
+  ],
+  punct: [
+    ('Czy pomalujesz ze mną pisanki', '?'),
+    ('Wesołego Alleluja', '!'),
+    ('W koszyczku jest chleb i sól', '.'),
+    ('Ale jestem mokry', '!'),
+    ('Gdzie ukryłeś jajka', '?'),
+    ('Na wierzbie są bazie', '.'),
+  ],
+  alpha: ['pisanka', 'baranek', 'koszyczek', 'bazie', 'tulipan', 'wiosna', 'chleb', 'sól', 'jajko', 'woda'],
+  lang: [
+    ('Które słowo to czynność?', ['maluje', 'pisanka', 'kolorowy'], 0, '„Maluje” mówi, co ktoś robi.'),
+    ('Wyraz przeciwny do „mokry”:', ['suchy', 'zimny', 'czysty'], 0, 'Mokry ↔ suchy.'),
+    ('Jaka pora roku to czas Wielkanocy?', ['wiosna', 'zima', 'jesień'], 0, 'Wielkanoc jest wiosną.'),
+    ('Jak inaczej nazywamy lany poniedziałek?', ['śmigus-dyngus', 'tłusty czwartek', 'andrzejki'], 0, 'Śmigus-dyngus.'),
+    ('Co pasuje do słowa „wiosna”?', ['kwiaty', 'śnieg', 'bałwan'], 0, 'Wiosną kwitną kwiaty.'),
+  ],
+);
+
+final _historia = ThemeData(
+  title: 'Karty z historii Polski',
+  cards: [
+    ('🦅', '', 'Godło i flaga', 'Godło Polski to biały orzeł w złotej koronie na czerwonym tle. Flaga jest biało-czerwona: biel na górze, czerwień na dole.'),
+    ('🐉', 'legenda', 'Smok Wawelski', 'Według legendy pod Wawelem w Krakowie mieszkał smok. Pokonał go sprytny szewc — podrzucił mu barana wypchanego siarką.'),
+    ('⛪', '966', 'Chrzest Polski', 'Książę Mieszko I przyjął chrzest. Ten rok uważa się za początek państwa polskiego.'),
+    ('👑', '1025', 'Pierwszy król', 'Bolesław Chrobry, syn Mieszka I, został koronowany na pierwszego króla Polski.'),
+    ('🏫', '1364', 'Akademia Krakowska', 'Król Kazimierz Wielki założył w Krakowie uczelnię — dziś to Uniwersytet Jagielloński. Mówi się, że zastał Polskę drewnianą, a zostawił murowaną.'),
+    ('⚔️', '1410', 'Bitwa pod Grunwaldem', 'Wojska króla Władysława Jagiełły pokonały Krzyżaków. To jedna z największych bitew średniowiecznej Europy.'),
+    ('☀️', '1543', 'Mikołaj Kopernik', 'Wydano dzieło Kopernika, w którym pokazał, że to Ziemia krąży wokół Słońca, a nie Słońce wokół Ziemi.'),
+    ('📜', '1791', 'Konstytucja 3 Maja', 'Polska uchwaliła konstytucję — pierwszą taką w Europie i drugą na świecie. Dlatego 3 maja to święto.'),
+    ('🗺️', '1795', 'Rozbiory', 'Sąsiednie państwa podzieliły Polskę między siebie. Przez 123 lata nie było jej na mapie, ale Polacy nie zapomnieli o ojczyźnie.'),
+    ('🎹', '1810', 'Fryderyk Chopin', 'Urodził się wielki kompozytor i pianista. Jego muzyka jest znana na całym świecie.'),
+    ('🧪', '1867', 'Maria Skłodowska-Curie', 'Urodziła się w Warszawie. Jako jedyna kobieta zdobyła dwie Nagrody Nobla w dwóch różnych naukach.'),
+    ('🇵🇱', '1918', 'Niepodległość', '11 listopada Polska odzyskała niepodległość. Co roku świętujemy wtedy Narodowe Święto Niepodległości.'),
+  ],
+  text: '''Polska ma bardzo długą historię — ponad tysiąc lat! Zaczęła się w 966 roku, kiedy książę Mieszko I przyjął chrzest. Jego syn, Bolesław Chrobry, został pierwszym królem.
+Król Kazimierz Wielki budował zamki i miasta, a w Krakowie założył uczelnię. W 1410 roku pod Grunwaldem wojska Władysława Jagiełły pokonały Krzyżaków.
+Polacy mieli też wielkich uczonych i artystów. Mikołaj Kopernik odkrył, że Ziemia krąży wokół Słońca. Fryderyk Chopin komponował piękną muzykę, a Maria Skłodowska-Curie zdobyła dwie Nagrody Nobla.
+W 1791 roku uchwalono Konstytucję 3 Maja. Niedługo potem sąsiedzi podzielili Polskę i przez 123 lata nie było jej na mapie. Dopiero 11 listopada 1918 roku Polska odzyskała niepodległość.''',
+  read: [
+    ('Kto przyjął chrzest w 966 roku?', ['Mieszko I', 'Bolesław Chrobry', 'Kazimierz Wielki'], 0, 'Mieszko I — w 966 roku.'),
+    ('Kto był pierwszym królem Polski?', ['Bolesław Chrobry', 'Mieszko I', 'Władysław Jagiełło'], 0, 'Bolesław Chrobry, w 1025 roku.'),
+    ('Kogo pokonano pod Grunwaldem?', ['Krzyżaków', 'Smoka', 'Rzymian'], 0, 'W 1410 roku pokonano Krzyżaków.'),
+    ('Co odkrył Mikołaj Kopernik?', ['że Ziemia krąży wokół Słońca', 'że Ziemia jest płaska', 'nowy kontynent'], 0,
+        'Ziemia krąży wokół Słońca.'),
+    ('Ile Nagród Nobla zdobyła Maria Skłodowska-Curie?', ['dwie', 'jedną', 'pięć'], 0, 'Dwie — z fizyki i chemii.'),
+    ('Kiedy obchodzimy Święto Niepodległości?', ['11 listopada', '3 maja', '1 stycznia'], 0, '11 listopada (1918 rok).'),
+    ('Jak wygląda godło Polski?', ['biały orzeł w koronie na czerwonym tle', 'czerwony smok na białym tle', 'złoty lew'], 0,
+        'Biały orzeł w złotej koronie na czerwonym tle.'),
+    ('Kto był znanym polskim kompozytorem?', ['Fryderyk Chopin', 'Mikołaj Kopernik', 'Mieszko I'], 0, 'Fryderyk Chopin.'),
+    ('Konstytucja 3 Maja była pierwszą taką w Europie.', ['Prawda', 'Fałsz'], 0, 'Prawda.'),
+    ('Kopernik był muzykiem.', ['Prawda', 'Fałsz'], 1, 'Fałsz — Kopernik był astronomem.'),
+  ],
+  problems: [
+    () {
+      const ev = [(966, 'chrztu Polski'), (1025, 'koronacji pierwszego króla'), (1410, 'bitwy pod Grunwaldem'), (1791, 'Konstytucji 3 Maja'), (1918, 'odzyskania niepodległości')];
+      final e = pick(ev);
+      final y = DateTime.now().year;
+      return _num('hi:years', 'Mamy $y rok. Ile lat minęło od ${e.$2} (${e.$1} r.)?', y - e.$1,
+          'Odejmujemy: $y − ${e.$1} = ${y - e.$1}.', post: 'lat');
+    },
+    () => _num('hi:rozbiory', 'Polski nie było na mapie od 1795 do 1918 roku. Ile to lat?', 123, '1918 − 1795 = 123.', post: 'lat'),
+    () => _num('hi:king', 'Ile lat minęło od chrztu Polski (966) do koronacji Bolesława Chrobrego (1025)?', 59, '1025 − 966 = 59.', post: 'lat'),
+    () {
+      final n = 3 + rnd(6), w = 4 + rnd(6);
+      return _num('hi:castle', 'Zamek ma $n wież, a w każdej jest $w okien. Ile okien mają wszystkie wieże?', n * w, '$n × $w = ${n * w}.',
+          post: 'okien');
+    },
+    () {
+      final k = 2 + rnd(4), m = 4 + rnd(6);
+      return _num('hi:knights', '${k * m} rycerzy ustawiło się w $k równych rzędach. Ilu rycerzy stoi w rzędzie?', m, '${k * m} : $k = $m.',
+          post: 'rycerzy');
+    },
+    () => _num('hi:chopin', 'Chopin urodził się w 1810 roku, a Skłodowska-Curie w 1867. O ile lat później urodziła się Maria?', 57,
+        '1867 − 1810 = 57.', post: 'lat'),
+  ],
+  measures: [
+    () {
+      final c = pick([(10, 'X'), (11, 'XI'), (14, 'XIV'), (15, 'XV'), (16, 'XVI'), (18, 'XVIII'), (19, 'XIX'), (20, 'XX')]);
+      final opts = shuffled({c.$2, roman(c.$1 - 1 > 10 ? 10 : c.$1 - 1), '${c.$2}I'}.toList());
+      return Q(
+        key: 'hi:century',
+        ans: opts.indexOf(c.$2),
+        pre: '',
+        story: 'Wiek zapisujemy liczbą rzymską. Jak zapisać ${c.$1}. wiek?',
+        choices: opts,
+        expl: '${c.$1} = ${c.$2}. X = 10, V = 5, I = 1. Np. XV = 10 + 5 = 15.',
+      );
+    },
+    () {
+      const ev = [(966, 'X'), (1410, 'XV'), (1543, 'XVI'), (1791, 'XVIII'), (1918, 'XX')];
+      final e = pick(ev);
+      final opts = shuffled(['X', 'XV', 'XVI', 'XVIII', 'XX'].where((x) => x != e.$2).take(2).toList()..add(e.$2));
+      return Q(
+        key: 'hi:whichcentury',
+        ans: opts.indexOf(e.$2),
+        pre: '',
+        story: 'Rok ${e.$1} to który wiek?',
+        choices: opts,
+        expl: 'Lata ${(e.$1 ~/ 100) * 100 + 1}–${(e.$1 ~/ 100 + 1) * 100} to ${e.$2} wiek. Sztuczka: weź pierwsze cyfry i dodaj 1.',
+      );
+    },
+    () => romanQ((m) => 'Konstytucję uchwalono 3 maja.'),
+    () => clockQ((d, e) => 'Zwiedzanie zamku na Wawelu trwało $d. Skończyło się o $e. O której się zaczęło? Wskaż zegar.'),
+  ],
+  spell: [
+    ('kr_l', 'ó', 'u', 'bo królowa — ó wymienia się na o'),
+    ('ryce_', 'rz', 'ż', 'zakończenie -erz piszemy przez rz (rycerz, żołnierz)'),
+    ('_ołnierz', 'ż', 'rz', 'żołnierz — na początku ż'),
+    ('g_d', 'ó', 'u', 'gród — bo grody'),
+    ('na_ód', 'r', 'rz', 'naród'),
+    ('zam_k', 'e', 'ę', 'zamek'),
+    ('niepodleg_ość', 'ł', 'l', 'niepodległość'),
+  ],
+  punct: [
+    ('Kto był pierwszym królem Polski', '?'),
+    ('Niech żyje Polska', '!'),
+    ('Kopernik był astronomem', '.'),
+    ('Ale wielki zamek', '!'),
+    ('W którym roku była bitwa pod Grunwaldem', '?'),
+    ('Kraków był stolicą Polski', '.'),
+  ],
+  alpha: ['Mieszko', 'Bolesław', 'Kopernik', 'Chopin', 'Grunwald', 'Kraków', 'Warszawa', 'orzeł', 'zamek', 'król'],
+  lang: [
+    ('Jakie kolory ma polska flaga?', ['biały i czerwony', 'niebieski i żółty', 'zielony i biały'], 0, 'Flaga jest biało-czerwona.'),
+    ('Jak nazywa się stolica Polski?', ['Warszawa', 'Kraków', 'Gniezno'], 0, 'Stolica to Warszawa.'),
+    ('Kto pokonał Smoka Wawelskiego w legendzie?', ['szewc', 'rycerz', 'król'], 0, 'Sprytny szewc.'),
+    ('Która rzeka płynie przez Warszawę i Kraków?', ['Wisła', 'Odra', 'Warta'], 0, 'Wisła.'),
+    ('Który ptak jest w godle Polski?', ['orzeł', 'bocian', 'sowa'], 0, 'Biały orzeł.'),
+  ],
+);
 
 // ---------------------------------------------------------------------------
 // Station builder
@@ -617,8 +985,9 @@ Lesson buildThemeStation(Planet p, int s) {
   final stages = <Stage>[];
   switch (s) {
     case 1:
-      stages.add(Stage('Czytaj: ${d.title}', [for (final m in d.read) _mc('$k:read', m)],
-          passage: d.text, passageTitle: d.title));
+      stages.add(Stage(d.cards.isNotEmpty ? 'Karty historii' : 'Czytaj: ${d.title}',
+          [for (final m in shuffled(d.read).take(8)) _mc('$k:read', m)],
+          passage: d.text, passageTitle: d.title, cards: d.cards));
     case 2:
       stages.add(Stage('Licz', _pickN(d.problems, 8),
           tip: 'Zadania z treścią: przeczytaj uważnie, znajdź liczby i zastanów się — dodać, odjąć, pomnożyć czy podzielić?'));
@@ -651,6 +1020,7 @@ Lesson buildThemeStation(Planet p, int s) {
           ]),
           passage: d.text,
           passageTitle: d.title,
+          cards: d.cards,
           tip: 'Boss! Wszystko po trochu. Potrzebujesz 80% dobrych odpowiedzi. Tekst możesz przeczytać jeszcze raz przyciskiem 📖.'));
   }
   return Lesson(stages, planet: p.id, station: s);
