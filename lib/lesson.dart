@@ -7,6 +7,7 @@ import 'effects.dart';
 import 'questions.dart';
 import 'state.dart';
 import 'theme.dart';
+import 'visuals.dart';
 import 'widgets.dart';
 import 'world.dart';
 
@@ -50,6 +51,11 @@ class _LessonScreenState extends State<LessonScreen> {
       if (k == 'ok') next();
       return;
     }
+    if (q.isChoice) {
+      final i = int.tryParse(k);
+      if (i != null && i >= 1 && i <= q.choices!.length) choose(i - 1);
+      return;
+    }
     setState(() {
       if (k == 'del') {
         if (val.isNotEmpty) val = val.substring(0, val.length - 1);
@@ -58,6 +64,15 @@ class _LessonScreenState extends State<LessonScreen> {
       } else if (val.length < 4) {
         val += k;
       }
+    });
+  }
+
+  void choose(int i) {
+    if (done || finished) return;
+    HapticFeedback.selectionClick();
+    setState(() {
+      val = '$i';
+      check();
     });
   }
 
@@ -96,7 +111,7 @@ class _LessonScreenState extends State<LessonScreen> {
     }
     if (correct) {
       _auto?.cancel();
-      _auto = Timer(const Duration(milliseconds: 900), () {
+      _auto = Timer(Duration(milliseconds: question.isChoice ? 1300 : 900), () {
         if (mounted && done && !finished && stage != null && identical(q, question)) next();
       });
     }
@@ -205,7 +220,7 @@ class _LessonScreenState extends State<LessonScreen> {
   Widget _header() {
     final n = stages.length + (extra || review ? 0 : 1);
     final s = stage!;
-    final showingIntro = showIntro && (s.introTable > 0 || s.tip != null);
+    final showingIntro = showIntro && s.hasIntro;
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Row(children: [
         GestureDetector(
@@ -232,14 +247,28 @@ class _LessonScreenState extends State<LessonScreen> {
           ),
       ]),
       const SizedBox(height: 10),
-      Text(showingIntro ? s.name : '${s.name} · ${qi + 1}/${s.qs.length}',
-          style: nunito(14, weight: FontWeight.w800, color: C.sky)),
+      Row(children: [
+        Expanded(
+          child: Text(showingIntro ? s.name : '${s.name} · ${qi + 1}/${s.qs.length}',
+              style: nunito(14, weight: FontWeight.w800, color: C.sky)),
+        ),
+        if (s.passage != null && !showingIntro)
+          GestureDetector(
+            onTap: () => _showPassage(s),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              decoration: BoxDecoration(color: C.card, borderRadius: BorderRadius.circular(99)),
+              child: Text('📖 Tekst', style: nunito(14, weight: FontWeight.w800)),
+            ),
+          ),
+      ]),
     ]);
   }
 
   Widget _body() {
     final s = stage!;
-    if (showIntro && (s.introTable > 0 || s.tip != null)) return _intro(s);
+    if (showIntro && s.hasIntro) return _intro(s);
+    if (q.isChoice) return _choiceBody(q);
     final question = q;
     final slotColor = !done ? C.sky : (correct ? C.ok : C.bad);
     final slot = Container(
@@ -256,6 +285,7 @@ class _LessonScreenState extends State<LessonScreen> {
           Text(question.story!, style: nunito(20, weight: FontWeight.w600)),
           const SizedBox(height: 14),
         ],
+        if (question.visual != null) ...[taskVisual(question.visual!), const SizedBox(height: 12)],
         FittedBox(
           fit: BoxFit.scaleDown,
           child: Row(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.end, children: [
@@ -280,7 +310,7 @@ class _LessonScreenState extends State<LessonScreen> {
       color: C.badBg,
       padding: const EdgeInsets.all(14),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('Prawie! Poprawnie: ${question.ans}', style: baloo(26, color: C.bad)),
+        Text('Prawie! Poprawnie: ${question.ansText}', style: baloo(26, color: C.bad)),
         const SizedBox(height: 6),
         Text(question.expl, style: nunito(17)),
         if (question.gridRows > 0) ...[const SizedBox(height: 10), DotGrid(question.gridRows, question.gridCols)],
@@ -321,6 +351,17 @@ class _LessonScreenState extends State<LessonScreen> {
               style: nunito(14, weight: FontWeight.w700, color: C.muted)),
           const SizedBox(height: 10),
           Panel(color: C.bg, padding: const EdgeInsets.all(12), child: Text('💡 ${tips[t] ?? ''}', style: nunito(17))),
+        ] else if (s.passage != null) ...[
+          Text('📖 ${s.passageTitle ?? s.name}', textAlign: TextAlign.center, style: baloo(28)),
+          const SizedBox(height: 4),
+          Text('Przeczytaj uważnie. Potem odpowiesz na pytania — tekst możesz otworzyć jeszcze raz.',
+              textAlign: TextAlign.center, style: nunito(14, color: C.muted)),
+          const SizedBox(height: 12),
+          Panel(color: C.bg, padding: const EdgeInsets.all(16), child: Text(s.passage!, style: nunito(19, weight: FontWeight.w600).copyWith(height: 1.45))),
+          if (s.tip != null) ...[
+            const SizedBox(height: 10),
+            Panel(color: C.bg, padding: const EdgeInsets.all(12), child: Text('💡 ${s.tip}', style: nunito(16))),
+          ],
         ] else ...[
           Text(s.name, style: baloo(28)),
           const SizedBox(height: 12),
@@ -329,10 +370,99 @@ class _LessonScreenState extends State<LessonScreen> {
           const DotGrid(3, 4, bg: C.bg),
         ],
         const SizedBox(height: 16),
-        Btn('Rozumiem, zaczynamy!', () {
+        Btn(s.passage != null ? 'Przeczytałam! Pytania' : 'Rozumiem, zaczynamy!', () {
           if (t > 0) app.introduce(t);
           setState(() => showIntro = false);
         }, expand: true),
+      ]),
+    );
+  }
+
+  void _showPassage(Stage s) {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: C.card,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      builder: (ctx) => DraggableScrollableSheet(
+        expand: false,
+        initialChildSize: .8,
+        maxChildSize: .95,
+        builder: (ctx, sc) => ListView(controller: sc, padding: const EdgeInsets.fromLTRB(20, 16, 20, 30), children: [
+          Center(child: Container(width: 44, height: 5, decoration: BoxDecoration(color: C.line, borderRadius: BorderRadius.circular(9)))),
+          const SizedBox(height: 12),
+          Text('📖 ${s.passageTitle ?? s.name}', style: baloo(26)),
+          const SizedBox(height: 10),
+          Text(s.passage!, style: nunito(19, weight: FontWeight.w600).copyWith(height: 1.45)),
+          const SizedBox(height: 16),
+          Btn('Wracam do pytań', () => Navigator.of(ctx).pop(), expand: true),
+        ]),
+      ),
+    );
+  }
+
+  Widget _choiceBody(Q question) {
+    final pics = question.choices!.every(isVisualSpec);
+    Widget option(int i) {
+      final txt = question.choices![i];
+      final picked = done && val == '$i';
+      final isRight = i == question.ans;
+      final candy = !done
+          ? Candy.porcelain
+          : isRight
+              ? Candy.green
+              : (picked ? Candy.red : Candy.porcelain);
+      final label = Text('${'abcd'[i]}.', style: nunito(16, weight: FontWeight.w900, color: candy.text.withValues(alpha: .7)));
+      return Tactile(
+        candy: candy,
+        onTap: done ? null : () => choose(i),
+        radius: 18,
+        lip: 5,
+        selection: true,
+        semanticLabel: 'Odpowiedź ${'abcd'[i]}',
+        padding: EdgeInsets.symmetric(horizontal: pics ? 6 : 14, vertical: pics ? 8 : 14),
+        child: pics
+            ? Column(mainAxisSize: MainAxisSize.min, children: [label, const SizedBox(height: 4), taskVisual(txt, size: 84)])
+            : Row(children: [
+                label,
+                const SizedBox(width: 10),
+                Expanded(child: Text(txt, style: nunito(txt.length <= 2 ? 30 : 19, weight: FontWeight.w800, color: candy.text))),
+              ]),
+      );
+    }
+
+    final n = question.choices!.length;
+    return Panel(
+      padding: const EdgeInsets.fromLTRB(14, 22, 14, 18),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Shake(
+          trigger: shakeId,
+          child: Text(question.story ?? '', style: nunito(21, weight: FontWeight.w700).copyWith(height: 1.35)),
+        ),
+        if (question.visual != null) ...[const SizedBox(height: 12), Center(child: taskVisual(question.visual!))],
+        const SizedBox(height: 16),
+        if (pics)
+          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            for (var i = 0; i < n; i++) ...[
+              if (i > 0) const SizedBox(width: 8),
+              Expanded(child: option(i)),
+            ],
+          ])
+        else if (question.choices!.every((c) => c.length <= 2))
+          Row(children: [
+            for (var i = 0; i < n; i++) ...[
+              if (i > 0) const SizedBox(width: 10),
+              Expanded(child: option(i)),
+            ],
+          ])
+        else
+          for (var i = 0; i < n; i++) Padding(padding: const EdgeInsets.only(bottom: 10), child: option(i)),
+        if (done) ...[
+          const SizedBox(height: 8),
+          _feedback(question),
+          const SizedBox(height: 12),
+          Btn('Dalej', next, expand: true),
+        ],
       ]),
     );
   }

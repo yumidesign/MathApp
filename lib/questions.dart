@@ -34,7 +34,16 @@ class Q {
   final String? story;
   final String expl;
   final int gridRows, gridCols;
+
+  /// Multiple choice: when set, [ans] is the index of the right option.
+  /// An option starting with `clock:H:M` or `thermo:T` is drawn as a picture.
+  final List<String>? choices;
+
+  /// Picture above the question: `rect:A:B` (rectangle with sides), `clock:H:M`, `thermo:T`.
+  final String? visual;
   const Q({
+    this.choices,
+    this.visual,
     required this.key,
     required this.ans,
     required this.pre,
@@ -44,6 +53,16 @@ class Q {
     this.gridRows = 0,
     this.gridCols = 0,
   });
+
+  bool get isChoice => choices != null;
+
+  /// Right answer as text for the feedback line.
+  String get ansText {
+    if (choices == null) return '$ans';
+    final c = choices![ans];
+    if (c.startsWith('clock:') || c.startsWith('thermo:')) return 'obrazek ${'abcd'[ans]}';
+    return c;
+  }
 }
 
 String _fk(int t, int k) => '${t}x$k';
@@ -183,7 +202,11 @@ class Stage {
   final int introTable; // 0 = none
   final String? tip;
   final List<Q> qs;
-  Stage(this.name, this.qs, {this.introTable = 0, this.tip});
+
+  /// Reading text shown before the questions (and available during them).
+  final String? passage, passageTitle;
+  Stage(this.name, this.qs, {this.introTable = 0, this.tip, this.passage, this.passageTitle});
+  bool get hasIntro => introTable > 0 || tip != null || passage != null;
 }
 
 class Lesson {

@@ -6,6 +6,7 @@ import 'onboarding.dart';
 import 'pet.dart';
 import 'robux.dart';
 import 'planet.dart';
+import 'profile.dart';
 import 'state.dart';
 import 'theme.dart';
 import 'widgets.dart';
@@ -21,18 +22,21 @@ Future<void> main() async {
 /// anything — used to check screens in a browser.
 Widget _start() {
   final q = Uri.base.queryParameters;
-  final p = ((int.tryParse(q['p'] ?? '') ?? 1).clamp(1, 10)).toInt();
+  final p = ((int.tryParse(q['p'] ?? '') ?? 1).clamp(1, 14)).toInt();
+  final st = ((int.tryParse(q['s'] ?? '') ?? 1).clamp(1, 5)).toInt();
   switch (q['preview']) {
     case 'map':
       return const HomeScreen();
     case 'planet':
-      return PlanetScreen(planet: planets[p - 1]);
+      return PlanetScreen(planet: planetById(p));
     case 'lesson':
-      return LessonScreen(lesson: buildStation(planets[p - 1], 1));
+      return LessonScreen(lesson: buildStation(planetById(p), st));
     case 'evolve':
       return const EvolutionScreen(from: 1, to: 2);
     case 'lumi':
       return const LumiScreen();
+    case 'profile':
+      return const ProfileScreen();
     case 'robux':
       final b = int.tryParse(q['bal'] ?? '');
       if (b != null) app.bal = b; // in memory only, for viewing

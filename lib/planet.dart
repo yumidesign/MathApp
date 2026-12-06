@@ -74,7 +74,7 @@ class _PlanetScreenState extends State<PlanetScreen> with SingleTickerProviderSt
                       ),
                     ]);
                   },
-                  child: Hero(tag: 'planet-${p.id}', child: Image.asset(p.asset, width: 220, height: 220)),
+                  child: Hero(tag: 'planet-${p.id}', child: Image.asset(p.asset, width: 220, height: 220, errorBuilder: (_, __, ___) => Text(themeEmoji(p.id), style: const TextStyle(fontSize: 120)))),
                 ),
               ),
               Text(p.name, textAlign: TextAlign.center, style: baloo(32, color: Colors.white)),
@@ -86,10 +86,12 @@ class _PlanetScreenState extends State<PlanetScreen> with SingleTickerProviderSt
               // ---------- stations ----------
               for (var s = 1; s <= 5; s++) _station(p, s),
               const SizedBox(height: 10),
-              Btn('Trening dodatkowy', () => _open(buildExtra()), kind: BtnKind.secondary, expand: true),
-              const SizedBox(height: 6),
-              Text('Trening: +5 pkt za dobrą odpowiedź, bez gwiazdek.',
-                  textAlign: TextAlign.center, style: nunito(13, color: Colors.white54)),
+              if (!p.isTheme) ...[
+                Btn('Trening dodatkowy', () => _open(buildExtra()), kind: BtnKind.secondary, expand: true),
+                const SizedBox(height: 6),
+                Text('Trening: +5 pkt za dobrą odpowiedź, bez gwiazdek.',
+                    textAlign: TextAlign.center, style: nunito(13, color: Colors.white54)),
+              ],
             ]),
           ),
         ),
@@ -138,11 +140,11 @@ class _PlanetScreenState extends State<PlanetScreen> with SingleTickerProviderSt
                       : null,
                   radius: 40,
                   lip: 6,
-                  semanticLabel: 'Stacja $s: ${stationNames[s - 1]}',
+                  semanticLabel: 'Stacja $s: ${p.stationName(s)}',
                   child: SizedBox(
                     height: boss ? 70 : 60,
                     child: Center(
-                      child: Text(unlocked ? stationIcons[s - 1] : '🔒', style: TextStyle(fontSize: boss ? 32 : 26)),
+                      child: Text(unlocked ? p.stationIcon(s) : '🔒', style: TextStyle(fontSize: boss ? 32 : 26)),
                     ),
                   ),
                 ),
@@ -155,12 +157,12 @@ class _PlanetScreenState extends State<PlanetScreen> with SingleTickerProviderSt
           child: Opacity(
             opacity: unlocked ? 1 : .5,
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('${stationNames[s - 1]}${boss ? ' planety' : ''}', style: baloo(24, color: Colors.white)),
+              Text('${p.stationName(s)}${boss ? ' planety' : ''}', style: baloo(24, color: Colors.white)),
               Text(
                   passed
                       ? 'Zaliczone · możesz poprawić gwiazdki'
                       : isNext
-                          ? (boss ? 'Potrzebujesz 80%, żeby polecieć dalej' : 'Następna misja · około 8 minut')
+                          ? (boss ? 'Potrzebujesz 80%, żeby polecieć dalej' : (p.isTheme && s == 1 ? 'Najpierw przeczytaj tekst' : 'Następna misja · około 8 minut'))
                           : 'Zablokowane',
                   style: nunito(14, weight: FontWeight.w700, color: isNext ? C.coin : Colors.white60)),
               const SizedBox(height: 2),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'questions.dart';
 import 'state.dart';
+import 'themes.dart';
 
 /// One planet = one level. Each has 5 stations (missions); the 5th is the boss.
 class Planet {
@@ -12,7 +13,23 @@ class Planet {
   final List<String> extras; // extra task kinds for the "Misja" station
   const Planet(this.id, this.name, this.short, this.about, this.table, this.glow, this.extras);
   String get asset => 'assets/img/planet_$id.webp';
+  bool get isTheme => id > 10;
+  String stationName(int s) => (isTheme ? themeStationNames : stationNames)[s - 1];
+  String stationIcon(int s) => (isTheme ? themeStationIcons : stationIcons)[s - 1];
 }
+
+/// Theme planets ("Planety wiedzy"): reading, word problems, measures and Polish
+/// around one topic. Las is open from the start; the next one opens after each math planet.
+const themePlanets = [
+  Planet(11, 'Planeta Las', 'Las', 'Mrówki i mieszkańcy lasu: czytanie, zadania, zegar i ortografia.', 0, Color(0xFF5BD67A), []),
+  Planet(12, 'Planeta Łąka', 'Łąka', 'Pszczoły, motyle i kwiaty: czytanie, zadania, miary i ortografia.', 0, Color(0xFFFFD84D), []),
+  Planet(13, 'Planeta Morze', 'Morze', 'Bałtyk, foki i bursztyn: czytanie, zadania, miary i ortografia.', 0, Color(0xFF4DB8FF), []),
+  Planet(14, 'Planeta Zima', 'Zima', 'Zwierzęta zimą: czytanie, zadania, termometr i ortografia.', 0, Color(0xFFCFEFFF), []),
+];
+
+String themeEmoji(int id) => const {11: '🌲', 12: '🐝', 13: '🌊', 14: '❄️'}[id] ?? '🪐';
+
+Planet planetById(int id) => id > 10 ? themePlanets[id - 11] : planets[id - 1];
 
 const planets = [
   Planet(1, 'Księżyc Dwójek', 'Księżyc', 'Mnożenie i dzielenie przez 2, podwajanie i dodawanie do 20.', 2, Color(0xFFDCE3F0),
@@ -80,6 +97,7 @@ Q _extra(String kind, Planet p) {
 
 /// Builds the lesson for planet [p], station [s] (1..5).
 Lesson buildStation(Planet p, int s) {
+  if (p.isTheme) return buildThemeStation(p, s);
   final known = _tablesUpTo(p.id - 1);
   final t = p.table == 0 ? pick(_tablesUpTo(9)) : p.table;
   List<int> ks(int n) => p.table == 0 ? [for (var i = 0; i < n; i++) 1 + rnd(10)] : app.weightedK(t, n);

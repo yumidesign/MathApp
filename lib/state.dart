@@ -37,6 +37,8 @@ class AppState extends ChangeNotifier {
   final _rng = Random();
 
   String name = '';
+  int age = 0; // 0 = not set
+  int earned = 0; // all points ever earned (before spending)
   String pin = '1234';
   bool pinSet = false;
   int ratePts = 1500, rateRobux = 400, plus = 10, minus = 2, bal = 0;
@@ -74,6 +76,8 @@ class AppState extends ChangeNotifier {
 
   Map<String, dynamic> toJson() => {
         'name': name,
+        'age': age,
+        'earned': earned,
         'pin': pin,
         'pinSet': pinSet,
         'rate': {'pts': ratePts, 'robux': rateRobux},
@@ -102,6 +106,7 @@ class AppState extends ChangeNotifier {
 
   void fromJson(Map j) {
     name = (j['name'] ?? '') as String;
+    age = (j['age'] ?? 0) as int;
     pin = (j['pin'] ?? '1234') as String;
     pinSet = j['pinSet'] == true;
     final rate = (j['rate'] ?? {}) as Map;
@@ -139,6 +144,8 @@ class AppState extends ChangeNotifier {
     chestDay = (j['chestDay'] ?? '') as String;
     anomalyGems = ((j['anomalyGems'] ?? {}) as Map).map((k, v) => MapEntry(k as String, (v as num).toInt()));
     anomalyPerfect = (j['anomalyPerfect'] ?? 0) as int;
+    // older saves: estimate from daily points
+    earned = (j['earned'] as num?)?.toInt() ?? days.values.fold<int>(0, (a, d) => a + max(0, d.pts));
   }
 
   // ---------- levels ----------
@@ -156,6 +163,8 @@ class AppState extends ChangeNotifier {
     ('hatch', '🐣', 'Lumi się wykluł'),
     ('planet3', '🪐', '3 planety'),
     ('cosmic', '🌌', 'Kosmiczny Lumi'),
+    ('reader', '📚', 'Planeta wiedzy'),
+    ('scholar', '🎓', 'Wszystkie planety wiedzy'),
   ];
 
   /// Grants badges whose condition is met; returns the newly earned ones.
@@ -170,6 +179,8 @@ class AppState extends ChangeNotifier {
       'hatch': planetsDone >= 1,
       'planet3': planetsDone >= 3,
       'cosmic': planetsDone >= 9,
+      'reader': themesDone >= 1,
+      'scholar': themesDone >= 4,
     };
     final fresh = <(String, String, String)>[];
     for (final b in badgeList) {
@@ -196,7 +207,16 @@ class AppState extends ChangeNotifier {
 
   /// Planet the child is on now (1..10).
   int get currentPlanet => min(10, planetsDone + 1);
-  bool planetUnlocked(int p) => p <= currentPlanet;
+  /// Math planets 1..10 unlock one after another. Theme planets (11+) unlock
+  /// as math planets are finished: Las is open from the start, then one more per math planet.
+  bool planetUnlocked(int p) => p > 10 ? planetsDone >= p - 11 : p <= currentPlanet;
+  int get themesDone => [for (var p = 11; p <= 15; p++) if (planetDone(p)) p].length;
+  int get totalStars => stars.values.fold(0, (a, b) => a + b);
+  int get robuxReceived => log.fold(0, (a, r) => a + ((r['robux'] ?? 0) as num).toInt());
+  int get robuxWaiting => pending.fold(0, (a, r) => a + ((r['robux'] ?? 0) as num).toInt());
+  int get okTotal => days.values.fold(0, (a, d) => a + d.ok);
+  int get lessonsTotal => days.values.fold(0, (a, d) => a + d.st);
+  int get minutesTotal => days.values.fold(0, (a, d) => a + d.min);
   bool stationUnlocked(int p, int s) => planetUnlocked(p) && (s == 1 || passed(p, s - 1));
   int planetStars(int p) => [for (var s = 1; s <= 5; s++) starsAt(p, s)].fold(0, (a, b) => a + b);
 
@@ -260,6 +280,7 @@ class AppState extends ChangeNotifier {
   DayLog day([String? d]) => days.putIfAbsent(d ?? today(), () => DayLog());
 
   void addPts(int n) {
+    if (n > 0) earned += n;
     bal = max(0, bal + n);
     day().pts += n;
     save();
@@ -401,11 +422,11 @@ class AppState extends ChangeNotifier {
     if (ok) {
       st[0]++;
       day().ok++;
-      if (updateBox) facts[key] = min(5, (facts[key] ?? 0) + 1);
+      if (updateBox && !key.contains(':')) facts[key] = min(5, (facts[key] ?? 0) + 1);
     } else {
       st[1]++;
       day().bad++;
-      facts[key] = 0;
+      if (!key.contains(':')) facts[key] = 0;
     }
   }
 }

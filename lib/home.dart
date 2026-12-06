@@ -7,7 +7,9 @@ import 'effects.dart';
 import 'parent.dart';
 import 'pet.dart';
 import 'planet.dart';
+import 'profile.dart';
 import 'robux.dart';
+import 'questions.dart';
 import 'state.dart';
 import 'theme.dart';
 import 'widgets.dart';
@@ -84,7 +86,7 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                 padding: const EdgeInsets.fromLTRB(14, 8, 14, 6),
                 child: Row(children: [
                   GestureDetector(
-                    onTap: () => _go(const LumiScreen()),
+                    onTap: () => _go(const ProfileScreen()),
                     child: Container(
                       width: 56,
                       height: 56,
@@ -99,12 +101,16 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                   ),
                   const SizedBox(width: 10),
                   Expanded(
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () => _go(const ProfileScreen()),
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text(app.name.isEmpty ? 'Cześć!' : 'Cześć, ${app.name}!',
                           maxLines: 1, overflow: TextOverflow.ellipsis, style: baloo(24, color: Colors.white)),
                       Text('Dziś: ${min(app.todayStations, 2)}/2 misje${app.streak() > 1 ? ' · 🔥 ${app.streak()}' : ''}',
                           style: nunito(14, weight: FontWeight.w700, color: Colors.white70)),
                     ]),
+                    ),
                   ),
                   BalancePill(app.bal),
                 ]),
@@ -154,6 +160,8 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                   _ChestButton(onOpen: () => _openChest(context)),
                 ]),
               ),
+              // ---------- theme planets ----------
+              _themeStrip(),
               // ---------- map ----------
               Expanded(
                 child: LayoutBuilder(builder: (context, box) {
@@ -198,6 +206,63 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
           ),
         );
       },
+    );
+  }
+
+  Widget _themeStrip() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 0, 14, 4),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('Planety wiedzy', style: nunito(13, weight: FontWeight.w900, color: Colors.white70)),
+        const SizedBox(height: 4),
+        Row(children: [
+          for (final p in themePlanets)
+            Expanded(
+              child: GestureDetector(
+                onTap: () {
+                  HapticFeedback.lightImpact();
+                  if (!app.planetUnlocked(p.id)) {
+                    final need = p.id - 11;
+                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                      content: Text('Otworzy się, gdy ukończysz $need ${pl(need, ['planetę', 'planety', 'planet'])} z tabliczką',
+                          style: nunito(15, color: Colors.white)),
+                      backgroundColor: C.night,
+                      behavior: SnackBarBehavior.floating,
+                    ));
+                    return;
+                  }
+                  _go(PlanetScreen(planet: p));
+                },
+                child: Opacity(
+                  opacity: app.planetUnlocked(p.id) ? 1 : .45,
+                  child: Column(children: [
+                    Stack(alignment: Alignment.center, children: [
+                      Container(
+                        width: 58,
+                        height: 58,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          gradient: RadialGradient(colors: [p.glow.withValues(alpha: .45), p.glow.withValues(alpha: 0)]),
+                        ),
+                      ),
+                      Hero(
+                        tag: 'planet-${p.id}',
+                        child: Image.asset(p.asset, width: 52, height: 52,
+                            errorBuilder: (_, __, ___) => Text(themeEmoji(p.id), style: const TextStyle(fontSize: 34))),
+                      ),
+                      if (!app.planetUnlocked(p.id)) const Text('🔒', style: TextStyle(fontSize: 18)),
+                    ]),
+                    Text(p.short,
+                        style: nunito(13, weight: FontWeight.w900, color: Colors.white)
+                            .copyWith(shadows: const [Shadow(color: Colors.black, blurRadius: 4)])),
+                    if (app.planetUnlocked(p.id))
+                      Text('★ ${app.planetStars(p.id)}/15', style: nunito(11, weight: FontWeight.w800, color: C.coin)),
+                  ]),
+                ),
+              ),
+            ),
+        ]),
+      ]),
     );
   }
 
