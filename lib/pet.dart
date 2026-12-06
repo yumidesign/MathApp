@@ -723,7 +723,7 @@ class _JourneyScreenState extends State<JourneyScreen> with TickerProviderStateM
                           Transform.scale(scale: _from == _to ? 1 : .35 + .65 * pop, child: _creature(_to, 290)),
                         if (t > .45 && t < 1 && lit)
                           Positioned.fill(child: CustomPaint(painter: BurstPainter((t - .45) / .55, Fx.stars, count: 16, seed: _to))),
-                        if (flash > 0 && _v == null) Positioned.fill(child: IgnorePointer(child: ColoredBox(color: Colors.white.withValues(alpha: flash * .9)))),
+                        if (flash > 0) Positioned.fill(child: IgnorePointer(child: ColoredBox(color: Colors.white.withValues(alpha: flash * .9)))),
                         Positioned(
                           bottom: 6,
                           child: Opacity(
