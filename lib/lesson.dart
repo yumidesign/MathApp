@@ -9,6 +9,7 @@ import 'effects.dart';
 import 'fx.dart';
 import 'questions.dart';
 import 'sound.dart';
+import 'theory.dart';
 import 'stickers.dart';
 import 'state.dart';
 import 'theme.dart';
@@ -283,6 +284,18 @@ class _LessonScreenState extends State<LessonScreen> {
           child: Text(showingIntro ? s.name : '${s.name} · ${qi + 1}/${s.qs.length}',
               style: nunito(14, weight: FontWeight.w800, color: C.sky)),
         ),
+        if (!showingIntro && (q.theory ?? s.theory) != null)
+          Padding(
+            padding: EdgeInsets.only(left: 6),
+            child: GestureDetector(
+              onTap: () => showTheory(context, q.theory ?? s.theory!, step: q.theory != null ? q.theoryStep : 0),
+              child: Container(
+                padding: EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                decoration: BoxDecoration(color: C.coin, borderRadius: BorderRadius.circular(99)),
+                child: Text(tr('🎬 Teoria'), style: nunito(14, weight: FontWeight.w900, color: Color(0xFF5A3600))),
+              ),
+            ),
+          ),
         if (s.passage != null && !showingIntro)
           GestureDetector(
             onTap: () => _showPassage(s),
@@ -345,6 +358,11 @@ class _LessonScreenState extends State<LessonScreen> {
         SizedBox(height: 6),
         Text(question.expl, style: nunito(17)),
         if (question.gridRows > 0) ...[SizedBox(height: 10), DotGrid(question.gridRows, question.gridCols)],
+        if (question.theory != null) ...[
+          SizedBox(height: 10),
+          Btn(tr('🎬 Zobacz na animacji'), () => showTheory(context, question.theory!, step: question.theoryStep),
+              kind: BtnKind.secondary, expand: true),
+        ],
       ]),
     );
   }
@@ -399,6 +417,17 @@ class _LessonScreenState extends State<LessonScreen> {
             SizedBox(height: 10),
             Panel(color: C.bg, padding: EdgeInsets.all(12), child: Text('💡 ${s.tip}', style: nunito(16))),
           ],
+        ] else if (s.theory != null) ...[
+          Text('${topics[s.theory]!.emoji} ${s.name}', textAlign: TextAlign.center, style: baloo(28)),
+          SizedBox(height: 10),
+          AnimatedSceneView(topics[s.theory]!.steps.first.scene(), height: 200),
+          SizedBox(height: 10),
+          if (s.tip != null) Panel(color: C.bg, padding: EdgeInsets.all(12), child: Text('💡 ${s.tip}', style: nunito(17))),
+          SizedBox(height: 12),
+          Btn(tr('🎬 Obejrzyj całą teorię'), () => showTheory(context, s.theory!), kind: BtnKind.secondary, expand: true),
+          SizedBox(height: 6),
+          Text(tr('Teorię możesz otworzyć w każdej chwili przyciskiem 🎬 u góry.'),
+              textAlign: TextAlign.center, style: nunito(13, color: C.muted)),
         ] else ...[
           Text(s.name, style: baloo(28)),
           SizedBox(height: 12),

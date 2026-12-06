@@ -133,6 +133,15 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     await _showUnlocks();
   }
 
+  /// The measures lab sits below the first planet (open from the start); theme planets branch off their parent.
+  Offset _nodePos(Planet p, double w) {
+    if (p.id == 19) {
+      final c = _center(0, w);
+      return Offset(w * .72, c.dy + 120);
+    }
+    return _branch(AppState.themeParent[p.id]!, w);
+  }
+
   /// Theme planet branches off its parent math planet, on the other side of the path.
   Offset _branch(int parent, double w) {
     final c = _center(parent - 1, w);
@@ -239,6 +248,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
               ),
               // ---------- today ----------
               DayCard(onTap: () => _go(DayScreen())),
+              if (app.planetStars(19) < 12) _LabBanner(onTap: () => _go(PlanetScreen(planet: planetById(19)))),
               // ---------- map ----------
               Expanded(
                 child: LayoutBuilder(builder: (context, box) {
@@ -259,7 +269,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                                 painter: _PathPainter([for (var i = 0; i < 10; i++) _center(i, w)], app.planetsDone, _pulse.value,
                                     branches: [
                                       for (final p in themePlanets)
-                                        (_center(AppState.themeParent[p.id]! - 1, w), _branch(AppState.themeParent[p.id]!, w), app.planetUnlocked(p.id))
+                                        (_center(AppState.themeParent[p.id]! - 1, w), _nodePos(p, w), app.planetUnlocked(p.id))
                                     ]),
                               ),
                             ),
@@ -299,7 +309,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   }
 
   List<Widget> _themeNode(Planet p, double w) {
-    final c = _branch(AppState.themeParent[p.id]!, w);
+    final c = _nodePos(p, w);
     final open = app.planetUnlocked(p.id);
     final done = app.planetDone(p.id);
     const size = 88.0;
@@ -645,4 +655,44 @@ class _PathPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _PathPainter old) => old.t != t || old.done != done;
+}
+
+/// Highlighted entry to the measures lab (fractions, litres, kilograms, metres).
+class _LabBanner extends StatelessWidget {
+  final VoidCallback onTap;
+  const _LabBanner({required this.onTap});
+  @override
+  Widget build(BuildContext context) {
+    final done = [for (var s = 1; s <= 5; s++) if (app.passed(19, s)) s].length;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(14, 0, 14, 6),
+      child: GestureDetector(
+        onTap: () {
+          HapticFeedback.lightImpact();
+          onTap();
+        },
+        child: Container(
+          padding: EdgeInsets.fromLTRB(10, 8, 12, 8),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(18),
+            gradient: LinearGradient(colors: [Color(0xFF1FB89F), Color(0xFF2A7FE0)]),
+            border: Border.all(color: Color(0xFFB8FFF1), width: 1.5),
+            boxShadow: [BoxShadow(color: Color(0xFF3FE0C5).withValues(alpha: .4), blurRadius: 14)],
+          ),
+          child: Row(children: [
+            Text('🧪', style: TextStyle(fontSize: 30)),
+            SizedBox(width: 10),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(tr('Laboratorium Miar'), style: baloo(19, color: Colors.white)),
+                Text(tr('Ułamki · litry · kilogramy · metry — {0}/5 misji', [done]),
+                    maxLines: 1, overflow: TextOverflow.ellipsis, style: nunito(13, weight: FontWeight.w800, color: Colors.white)),
+              ]),
+            ),
+            Text('›', style: baloo(28, color: Colors.white)),
+          ]),
+        ),
+      ),
+    );
+  }
 }

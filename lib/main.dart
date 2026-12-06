@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'theory.dart';
 
 import 'daily.dart';
 import 'home.dart';
@@ -26,7 +27,7 @@ Future<void> main() async {
 /// anything — used to check screens in a browser.
 Widget _start() {
   final q = Uri.base.queryParameters;
-  final p = ((int.tryParse(q['p'] ?? '') ?? 1).clamp(1, 14)).toInt();
+  final p = ((int.tryParse(q['p'] ?? '') ?? 1).clamp(1, 19)).toInt();
   final st = ((int.tryParse(q['s'] ?? '') ?? 1).clamp(1, 5)).toInt();
   switch (q['preview']) {
     case 'map':
@@ -51,6 +52,8 @@ Widget _start() {
       return ParentScreen();
     case 'profile':
       return const ProfileScreen();
+    case 'theory':
+      return TheoryScreen(topic: topics[q['t'] ?? 'cap']!, start: int.tryParse(q['s'] ?? '') ?? 0);
     case 'robux':
       final b = int.tryParse(q['bal'] ?? '');
       if (b != null) app.bal = b; // in memory only, for viewing

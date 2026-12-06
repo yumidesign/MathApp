@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 
 import 'theme.dart';
+import 'theory.dart';
 
 /// Draws a task picture from a spec: `clock:H:M`, `thermo:T`, `rect:A:B`.
 Widget taskVisual(String spec, {double size = 96}) {
@@ -14,11 +15,16 @@ Widget taskVisual(String spec, {double size = 96}) {
       return Thermometer(int.parse(p[1]), height: size * 1.9);
     case 'rect':
       return RectFigure(int.parse(p[1]), int.parse(p[2]));
+    case 'frac':
+    case 'jug':
+    case 'ribbon':
+      final sc = sceneFromSpec(spec);
+      if (sc != null) return FittedBox(fit: BoxFit.scaleDown, child: SceneView(sc, height: size * 1.6));
   }
   return const SizedBox.shrink();
 }
 
-bool isVisualSpec(String s) => s.startsWith('clock:') || s.startsWith('thermo:') || s.startsWith('rect:');
+bool isVisualSpec(String s) => s.startsWith('clock:') || s.startsWith('thermo:') || s.startsWith('rect:') || isTheorySpec(s);
 
 class ClockFace extends StatelessWidget {
   final int h, m;

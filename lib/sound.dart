@@ -42,6 +42,29 @@ class Sfx {
   static void evolve() => play('evolve', volume: .6);
   static void whoosh() => play('whoosh', volume: .45);
   static void unlock() => play('unlock', volume: .55);
+  static void pour() => play('pour', volume: .5);
+  static void thud() => play('thud', volume: .55);
+  static void snip() => play('snip', volume: .5);
+
+  /// Reads a theory step aloud in Polish (lessons are in Polish), no pet voice.
+  static Future<void> read(String text) async {
+    if (!app.sound) return;
+    try {
+      final t = _tts ??= FlutterTts();
+      await t.stop();
+      await t.setLanguage('pl-PL');
+      await t.setSpeechRate(.45);
+      await t.setPitch(1.1);
+      await t.setVolume(.95);
+      await t.speak(text);
+    } catch (_) {}
+  }
+
+  static Future<void> stopReading() async {
+    try {
+      await _tts?.stop();
+    } catch (_) {}
+  }
 
   /// The creature's own sound: the cat purrs or chirps, the dragon growls, the fox yips, Lumi trills.
   static void pet([String? kind]) {

@@ -42,7 +42,13 @@ class Q {
 
   /// Picture above the question: `rect:A:B` (rectangle with sides), `clock:H:M`, `thermo:T`.
   final String? visual;
+
+  /// Animated theory topic (see theory.dart) and the step that explains this task.
+  final String? theory;
+  final int theoryStep;
   Q({
+    this.theory,
+    this.theoryStep = 0,
     this.choices,
     this.visual,
     required this.key,
@@ -61,7 +67,7 @@ class Q {
   String get ansText {
     if (choices == null) return '${ans}';
     final c = choices![ans];
-    if (c.startsWith('clock:') || c.startsWith('thermo:')) return tr('obrazek {0}', ['abcd'[ans]]);
+    if (c.startsWith('clock:') || c.startsWith('thermo:') || c.startsWith('frac:') || c.startsWith('jug:') || c.startsWith('ribbon:')) return tr('obrazek {0}', ['abcd'[ans]]);
     return c;
   }
 }
@@ -207,8 +213,9 @@ class Stage {
   /// Reading text shown before the questions (and available during them).
   final String? passage, passageTitle;
   final List<(String, String, String, String)> cards; // fact cards (emoji, year, title, text)
-  Stage(this.name, this.qs, {this.introTable = 0, this.tip, this.passage, this.passageTitle, this.cards = const []});
-  bool get hasIntro => introTable > 0 || tip != null || passage != null;
+  final String? theory; // animated theory topic shown in the intro
+  Stage(this.name, this.qs, {this.introTable = 0, this.tip, this.passage, this.passageTitle, this.cards = const [], this.theory});
+  bool get hasIntro => introTable > 0 || tip != null || passage != null || theory != null;
 }
 
 class Lesson {

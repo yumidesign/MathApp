@@ -2,6 +2,8 @@ import 'dart:math';
 import 'i18n.dart';
 
 import 'package:flutter/material.dart';
+import 'measures.dart';
+import 'theory.dart';
 import 'package:flutter/services.dart';
 
 import 'fx.dart';
@@ -92,6 +94,33 @@ class _PlanetScreenState extends State<PlanetScreen> with SingleTickerProviderSt
               SizedBox(height: 6),
               Text('★ ${app.planetStars(p.id)}/15', textAlign: TextAlign.center, style: nunito(16, weight: FontWeight.w900, color: C.coin)),
               SizedBox(height: 14),
+              if (p.isLab) ...[
+                Text(tr('🎬 Teoria z animacjami'), style: baloo(22, color: Colors.white)),
+                SizedBox(height: 4),
+                Text(tr('Obejrzyj doświadczenia: przelewanie wody, ważenie mąki, cięcie tasiemki.'),
+                    style: nunito(14, color: Colors.white70)),
+                SizedBox(height: 8),
+                Wrap(spacing: 8, runSpacing: 8, children: [
+                  for (final id in labTopics)
+                    GestureDetector(
+                      onTap: () => showTheory(context, id),
+                      child: Container(
+                        padding: EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(16),
+                          color: Colors.white.withValues(alpha: .12),
+                          border: Border.all(color: p.glow.withValues(alpha: .7), width: 1.5),
+                        ),
+                        child: Text('${topics[id]!.emoji} ${topics[id]!.title.split(' — ').first}',
+                            style: nunito(15, weight: FontWeight.w900, color: Colors.white)),
+                      ),
+                    ),
+                ]),
+                SizedBox(height: 10),
+                Text(tr('Pierwsze 4 misje możesz robić w dowolnej kolejności. Boss otworzy się po wszystkich.'),
+                    style: nunito(13, weight: FontWeight.w700, color: C.coin)),
+                SizedBox(height: 12),
+              ],
               // ---------- stations ----------
               for (var s = 1; s <= 5; s++) _station(p, s),
               SizedBox(height: 10),
@@ -172,7 +201,7 @@ class _PlanetScreenState extends State<PlanetScreen> with SingleTickerProviderSt
                   passed
                       ? tr('Zaliczone · możesz poprawić gwiazdki')
                       : isNext
-                          ? (boss ? tr('Potrzebujesz 80%, żeby polecieć dalej') : (p.isTheme && s == 1 ? tr('Najpierw przeczytaj tekst') : tr('Następna misja · około 8 minut')))
+                          ? (boss ? tr('Potrzebujesz 80%, żeby polecieć dalej') : (p.isLab ? tr('Animowana teoria + 8 zadań') : p.isTheme && s == 1 ? tr('Najpierw przeczytaj tekst') : tr('Następna misja · około 8 minut')))
                           : tr('Zablokowane'),
                   style: nunito(14, weight: FontWeight.w700, color: isNext ? C.coin : Colors.white60)),
               SizedBox(height: 2),

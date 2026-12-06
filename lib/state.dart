@@ -281,8 +281,8 @@ class AppState extends ChangeNotifier {
   /// Math planets 1..10 unlock one after another. Theme planets (11+) unlock
   /// as math planets are finished: Las is open from the start, then one more per math planet.
   /// Theme planets (11+) branch off a math planet and open when that planet is finished.
-  bool planetUnlocked(int p) => p > 10 ? planetDone(themeParent[p] ?? 1) : p <= currentPlanet;
-  static const themeParent = {11: 1, 12: 2, 15: 3, 13: 4, 14: 5, 16: 6, 17: 7, 18: 8};
+  bool planetUnlocked(int p) => p == 19 ? true : (p > 10 ? planetDone(themeParent[p] ?? 1) : p <= currentPlanet);
+  static const themeParent = {19: 1, 11: 1, 12: 2, 15: 3, 13: 4, 14: 5, 16: 6, 17: 7, 18: 8};
   int get themesDone => [for (final p in themeParent.keys) if (planetDone(p)) p].length;
 
   // ---------- daily goal & streak rewards ----------
@@ -324,7 +324,8 @@ class AppState extends ChangeNotifier {
   int get okTotal => days.values.fold(0, (a, d) => a + d.ok);
   int get lessonsTotal => days.values.fold(0, (a, d) => a + d.st);
   int get minutesTotal => days.values.fold(0, (a, d) => a + d.min);
-  bool stationUnlocked(int p, int s) => planetUnlocked(p) && (s == 1 || passed(p, s - 1));
+  bool stationUnlocked(int p, int s) =>
+      planetUnlocked(p) && (p == 19 ? (s < 5 || [1, 2, 3, 4].every((x) => passed(p, x))) : (s == 1 || passed(p, s - 1)));
   int planetStars(int p) => [for (var s = 1; s <= 5; s++) starsAt(p, s)].fold(0, (a, b) => a + b);
 
   /// Records a finished station. Returns (stars, passedNow, firstPass, planetFinished).

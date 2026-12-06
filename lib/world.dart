@@ -4,6 +4,7 @@ import 'i18n.dart';
 import 'questions.dart';
 import 'state.dart';
 import 'themes.dart';
+import 'measures.dart';
 
 /// One planet = one level. Each has 5 stations (missions); the 5th is the boss.
 class Planet {
@@ -15,13 +16,15 @@ class Planet {
   const Planet(this.id, this.name, this.short, this.about, this.table, this.glow, this.extras);
   String get asset => 'assets/img/planet_${id}.webp';
   bool get isTheme => id > 10;
-  String stationName(int s) => (isTheme ? themeStationNames : stationNames)[s - 1];
-  String stationIcon(int s) => (isTheme ? themeStationIcons : stationIcons)[s - 1];
+  bool get isLab => id == 19;
+  String stationName(int s) => (isLab ? labStationNames : (isTheme ? themeStationNames : stationNames))[s - 1];
+  String stationIcon(int s) => (isLab ? labStationIcons : (isTheme ? themeStationIcons : stationIcons))[s - 1];
 }
 
 /// Theme planets ("Planety wiedzy"): reading, word problems, measures and Polish
 /// around one topic. Las is open from the start; the next one opens after each math planet.
 List<Planet> get themePlanets => [
+  Planet(19, tr('Laboratorium Miar'), tr('Miary'), tr('Ułamki, litry, kilogramy i metry — z animowanymi doświadczeniami.'), 0, Color(0xFF3FE0C5), []),
   Planet(11, tr('Planeta Las'), tr('Las'), tr('Mrówki i mieszkańcy lasu: czytanie, zadania, zegar i ortografia.'), 0, Color(0xFF5BD67A), []),
   Planet(12, tr('Planeta Łąka'), tr('Łąka'), tr('Pszczoły, motyle i kwiaty: czytanie, zadania, miary i ortografia.'), 0, Color(0xFFFFD84D), []),
   Planet(15, tr('Planeta Halloween'), tr('Halloween'), tr('Dynie, nietoperze i sowy: czytanie, zadania, zegar i ortografia.'), 0, Color(0xFFB45CFF), []),
@@ -32,7 +35,7 @@ List<Planet> get themePlanets => [
   Planet(18, tr('Planeta Historia'), tr('Historia'), tr('Karty z historii Polski: od Mieszka I do niepodległości.'), 0, Color(0xFFFFD27A), []),
 ];
 
-String themeEmoji(int id) => {11: '🌲', 12: '🐝', 13: '🌊', 14: '❄️', 15: '🎃', 16: '🎄', 17: '🐣', 18: '🏰'}[id] ?? '🪐';
+String themeEmoji(int id) => {19: '🧪', 11: '🌲', 12: '🐝', 13: '🌊', 14: '❄️', 15: '🎃', 16: '🎄', 17: '🐣', 18: '🏰'}[id] ?? '🪐';
 
 Planet planetById(int id) => id > 10 ? themePlanets.firstWhere((p) => p.id == id) : planets[id - 1];
 
@@ -121,6 +124,7 @@ Q _extra(String kind, Planet p) {
 
 /// Builds the lesson for planet [p], station [s] (1..5).
 Lesson buildStation(Planet p, int s) {
+  if (p.isLab) return buildLabStation(s);
   if (p.isTheme) return buildThemeStation(p, s);
   final known = _tablesUpTo(p.id - 1);
   final t = p.table == 0 ? pick(_tablesUpTo(9)) : p.table;

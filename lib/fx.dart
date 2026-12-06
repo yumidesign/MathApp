@@ -20,7 +20,7 @@ enum Fx { stars, leaves, butterflies, bubbles, snow, bats, xmas, spring, gold }
 Fx fxFor(int planetId) => switch (planetId) {
       11 => Fx.leaves,
       12 => Fx.butterflies,
-      13 => Fx.bubbles,
+      13 || 19 => Fx.bubbles,
       14 => Fx.snow,
       15 => Fx.bats,
       16 => Fx.xmas,
