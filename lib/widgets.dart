@@ -47,7 +47,7 @@ class Tactile extends StatefulWidget {
     this.onTap,
     this.radius = 18,
     this.lip = 6,
-    this.padding = const EdgeInsets.zero,
+    this.padding = EdgeInsets.zero,
     this.selection = false,
     this.semanticLabel,
   });
