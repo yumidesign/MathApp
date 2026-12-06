@@ -94,8 +94,8 @@ Q qDiv(int t, int k) {
     key: _fk(t, k),
     ans: k,
     pre: '${c} : ${t} =',
-    expl: tr('Dzielenie to mnożenie od tyłu. Pomyśl: {0} × ? = {1}.\n', [t, c])
-        tr('Bo {0} × {1} = {2}, więc {3} : {4} = {5}.\n', [t, k, c, c, t, k])
+    expl: tr('Dzielenie to mnożenie od tyłu. Pomyśl: {0} × ? = {1}.\n', [t, c]) +
+        tr('Bo {0} × {1} = {2}, więc {3} : {4} = {5}.\n', [t, k, c, c, t, k]) +
         tr('Podziel {0} kropek na {1} równe rzędy — w każdym jest {2}.', [c, t, k]),
     gridRows: t,
     gridCols: k,
@@ -148,7 +148,7 @@ Q qAdd(int a, int b) => Q(
       key: 'add',
       ans: a + b,
       pre: '${a} + ${b} =',
-      expl: tr('Dodaj najpierw dziesiątki, potem jedności: {0} + {1} = {2}, ', [a ~/ 10 * 10, b ~/ 10 * 10, a ~/ 10 * 10 + b ~/ 10 * 10])
+      expl: tr('Dodaj najpierw dziesiątki, potem jedności: {0} + {1} = {2}, ', [a ~/ 10 * 10, b ~/ 10 * 10, a ~/ 10 * 10 + b ~/ 10 * 10]) +
           tr('{0} + {1} = {2}. Razem {3}.', [a % 10, b % 10, a % 10 + b % 10, a + b]),
     );
 
@@ -207,7 +207,7 @@ class Stage {
   /// Reading text shown before the questions (and available during them).
   final String? passage, passageTitle;
   final List<(String, String, String, String)> cards; // fact cards (emoji, year, title, text)
-  Stage(this.name, this.qs, {this.introTable = 0, this.tip, this.passage, this.passageTitle, this.cards = []});
+  Stage(this.name, this.qs, {this.introTable = 0, this.tip, this.passage, this.passageTitle, this.cards = const []});
   bool get hasIntro => introTable > 0 || tip != null || passage != null;
 }
 

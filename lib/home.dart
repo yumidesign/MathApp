@@ -601,7 +601,7 @@ class _PathPainter extends CustomPainter {
   final int done;
   final double t;
   final List<(Offset, Offset, bool)> branches;
-  _PathPainter(this.pts, this.done, this.t, {this.branches = []});
+  _PathPainter(this.pts, this.done, this.t, {this.branches = const []});
   @override
   void paint(Canvas c, Size s) {
     // dotted side branches to theme planets

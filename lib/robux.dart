@@ -39,7 +39,7 @@ class RobuxScreen extends StatelessWidget {
                 color: C.okBg,
                 padding: EdgeInsets.all(12),
                 child: Text(
-                    tr('💡 Albo zbieraj dalej: jeszcze {0} pkt i dostaniesz {1} Robux', [after.$3 - app.bal, after.$1])
+                    tr('💡 Albo zbieraj dalej: jeszcze {0} pkt i dostaniesz {1} Robux', [after.$3 - app.bal, after.$1]) +
                     '${after.$2 > 0 ? tr(' (o {0}% taniej!)', [after.$2]) : ''}.',
                     textAlign: TextAlign.center,
                     style: nunito(16, weight: FontWeight.w800, color: C.ok)),
