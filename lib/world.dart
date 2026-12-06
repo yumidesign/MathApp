@@ -56,9 +56,28 @@ int starsFor(int acc) => acc >= 90 ? 3 : (acc >= 75 ? 2 : 1);
 
 /// Lumi's evolution stage (0 egg … 5 cosmic) from the number of finished planets.
 int petStage(int planetsDone) => const [0, 1, 2, 2, 3, 3, 4, 4, 4, 5, 5][planetsDone.clamp(0, 10)];
-const petNames = ['Jajko', 'Maluszek', 'Bobas Lumi', 'Mały Lumi', 'Nastoletni Lumi', 'Kosmiczny Lumi'];
+const petNames = ['Jajko', 'Maluszek', 'Bobas', 'Mały odkrywca', 'Nastolatek', 'Kosmiczna forma'];
 const petNext = [1, 2, 4, 6, 9, 10]; // planets needed for the next stage
-String petAsset(int stage) => 'assets/img/pet_$stage.webp';
+String petAsset(int stage, [String? kind]) {
+  final k = kind ?? app.petKind;
+  return k == 'lumi' ? 'assets/img/pet_$stage.webp' : 'assets/img/pet_${k}_$stage.webp';
+}
+
+/// Creatures the child can choose from. Progress (evolution) is shared — only the look changes.
+class Species {
+  final String id, type, about;
+  final Color color;
+  const Species(this.id, this.type, this.about, this.color);
+}
+
+const species = [
+  Species('lumi', 'Gwiezdny stworek', 'Puchaty przybysz z gwiazd z czułkami.', Color(0xFF9B7BFF)),
+  Species('kot', 'Księżycowy kotek', 'Mruczy do księżyca, a z ogona sypie gwiazdki.', Color(0xFFFF9EB0)),
+  Species('smok', 'Kryształowy smok', 'Ma kryształowe różki, a kiedyś rozwinie wielkie skrzydła.', Color(0xFF4FD1B8)),
+  Species('lis', 'Słoneczny lis', 'Z każdą planetą rośnie mu nowy świecący ogon.', Color(0xFFFFA63D)),
+];
+
+Species get mySpecies => species.firstWhere((e) => e.id == app.petKind, orElse: () => species.first);
 
 // ---------------------------------------------------------------------------
 // Station builder

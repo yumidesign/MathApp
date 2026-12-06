@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 
 import 'effects.dart';
 import 'parent.dart';
+import 'pet_picker.dart';
 import 'state.dart';
 import 'theme.dart';
 import 'widgets.dart';
@@ -15,7 +16,8 @@ class LumiView extends StatefulWidget {
   final int stage;
   final double size;
   final bool float;
-  const LumiView({super.key, required this.stage, this.size = 160, this.float = true});
+  final String? kind; // null = the child's chosen creature
+  const LumiView({super.key, required this.stage, this.size = 160, this.float = true, this.kind});
   @override
   State<LumiView> createState() => _LumiViewState();
 }
@@ -60,7 +62,7 @@ class _LumiViewState extends State<LumiView> with SingleTickerProviderStateMixin
             Transform.translate(offset: Offset(0, -s * .03 * (t + 1)), child: child),
           ]);
         },
-        child: Image.asset(petAsset(widget.stage), width: s, height: s, fit: BoxFit.contain, filterQuality: FilterQuality.medium),
+        child: Image.asset(petAsset(widget.stage, widget.kind), width: s, height: s, fit: BoxFit.contain, filterQuality: FilterQuality.medium),
       ),
     );
   }
@@ -110,7 +112,7 @@ class _EvolutionScreenState extends State<EvolutionScreen> with SingleTickerProv
                 ),
               ),
               Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                Text(done ? 'Lumi ewoluował!' : 'Lumi ewoluuje…',
+                Text(done ? 'Przemiana!' : '${app.petName} się zmienia…',
                     textAlign: TextAlign.center, style: baloo(38, color: Colors.white)),
                 const SizedBox(height: 18),
                 SizedBox(
@@ -130,14 +132,14 @@ class _EvolutionScreenState extends State<EvolutionScreen> with SingleTickerProv
                 Opacity(
                   opacity: ((t - .7) / .3).clamp(0.0, 1.0).toDouble(),
                   child: Column(children: [
-                    Text(petNames[widget.to], style: baloo(32, color: C.coin)),
+                    Text('${app.petName}: ${petNames[widget.to]}', textAlign: TextAlign.center, style: baloo(32, color: C.coin)),
                     const SizedBox(height: 6),
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 30),
                       child: Text(
                           widget.to >= 5
-                              ? 'Lumi jest teraz kosmicznym bohaterem — tak jak Ty!'
-                              : 'Rozwiązuj dalej zadania na planetach, a Lumi będzie rósł!',
+                              ? '${app.petName} ma teraz kosmiczną formę — tak jak Ty jesteś mistrzynią!'
+                              : 'Rozwiązuj dalej zadania na planetach, a ${app.petName} będzie rosnąć!',
                           textAlign: TextAlign.center,
                           style: nunito(18, color: Colors.white)),
                     ),
@@ -205,7 +207,9 @@ Future<void> maybeEvolve(BuildContext context) async {
 class LumiScreen extends StatelessWidget {
   const LumiScreen({super.key});
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ListenableBuilder(listenable: app, builder: (context, _) => _build(context));
+
+  Widget _build(BuildContext context) {
     final done = app.planetsDone;
     final st = petStage(done);
     final next = st < 5 ? petNext[st] : 10;
@@ -220,12 +224,22 @@ class LumiScreen extends StatelessWidget {
                 const Spacer(),
               ]),
               Center(child: Hero(tag: 'lumi', child: LumiView(stage: st, size: 280))),
-              Text(petNames[st], textAlign: TextAlign.center, style: baloo(36, color: Colors.white)),
+              Text(app.petName, textAlign: TextAlign.center, style: baloo(40, color: Colors.white)),
+              Text('${mySpecies.type} · ${petNames[st]}',
+                  textAlign: TextAlign.center, style: nunito(16, weight: FontWeight.w800, color: C.coin)),
+              const SizedBox(height: 8),
+              Center(
+                child: SizedBox(
+                  width: 260,
+                  child: Btn('Zmień zwierzątko lub imię', () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PetPickerScreen())),
+                      kind: BtnKind.secondary, expand: true),
+                ),
+              ),
               const SizedBox(height: 6),
               Text(
                   st < 5
                       ? 'Do następnej przemiany: ukończ ${next - done} ${next - done == 1 ? 'planetę' : 'planety'}'
-                      : 'Lumi osiągnął najwyższą formę!',
+                      : '${app.petName} ma już najwyższą formę!',
                   textAlign: TextAlign.center,
                   style: nunito(17, weight: FontWeight.w700, color: Colors.white70)),
               const SizedBox(height: 10),
@@ -242,7 +256,7 @@ class LumiScreen extends StatelessWidget {
                   ),
                 ),
               const SizedBox(height: 20),
-              Text('Przemiany Lumi', style: baloo(24, color: Colors.white)),
+              Text('Przemiany', style: baloo(24, color: Colors.white)),
               const SizedBox(height: 10),
               GridView.count(
                 crossAxisCount: 3,

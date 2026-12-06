@@ -530,7 +530,7 @@ class _LessonScreenState extends State<LessonScreen> {
         ],
         if (petStage(app.planetsDone) > app.petSeen) ...[
           const SizedBox(height: 10),
-          Text('✨ Coś się dzieje z Lumi…', style: nunito(18, weight: FontWeight.w800, color: C.gem)),
+          Text('✨ ${app.petName} czuje, że coś się zmienia…', textAlign: TextAlign.center, style: nunito(18, weight: FontWeight.w800, color: C.gem)),
         ],
         for (final b in newBadges) ...[
           const SizedBox(height: 8),

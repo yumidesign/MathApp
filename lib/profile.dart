@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'pet.dart';
+import 'pet_picker.dart';
 import 'questions.dart';
 import 'robux.dart';
 import 'state.dart';
@@ -63,8 +64,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     onTap: () => _go(const LumiScreen()),
                     child: Center(child: LumiView(stage: stage, size: 150)),
                   ),
-                  Text('${petNames[stage]} · dotknij, żeby zobaczyć',
+                  Text('${app.petName} · ${mySpecies.type} · ${petNames[stage]}',
                       textAlign: TextAlign.center, style: nunito(13, weight: FontWeight.w700, color: Colors.white60)),
+                  const SizedBox(height: 8),
+                  Center(
+                    child: SizedBox(
+                      width: 260,
+                      child: Btn('Zmień zwierzątko lub imię', () => _go(const PetPickerScreen()), kind: BtnKind.secondary, expand: true),
+                    ),
+                  ),
                   const SizedBox(height: 10),
                   Panel(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

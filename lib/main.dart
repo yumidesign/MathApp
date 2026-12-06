@@ -4,6 +4,7 @@ import 'home.dart';
 import 'lesson.dart';
 import 'onboarding.dart';
 import 'pet.dart';
+import 'pet_picker.dart';
 import 'robux.dart';
 import 'planet.dart';
 import 'profile.dart';
@@ -35,6 +36,8 @@ Widget _start() {
       return const EvolutionScreen(from: 1, to: 2);
     case 'lumi':
       return const LumiScreen();
+    case 'pets':
+      return const PetPickerScreen();
     case 'profile':
       return const ProfileScreen();
     case 'robux':

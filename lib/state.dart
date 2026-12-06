@@ -38,6 +38,7 @@ class AppState extends ChangeNotifier {
 
   String name = '';
   int age = 0; // 0 = not set
+  String petKind = 'lumi', petName = 'Lumi';
   int earned = 0; // all points ever earned (before spending)
   String pin = '1234';
   bool pinSet = false;
@@ -77,6 +78,8 @@ class AppState extends ChangeNotifier {
   Map<String, dynamic> toJson() => {
         'name': name,
         'age': age,
+        'petKind': petKind,
+        'petName': petName,
         'earned': earned,
         'pin': pin,
         'pinSet': pinSet,
@@ -107,6 +110,8 @@ class AppState extends ChangeNotifier {
   void fromJson(Map j) {
     name = (j['name'] ?? '') as String;
     age = (j['age'] ?? 0) as int;
+    petKind = (j['petKind'] ?? 'lumi') as String;
+    petName = (j['petName'] ?? 'Lumi') as String;
     pin = (j['pin'] ?? '1234') as String;
     pinSet = j['pinSet'] == true;
     final rate = (j['rate'] ?? {}) as Map;
@@ -160,9 +165,9 @@ class AppState extends ChangeNotifier {
     ('lessons10', '🏅', '10 lekcji'),
     ('table', '⭐', 'Mistrzyni tabliczki'),
     ('robux', '💰', 'Pierwsze Robuxy'),
-    ('hatch', '🐣', 'Lumi się wykluł'),
+    ('hatch', '🐣', 'Wyklucie!'),
     ('planet3', '🪐', '3 planety'),
-    ('cosmic', '🌌', 'Kosmiczny Lumi'),
+    ('cosmic', '🌌', 'Kosmiczna forma'),
     ('reader', '📚', 'Planeta wiedzy'),
     ('scholar', '🎓', 'Wszystkie planety wiedzy'),
   ];

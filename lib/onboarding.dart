@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'effects.dart';
 import 'home.dart';
 import 'pet.dart';
+import 'pet_picker.dart';
 import 'world.dart';
 import 'state.dart';
 import 'theme.dart';
@@ -17,7 +18,7 @@ class OnboardingScreen extends StatefulWidget {
 class _OnboardingScreenState extends State<OnboardingScreen> {
   int step = 0;
   late final nameC = TextEditingController(text: app.name);
-  static const steps = 4;
+  static const steps = 5;
 
   @override
   void dispose() {
@@ -89,10 +90,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         return Column(children: [
           _hero(250),
           const SizedBox(height: 18),
-          Text('To jest jajko Lumi!', textAlign: TextAlign.center, style: baloo(40, color: Colors.white)),
+          Text('To jest kosmiczne jajko!', textAlign: TextAlign.center, style: baloo(40, color: Colors.white)),
           const SizedBox(height: 8),
-          Text('Lećmy razem przez kosmos! Na każdej planecie czekają zadania z matematyki. Kiedy je rozwiążesz, '
-              'Lumi się wykluje i będzie rósł, a Ty zbierzesz punkty na prawdziwe Robuxy.',
+          Text('Lećmy razem przez kosmos! Na każdej planecie czekają zadania. Kiedy je rozwiążesz, '
+              'z jajka wykluje się Twoje zwierzątko i będzie rosnąć, a Ty zbierzesz punkty na prawdziwe Robuxy.',
               textAlign: TextAlign.center, style: nunito(18, color: Colors.white)),
         ]);
       case 1:
@@ -118,13 +119,19 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           Text('Imię zobaczysz na ekranie głównym. Możesz je pominąć.', style: nunito(15, color: Colors.white70)),
         ]);
       case 2:
+        return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text('Wybierz swoje zwierzątko', style: baloo(36, color: Colors.white)),
+          const SizedBox(height: 8),
+          const PetPicker(),
+        ]);
+      case 3:
         return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('Jak to działa$name?', style: baloo(36, color: Colors.white)),
           const SizedBox(height: 14),
           _rule(const Text('🪐', style: TextStyle(fontSize: 28)), '10 planet',
               'Każda planeta to nowa tabliczka i nowe zadania. Na planecie jest 5 misji, ostatnia to Boss.', C.sky),
-          _rule(Image.asset(petAsset(2), width: 44), 'Lumi rośnie',
-              'Z każdą ukończoną planetą Lumi się zmienia: z jajka w kosmicznego bohatera!', C.gem),
+          _rule(Image.asset(petAsset(2), width: 44), '${app.petName} rośnie',
+              'Z każdą ukończoną planetą Twoje zwierzątko się zmienia: z jajka w kosmiczną formę!', C.gem),
           _rule(const CoinIcon(size: 34), 'Punkty',
               'Dobra odpowiedź +${app.plus} pkt, błąd −${app.minus} pkt. Za całą lekcję +20 pkt. Nie zgaduj — pomyśl!', C.coin),
           _rule(const Text('🎮', style: TextStyle(fontSize: 28)), 'Robuxy',
@@ -183,7 +190,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   switch (step) {
                     0 => 'Zaczynamy!',
                     1 => nameC.text.trim().isEmpty ? 'Pomiń' : 'Dalej',
-                    3 => 'Lecimy!',
+                    2 => 'Wybrane!',
+                    4 => 'Lecimy!',
                     _ => 'Dalej',
                   },
                   _next,
