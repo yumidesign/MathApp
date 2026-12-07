@@ -4,7 +4,6 @@ import 'i18n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import 'life.dart';
 import 'sound.dart';
 import 'theme.dart';
 import 'widgets.dart';
@@ -347,16 +346,7 @@ class _UnlockSceneState extends State<UnlockScene> with SingleTickerProviderStat
                       angle: (1 - fly) * -1.2,
                       child: Transform.scale(
                         scale: .2 + .8 * fly,
-                        child: OverflowBox(
-                          maxWidth: 345,
-                          maxHeight: 345,
-                          child: PlanetLife(
-                            planetId: p.id,
-                            size: 230,
-                            delay: Duration(milliseconds: 1500),
-                            child: Image.asset(p.asset, width: 230, height: 230, filterQuality: FilterQuality.medium),
-                          ),
-                        ),
+                        child: Image.asset(p.asset, width: 230, height: 230, filterQuality: FilterQuality.medium),
                       ),
                     ),
                   ),
@@ -383,7 +373,7 @@ class _UnlockSceneState extends State<UnlockScene> with SingleTickerProviderStat
               Opacity(
                 opacity: btn,
                 child: IgnorePointer(
-                  ignoring: t < .9,
+                  ignoring: btn < 1,
                   child: Padding(
                     padding: EdgeInsets.symmetric(horizontal: 40),
                     child: Column(children: [
