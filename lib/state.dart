@@ -45,7 +45,7 @@ class Offer {
 }
 
 class AppState extends ChangeNotifier {
-  static const _key = 'mathrobux_v1';
+  static const _key = 'mathrobux_exp'; // separate progress from the stable version
   final _rng = Random();
 
   String name = '';

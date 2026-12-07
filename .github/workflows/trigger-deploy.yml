@@ -1,0 +1,17 @@
+name: Publish experiment (/exp/)
+
+# The Pages workflow lives on main and builds both branches.
+on:
+  push:
+    branches: [experiment]
+
+permissions:
+  actions: write
+
+jobs:
+  dispatch:
+    runs-on: ubuntu-latest
+    steps:
+      - run: gh workflow run deploy.yml --ref main -R "$GITHUB_REPOSITORY"
+        env:
+          GH_TOKEN: ${{ github.token }}
