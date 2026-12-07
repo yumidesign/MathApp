@@ -70,7 +70,7 @@ class Sfx {
   static void pet([String? kind]) {
     final k = kind ?? app.petKind;
     final s = switch (k) {
-      'kot' => _rng.nextBool() ? 'purr' : 'mrrp',
+      'kot' => 'mrrp',
       'smok' => 'dragon',
       'lis' => 'fox',
       _ => 'lumi',
