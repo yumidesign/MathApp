@@ -1,3 +1,4 @@
+import 'dart:math';
 import 'dart:async';
 import 'i18n.dart';
 
@@ -156,6 +157,18 @@ class _LessonScreenState extends State<LessonScreen> {
 
   int get firstAcc => firstOk + firstBad == 0 ? 0 : (firstOk * 100 / (firstOk + firstBad)).round();
 
+  /// Developer mode: finish the station at once with a perfect score.
+  void _devSkip() {
+    if (finished) return;
+    HapticFeedback.mediumImpact();
+    setState(() {
+      firstOk = max(firstOk, 1);
+      firstBad = 0;
+      review = true; // no "fix mistakes" round
+      _finish();
+    });
+  }
+
   void _finish() {
     finished = true;
     final d = app.day();
@@ -265,6 +278,19 @@ class _LessonScreenState extends State<LessonScreen> {
             child: Text('✕', style: nunito(18, weight: FontWeight.w800)),
           ),
         ),
+        if (app.dev) ...[
+          SizedBox(width: 8),
+          GestureDetector(
+            onTap: _devSkip,
+            child: Container(
+              height: 44,
+              padding: EdgeInsets.symmetric(horizontal: 10),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(color: C.red, borderRadius: BorderRadius.circular(12)),
+              child: Text('⏭ DEV', style: nunito(14, weight: FontWeight.w900, color: Colors.white)),
+            ),
+          ),
+        ],
         SizedBox(width: 10),
         for (var i = 0; i < n; i++)
           Expanded(

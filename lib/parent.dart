@@ -401,6 +401,56 @@ class _ParentScreenState extends State<ParentScreen> {
       _rewardsPanel(),
       SizedBox(height: 12),
       Panel(
+        color: Color(0xFFFFF1EE),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(tr('🛠 Режим розробника'), style: nunito(17, weight: FontWeight.w800)),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            value: app.dev,
+            onChanged: (x) => setState(() {
+              app.dev = x;
+              app.save();
+            }),
+            title: Text(tr('Усе відкрито + кнопка «⏭ DEV» в уроках'), style: nunito(16, weight: FontWeight.w800)),
+            subtitle: Text(tr('Кнопка одразу завершує місію на 3 зірки. Вимкніть перед тим, як дати телефон дитині.'),
+                style: nunito(13, color: C.muted)),
+          ),
+          if (app.dev)
+            Btn(tr('Позначити всі місії пройденими'), () async {
+              final ok = await showDialog<bool>(
+                context: context,
+                builder: (c) => AlertDialog(
+                  title: Text(tr('Позначити всі місії пройденими?')),
+                  content: Text(tr('Усі планети отримають по 3 зірки. Звірятко виросте. Повернути назад можна кнопкою «Скинути зірки місій».')),
+                  actions: [
+                    TextButton(onPressed: () => Navigator.pop(c, false), child: Text(tr('Скасувати'))),
+                    TextButton(onPressed: () => Navigator.pop(c, true), child: Text(tr('Так'))),
+                  ],
+                ),
+              );
+              if (ok == true) setState(app.devPassAll);
+            }, kind: BtnKind.secondary, expand: true, cyrillic: true),
+          if (app.dev) ...[
+            SizedBox(height: 8),
+            Btn(tr('Скинути зірки місій'), () async {
+              final ok = await showDialog<bool>(
+                context: context,
+                builder: (c) => AlertDialog(
+                  title: Text(tr('Скинути зірки місій?')),
+                  content: Text(tr('Усі місії знову стануть непройденими. Бали, нагороди й наліпки залишаться.')),
+                  actions: [
+                    TextButton(onPressed: () => Navigator.pop(c, false), child: Text(tr('Скасувати'))),
+                    TextButton(onPressed: () => Navigator.pop(c, true), child: Text(tr('Так'))),
+                  ],
+                ),
+              );
+              if (ok == true) setState(app.devResetStars);
+            }, kind: BtnKind.secondary, expand: true, cyrillic: true),
+          ],
+        ]),
+      ),
+      SizedBox(height: 12),
+      Panel(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(tr('Налаштування'), style: nunito(17, weight: FontWeight.w800)),
           SizedBox(height: 10),

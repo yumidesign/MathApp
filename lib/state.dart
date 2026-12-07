@@ -57,6 +57,7 @@ class AppState extends ChangeNotifier {
     return const ['pl', 'uk', 'ru', 'en'].contains(l) ? l : 'pl';
   }
   bool sound = true, voice = true;
+  bool dev = false; // developer mode: everything open + skip button in lessons
   Map<String, int> stickers = {}; // pack id -> how many stickers collected
   List<String> stickersSeen = [];
   List<int> seenUnlocks = []; // theme planets whose unlock animation was shown
@@ -120,6 +121,7 @@ class AppState extends ChangeNotifier {
         'petName': petName,
         'lang': lang,
         'sound': sound,
+        'dev': dev,
         'voice': voice,
         'stickers': stickers,
         'stickersSeen': stickersSeen,
@@ -164,6 +166,7 @@ class AppState extends ChangeNotifier {
     petName = (j['petName'] ?? 'Lumi') as String;
     lang = (j['lang'] ?? _deviceLang()) as String;
     sound = (j['sound'] ?? true) as bool;
+    dev = (j['dev'] ?? false) as bool;
     voice = (j['voice'] ?? true) as bool;
     stickers = ((j['stickers'] ?? {}) as Map).map((k, v) => MapEntry(k as String, (v as num).toInt()));
     stickersSeen = ((j['stickersSeen'] ?? []) as List).cast<String>();
@@ -281,7 +284,7 @@ class AppState extends ChangeNotifier {
   /// Math planets 1..10 unlock one after another. Theme planets (11+) unlock
   /// as math planets are finished: Las is open from the start, then one more per math planet.
   /// Theme planets (11+) branch off a math planet and open when that planet is finished.
-  bool planetUnlocked(int p) => p == 19 ? true : (p > 10 ? planetDone(themeParent[p] ?? 1) : p <= currentPlanet);
+  bool planetUnlocked(int p) => dev || p == 19 ? true : (p > 10 ? planetDone(themeParent[p] ?? 1) : p <= currentPlanet);
   static const themeParent = {19: 1, 11: 1, 12: 2, 15: 3, 13: 4, 14: 5, 16: 6, 17: 7, 18: 8};
   int get themesDone => [for (final p in themeParent.keys) if (planetDone(p)) p].length;
 
@@ -325,6 +328,7 @@ class AppState extends ChangeNotifier {
   int get lessonsTotal => days.values.fold(0, (a, d) => a + d.st);
   int get minutesTotal => days.values.fold(0, (a, d) => a + d.min);
   bool stationUnlocked(int p, int s) =>
+      dev ||
       planetUnlocked(p) && (p == 19 ? (s < 5 || [1, 2, 3, 4].every((x) => passed(p, x))) : (s == 1 || passed(p, s - 1)));
   int planetStars(int p) => [for (var s = 1; s <= 5; s++) starsAt(p, s)].fold(0, (a, b) => a + b);
 
@@ -341,6 +345,24 @@ class AppState extends ChangeNotifier {
     }
     save();
     return (ok ? max(newStars, starsAt(p, s)) : 0, ok, first, !wasDone && planetDone(p));
+  }
+
+  /// Developer helper: marks every station of the main path (and their theme branches) as passed.
+  void devPassAll() {
+    for (var p = 1; p <= 19; p++) {
+      for (var st = 1; st <= 5; st++) {
+        stars['$p:$st'] = max(starsAt(p, st), 3);
+      }
+    }
+    save();
+  }
+
+  /// Developer helper: clears mission stars (points, rewards and stickers stay).
+  void devResetStars() {
+    stars.clear();
+    petSeen = 0;
+    seenUnlocks.clear();
+    save();
   }
 
   int get todayStations => days[today()]?.st ?? 0;
