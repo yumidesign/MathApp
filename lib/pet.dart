@@ -360,24 +360,8 @@ class _EvolutionScreenState extends State<EvolutionScreen> with SingleTickerProv
     super.dispose();
   }
 
-  Widget _film() {
-    final v = _v!;
-    return Container(
-      width: 320,
-      height: 320,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(48),
-        border: Border.all(color: C.coin.withValues(alpha: .8), width: 3),
-        boxShadow: [BoxShadow(color: C.gem.withValues(alpha: .7), blurRadius: 40, spreadRadius: 4)],
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(45),
-        child: v.value.isInitialized
-            ? FittedBox(fit: BoxFit.cover, child: SizedBox(width: v.value.size.width, height: v.value.size.height, child: VideoPlayer(v)))
-            : Image.asset(petAsset(widget.from), fit: BoxFit.contain),
-      ),
-    );
-  }
+  Widget _filmWidget() => EvoFilmView(_v!, fallback: petAsset(widget.from));
+
 
   @override
   Widget build(BuildContext context) {
@@ -406,7 +390,7 @@ class _EvolutionScreenState extends State<EvolutionScreen> with SingleTickerProv
                     textAlign: TextAlign.center, style: baloo(38, color: Colors.white)),
                 SizedBox(height: 18),
                 _v != null
-                    ? _film()
+                    ? _filmWidget()
                     : SizedBox(
                   width: 300,
                   height: 300,
@@ -619,12 +603,13 @@ class _JourneyScreenState extends State<JourneyScreen> with TickerProviderStateM
   int _from = 0, _to = 0;
   bool _playing = true;
   final int _reached = petStage(app.planetsDone);
+  VideoPlayerController? _film; // rendered evolution film for the current step, if any
 
   @override
   void initState() {
     super.initState();
     _step.addStatusListener((s) {
-      if (s == AnimationStatus.completed && _playing && mounted) {
+      if (s == AnimationStatus.completed && _playing && mounted && _film == null) {
         Future.delayed(Duration(milliseconds: 1100), () {
           if (mounted && _playing && !_step.isAnimating) _next();
         });
@@ -648,6 +633,39 @@ class _JourneyScreenState extends State<JourneyScreen> with TickerProviderStateM
       _from = _to;
       _to = i;
     });
+    _film?.dispose();
+    _film = null;
+    final src = petEvolutionVideos['${app.petKind}:${_from}'];
+    if (src != null && i == _from + 1 && i <= _reached) {
+      final v = VideoPlayerController.asset(src);
+      _film = v;
+      _step.value = 1;
+      Sfx.evolve();
+      v.setVolume(0);
+      var ended = false;
+      v.addListener(() {
+        final val = v.value;
+        if (!ended && val.isInitialized && val.position >= val.duration - Duration(milliseconds: 120)) {
+          ended = true;
+          Sfx.sparkle();
+          HapticFeedback.mediumImpact();
+          Future.delayed(Duration(milliseconds: 1400), () {
+            if (mounted && _playing && _film == v) _next();
+          });
+        }
+      });
+      v.initialize().then((_) {
+        if (!mounted || _film != v) return;
+        setState(() {});
+        v.play();
+      }).catchError((_) {
+        if (mounted && _film == v) {
+          setState(() => _film = null);
+          _step.forward(from: 0);
+        }
+      });
+      return;
+    }
     if (i <= _reached) {
       HapticFeedback.mediumImpact();
       Future.delayed(Duration(milliseconds: 450), Sfx.sparkle);
@@ -657,6 +675,7 @@ class _JourneyScreenState extends State<JourneyScreen> with TickerProviderStateM
 
   @override
   void dispose() {
+    _film?.dispose();
     _step.dispose();
     _spin.dispose();
     super.dispose();
@@ -714,7 +733,9 @@ class _JourneyScreenState extends State<JourneyScreen> with TickerProviderStateM
                             gradient: RadialGradient(colors: [sp.color.withValues(alpha: .35 + .4 * shrink), sp.color.withValues(alpha: 0)]),
                           ),
                         ),
-                        if (!showNew)
+                        if (_film != null)
+                          EvoFilmView(_film!, fallback: petAsset(_from))
+                        else if (!showNew)
                           Transform.scale(
                             scale: 1 - .12 * shrink,
                             child: Transform.translate(offset: Offset(sin(t * 80) * 5 * shrink, 0), child: _creature(_from, 290)),
@@ -810,4 +831,31 @@ class _JourneyScreenState extends State<JourneyScreen> with TickerProviderStateM
       ]),
     );
   }
+}
+
+/// A rendered evolution film in a glowing rounded frame.
+class EvoFilmView extends StatelessWidget {
+  final VideoPlayerController v;
+  final String fallback;
+  final double size;
+  const EvoFilmView(this.v, {super.key, required this.fallback, this.size = 320});
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder(
+        valueListenable: v,
+        builder: (_, val, __) => Container(
+          width: size,
+          height: size,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(size * .15),
+            border: Border.all(color: C.coin.withValues(alpha: .8), width: 3),
+            boxShadow: [BoxShadow(color: C.gem.withValues(alpha: .7), blurRadius: 40, spreadRadius: 4)],
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(size * .15 - 3),
+            child: val.isInitialized
+                ? FittedBox(fit: BoxFit.cover, child: SizedBox(width: val.size.width, height: val.size.height, child: VideoPlayer(v)))
+                : Image.asset(fallback, fit: BoxFit.contain),
+          ),
+        ),
+      );
 }
