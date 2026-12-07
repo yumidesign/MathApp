@@ -2,6 +2,7 @@ import 'dart:math';
 import 'i18n.dart';
 
 import 'package:flutter/material.dart';
+import 'life.dart';
 import 'measures.dart';
 import 'theory.dart';
 import 'package:flutter/services.dart';
@@ -58,12 +59,12 @@ class _PlanetScreenState extends State<PlanetScreen> with SingleTickerProviderSt
               ]),
               // ---------- planet ----------
               SizedBox(
-                height: 250,
+                height: p.isTheme ? 300 : 250,
                 child: AnimatedBuilder(
                   animation: _c,
                   builder: (_, child) {
                     final t = _c.value * 2 * pi;
-                    return Stack(alignment: Alignment.center, children: [
+                    return Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
                       Container(
                         width: 260,
                         height: 260,
@@ -80,7 +81,24 @@ class _PlanetScreenState extends State<PlanetScreen> with SingleTickerProviderSt
                       ),
                     ]);
                   },
-                  child: Hero(tag: 'planet-${p.id}', child: Image.asset(p.asset, width: 220, height: 220, filterQuality: FilterQuality.medium, errorBuilder: (_, __, ___) => Text(themeEmoji(p.id), style: TextStyle(fontSize: 120)))),
+                  child: Hero(
+                    tag: 'planet-${p.id}',
+                    // the life layer is drawn only after the flight, so the Hero stays a plain image
+                    flightShuttleBuilder: (_, __, ___, ____, _____) => Image.asset(p.asset, width: 220, height: 220),
+                    child: p.isTheme
+                        ? OverflowBox(
+                            maxWidth: 330,
+                            maxHeight: 330,
+                            child: PlanetLife(
+                              planetId: p.id,
+                              size: 220,
+                              delay: Duration(milliseconds: 450),
+                              child: Image.asset(p.asset, width: 220, height: 220, filterQuality: FilterQuality.medium),
+                            ),
+                          )
+                        : Image.asset(p.asset, width: 220, height: 220, filterQuality: FilterQuality.medium,
+                            errorBuilder: (_, __, ___) => Text(themeEmoji(p.id), style: TextStyle(fontSize: 120))),
+                  ),
                 ),
               ),
               Text(p.name, textAlign: TextAlign.center, style: baloo(32, color: Colors.white)),
