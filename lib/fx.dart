@@ -373,7 +373,7 @@ class _UnlockSceneState extends State<UnlockScene> with SingleTickerProviderStat
               Opacity(
                 opacity: btn,
                 child: IgnorePointer(
-                  ignoring: btn < 1,
+                  ignoring: t < .9,
                   child: Padding(
                     padding: EdgeInsets.symmetric(horizontal: 40),
                     child: Column(children: [

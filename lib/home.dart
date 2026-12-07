@@ -58,7 +58,16 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
 
   /// Plays the unlock scene for each theme planet that opened since last time.
   Future<void> _showUnlocks() async {
-    for (final id in app.freshUnlocks) {
+    final fresh = app.freshUnlocks;
+    if (fresh.isEmpty) return;
+    // Developer mode opens everything at once: no celebration queue then.
+    // Otherwise celebrate only the first new planet; the rest just glow on the map.
+    if (app.dev || fresh.length > 1) {
+      app.seenUnlocks.addAll(app.dev ? fresh : fresh.skip(1));
+      app.save();
+      if (app.dev) return;
+    }
+    for (final id in fresh.take(1)) {
       if (!mounted) return;
       final p = planetById(id);
       app.seenUnlocks.add(id);
