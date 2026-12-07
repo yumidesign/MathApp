@@ -68,7 +68,7 @@ class _PetPickerState extends State<PetPicker> {
                     app.petKind = s.id;
                     app.save();
                     Sfx.pet(s.id);
-                    Sfx.say(tr('Cześć! Jestem {0}!', [app.petName]));
+                    Sfx.pet(app.petKind);
                   },
                   child: AnimatedContainer(
                     duration: Duration(milliseconds: 180),

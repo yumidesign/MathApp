@@ -96,7 +96,6 @@ class _LumiViewState extends State<LumiView> with TickerProviderStateMixin {
     _taps++;
     final options = [Act.hop, Act.wave, Act.stretch, Act.spin, Act.look];
     _play(_taps == 1 ? Act.wave : options[_rng.nextInt(options.length)]);
-    if (_taps == 1 || _taps % 4 == 0) Sfx.say(Sfx.greet());
     _scheduleIdle();
   }
 
@@ -318,7 +317,7 @@ class _EvolutionScreenState extends State<EvolutionScreen> with SingleTickerProv
       if (s == AnimationStatus.completed) {
         HapticFeedback.heavyImpact();
         Sfx.pet();
-        Future.delayed(Duration(milliseconds: 700), () => Sfx.say(tr('Hurra! Patrz na mnie!')));
+        Future.delayed(Duration(milliseconds: 700), () => Sfx.pet(app.petKind));
       }
     });
 

@@ -134,15 +134,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       },
                       title: Text(tr('Dźwięki'), style: nunito(17, weight: FontWeight.w800)),
                     ),
-                    SwitchListTile(
-                      contentPadding: EdgeInsets.zero,
-                      value: app.voice,
-                      onChanged: (v) {
-                        app.voice = v;
-                        app.save();
-                      },
-                      title: Text(tr('Zwierzątko mówi'), style: nunito(17, weight: FontWeight.w800)),
-                    ),
                   ]),
                 ),
                 SizedBox(height: 12),
