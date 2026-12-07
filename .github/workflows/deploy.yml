@@ -1,5 +1,10 @@
 name: Build & publish (GitHub Pages)
 
+# Publishes two versions side by side:
+#   /MathApp/      ← branch main (stable)
+#   /MathApp/exp/  ← branch experiment (new ideas), if it exists
+# A push to `experiment` triggers this workflow on main (see trigger-deploy.yml there).
+
 on:
   push:
     branches: [main]
@@ -19,27 +24,48 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          path: stable
+      - name: Checkout experiment branch (optional)
+        uses: actions/checkout@v4
+        continue-on-error: true
+        with:
+          ref: experiment
+          path: exp
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
           cache: true
-      - name: Generate missing platform files
-        run: flutter create . --platforms web --project-name tabliczka
-      - run: flutter pub get
-      - name: Analyze
-        run: flutter analyze lib --no-fatal-infos --no-fatal-warnings
-      - name: Build web app
-        run: flutter build web --release --no-web-resources-cdn --base-href "/${{ github.event.repository.name }}/"
-      - name: Cache-bust (new version shows up immediately)
+
+      - name: Build stable
+        working-directory: stable
         run: |
-          V=${GITHUB_SHA::8}
+          flutter create . --platforms web --project-name tabliczka
+          flutter pub get
+          flutter analyze lib --no-fatal-infos --no-fatal-warnings
+          flutter build web --release --no-web-resources-cdn --base-href "/${{ github.event.repository.name }}/"
+          V=$(git rev-parse --short=8 HEAD)
           sed -i "s|flutter_bootstrap.js|flutter_bootstrap.js?v=$V|" build/web/index.html
           sed -i "s|main.dart.js|main.dart.js?v=$V|g" build/web/flutter_bootstrap.js
-          grep -o 'main.dart.js?v=[a-f0-9]*' build/web/flutter_bootstrap.js | head -1
+
+      - name: Build experiment into /exp/
+        if: hashFiles('exp/pubspec.yaml') != ''
+        continue-on-error: true
+        working-directory: exp
+        run: |
+          flutter create . --platforms web --project-name tabliczka
+          flutter pub get
+          flutter analyze lib --no-fatal-infos --no-fatal-warnings
+          flutter build web --release --no-web-resources-cdn --base-href "/${{ github.event.repository.name }}/exp/"
+          V=$(git rev-parse --short=8 HEAD)
+          sed -i "s|flutter_bootstrap.js|flutter_bootstrap.js?v=$V|" build/web/index.html
+          sed -i "s|main.dart.js|main.dart.js?v=$V|g" build/web/flutter_bootstrap.js
+          cp -r build/web ../stable/build/web/exp
+
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: build/web
+          path: stable/build/web
 
   deploy:
     needs: build
