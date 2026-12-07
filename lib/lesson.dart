@@ -173,6 +173,7 @@ class _LessonScreenState extends State<LessonScreen> {
     finished = true;
     final d = app.day();
     final l = widget.lesson;
+    final stBefore = app.stickersHave;
     if (l.station > 0) {
       final (st, ok2, first, planetFin) = app.completeStation(l.planet, l.station, firstAcc,
           pass: passPercent(l.station), newStars: starsFor(firstAcc));
@@ -182,7 +183,6 @@ class _LessonScreenState extends State<LessonScreen> {
       if (first) {
         app.addPts(20);
         earned += 20;
-        newSticker = app.awardSticker();
       }
       if (planetFin) {
         app.addPts(50);
@@ -198,6 +198,7 @@ class _LessonScreenState extends State<LessonScreen> {
         if (m != null) earned += int.parse(m.group(1)!);
       }
     }
+    newSticker = app.awardSticker(before: stBefore);
     newBadges = app.checkBadges();
     Future.delayed(Duration(milliseconds: 600), Sfx.coin);
     if (newSticker != null) {

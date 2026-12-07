@@ -600,4 +600,6 @@ const Map<String, Map<String, String>> _t = {
   'Скинути зірки місій?': {'pl': 'Wyzerować gwiazdki misji?', 'ru': 'Сбросить звёзды миссий?', 'en': 'Reset mission stars?'},
   'Усі місії знову стануть непройденими. Бали, нагороди й наліпки залишаться.': {'pl': 'Wszystkie misje znów będą nieukończone. Punkty, nagrody i naklejki zostaną.', 'ru': 'Все миссии снова станут непройденными. Очки, награды и наклейки останутся.', 'en': 'All missions become unfinished again. Points, rewards and stickers stay.'},
   'Так': {'pl': 'Tak', 'ru': 'Да', 'en': 'Yes'},
+  'Do następnej naklejki: {0} {1}': {'uk': 'До наступної наліпки: {0} {1}', 'ru': 'До следующей наклейки: {0} {1}', 'en': 'Next sticker in: {0} {1}'},
+  'Moje naklejki · {0}/9': {'uk': 'Мої наліпки · {0}/9', 'ru': 'Мои наклейки · {0}/9', 'en': 'My stickers · {0}/9'},
 };

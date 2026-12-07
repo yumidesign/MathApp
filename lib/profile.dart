@@ -141,7 +141,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ]),
                   SizedBox(height: 18),
                   // ---------- badges ----------
-                  Text(tr('Moje naklejki · {0}/36', [app.stickersTotal]), style: baloo(26, color: Colors.white)),
+                  Text(tr('Moje naklejki · {0}/9', [app.stickersTotal]), style: baloo(26, color: Colors.white)),
                   SizedBox(height: 6),
                   StickerAlbum(),
                 ]),

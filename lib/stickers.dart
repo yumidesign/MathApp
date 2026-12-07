@@ -68,22 +68,29 @@ List<StickerPack> get stickerPacks => [
 
 StickerPack packById(String id) => stickerPacks.firstWhere((p) => p.id == id, orElse: () => stickerPacks.first);
 
-extension StickerState on AppState {
-  int stickerCount(String pack) => stickers[pack] ?? 0;
-  int get stickersTotal => stickers.values.fold(0, (a, b) => a + b);
+/// Stations needed for each of the 9 stickers. Stickers follow progress, not the pack:
+/// switching the pet shows the same number of stickers from the new pet's pack.
+const stickerMilestones = [1, 3, 6, 10, 15, 20, 26, 33, 40];
 
-  /// Gives the next sticker from the pack of the chosen creature (or any unfinished pack).
-  (StickerPack, int)? awardSticker() {
-    final order = [packById(petKind), ...stickerPacks.where((p) => p.id != petKind)];
-    for (final p in order) {
-      final n = stickerCount(p.id);
-      if (n < p.items.length) {
-        stickers[p.id] = n + 1;
-        save();
-        return (p, n);
-      }
-    }
-    return null;
+extension StickerState on AppState {
+  int get passedStations => stars.values.where((v) => v > 0).length;
+
+  /// How many stickers of the current pet's pack are unlocked.
+  int get stickersHave => dev ? 9 : stickerMilestones.where((m) => passedStations >= m).length;
+  int stickerCount(String pack) => pack == petKind ? stickersHave : 0;
+  int get stickersTotal => stickersHave;
+
+  /// Stations left until the next sticker (0 when all 9 are collected).
+  int get stationsToNextSticker {
+    final n = stickersHave;
+    return n >= 9 ? 0 : stickerMilestones[n] - passedStations;
+  }
+
+  /// Call after a station is recorded: returns the sticker just reached, if any.
+  (StickerPack, int)? awardSticker({required int before}) {
+    final now = stickersHave;
+    if (now <= before) return null;
+    return (packById(petKind), now - 1);
   }
 }
 
@@ -98,41 +105,12 @@ class StickerAlbum extends StatefulWidget {
 }
 
 class _StickerAlbumState extends State<StickerAlbum> {
-  late String _pack = app.petKind;
 
   @override
   Widget build(BuildContext context) {
-    final p = packById(_pack);
+    final p = packById(app.petKind);
     final have = app.stickerCount(p.id);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      SizedBox(
-        height: 44,
-        child: ListView(scrollDirection: Axis.horizontal, children: [
-          for (final pk in stickerPacks)
-            Padding(
-              padding: EdgeInsets.only(right: 8),
-              child: GestureDetector(
-                onTap: () {
-                  Sfx.tap();
-                  setState(() => _pack = pk.id);
-                },
-                child: AnimatedContainer(
-                  duration: Duration(milliseconds: 200),
-                  padding: EdgeInsets.symmetric(horizontal: 12),
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: pk.id == _pack ? pk.color : Colors.white.withValues(alpha: .1),
-                    borderRadius: BorderRadius.circular(99),
-                    border: Border.all(color: pk.id == _pack ? Colors.white : Colors.white24, width: 2),
-                  ),
-                  child: Text('${pk.title} ${app.stickerCount(pk.id)}/9',
-                      style: nunito(14, weight: FontWeight.w900, color: Colors.white)),
-                ),
-              ),
-            ),
-        ]),
-      ),
-      SizedBox(height: 10),
       Container(
         padding: EdgeInsets.all(12),
         decoration: BoxDecoration(
@@ -170,7 +148,7 @@ class _StickerAlbumState extends State<StickerAlbum> {
             ],
           ),
           SizedBox(height: 6),
-          Text(have < 9 ? tr('Nową naklejkę dostajesz za każdą nową zaliczoną stację.') : tr('Cały pak zebrany! 🎉'),
+          Text(have < 9 ? tr('Do następnej naklejki: {0} {1}', [app.stationsToNextSticker, plt(app.stationsToNextSticker, 'misja|misje|misji')]) : tr('Cały pak zebrany! 🎉'),
               textAlign: TextAlign.center, style: nunito(13, weight: FontWeight.w700, color: Colors.white70)),
         ]),
       ),
