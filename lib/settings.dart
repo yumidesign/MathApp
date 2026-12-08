@@ -54,6 +54,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   SizedBox(width: 12),
                   Expanded(child: Text(tr('Ustawienia'), style: baloo(32, color: Colors.white))),
                 ]),
+                if (kLanguageChoice) ...[
                 SizedBox(height: 14),
                 Panel(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -61,6 +62,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     LanguagePicker(dark: false),
                   ]),
                 ),
+                ],
                 SizedBox(height: 12),
                 Panel(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

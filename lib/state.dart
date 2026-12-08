@@ -51,7 +51,10 @@ class AppState extends ChangeNotifier {
   String name = '';
   int age = 0; // 0 = not set
   String petKind = 'lumi', petName = 'Lumi';
-  String lang = _deviceLang();
+  String _lang = _deviceLang();
+  /// Polish only while kLanguageChoice is off; the saved choice is kept for later.
+  String get lang => kLanguageChoice ? _lang : 'pl';
+  set lang(String v) => _lang = v;
   static String _deviceLang() {
     final l = PlatformDispatcher.instance.locale.languageCode;
     return const ['pl', 'uk', 'ru', 'en'].contains(l) ? l : 'pl';
@@ -119,7 +122,7 @@ class AppState extends ChangeNotifier {
         'age': age,
         'petKind': petKind,
         'petName': petName,
-        'lang': lang,
+        'lang': _lang,
         'sound': sound,
         'dev': dev,
         'voice': voice,
@@ -164,7 +167,7 @@ class AppState extends ChangeNotifier {
     age = (j['age'] ?? 0) as int;
     petKind = (j['petKind'] ?? 'lumi') as String;
     petName = (j['petName'] ?? 'Lumi') as String;
-    lang = (j['lang'] ?? _deviceLang()) as String;
+    _lang = (j['lang'] ?? _deviceLang()) as String;
     sound = (j['sound'] ?? true) as bool;
     dev = (j['dev'] ?? false) as bool;
     voice = (j['voice'] ?? true) as bool;
