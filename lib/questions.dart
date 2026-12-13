@@ -63,6 +63,26 @@ class Q {
 
   bool get isChoice => choices != null;
 
+  /// Saved with an unfinished lesson, so the child can continue later.
+  Map<String, dynamic> toJson() => {
+        'key': key, 'ans': ans, 'pre': pre, 'post': post, 'story': story, 'expl': expl,
+        'gr': gridRows, 'gc': gridCols, 'choices': choices, 'visual': visual, 'theory': theory, 'ts': theoryStep,
+      };
+  factory Q.fromJson(Map j) => Q(
+        key: j['key'] as String,
+        ans: (j['ans'] as num).toInt(),
+        pre: (j['pre'] ?? '') as String,
+        post: (j['post'] ?? '') as String,
+        story: j['story'] as String?,
+        expl: (j['expl'] ?? '') as String,
+        gridRows: (j['gr'] as num? ?? 0).toInt(),
+        gridCols: (j['gc'] as num? ?? 0).toInt(),
+        choices: (j['choices'] as List?)?.cast<String>(),
+        visual: j['visual'] as String?,
+        theory: j['theory'] as String?,
+        theoryStep: (j['ts'] as num? ?? 0).toInt(),
+      );
+
   /// Right answer as text for the feedback line.
   String get ansText {
     if (choices == null) return '${ans}';
@@ -216,6 +236,25 @@ class Stage {
   final String? theory; // animated theory topic shown in the intro
   Stage(this.name, this.qs, {this.introTable = 0, this.tip, this.passage, this.passageTitle, this.cards = const [], this.theory});
   bool get hasIntro => introTable > 0 || tip != null || passage != null || theory != null;
+
+  Map<String, dynamic> toJson() => {
+        'name': name, 'it': introTable, 'tip': tip, 'qs': [for (final q in qs) q.toJson()],
+        'passage': passage, 'pt': passageTitle, 'theory': theory,
+        'cards': [for (final c in cards) [c.$1, c.$2, c.$3, c.$4]],
+      };
+  factory Stage.fromJson(Map j) => Stage(
+        j['name'] as String,
+        [for (final q in (j['qs'] as List)) Q.fromJson(q as Map)],
+        introTable: (j['it'] as num? ?? 0).toInt(),
+        tip: j['tip'] as String?,
+        passage: j['passage'] as String?,
+        passageTitle: j['pt'] as String?,
+        theory: j['theory'] as String?,
+        cards: [
+          for (final c in (j['cards'] as List? ?? const []))
+            ((c as List)[0] as String, c[1] as String, c[2] as String, c[3] as String)
+        ],
+      );
 }
 
 class Lesson {

@@ -46,8 +46,8 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     _ambTimer = Timer.periodic(Duration(milliseconds: 3800), (_) {
       if (!mounted || _amb.isAnimating) return;
       final ids = [
-        for (var i = 1; i <= 10; i++) if (app.planetUnlocked(i)) i,
-        for (final p in themePlanets) if (app.planetUnlocked(p.id)) p.id,
+        for (var i = 1; i <= 10; i++) if (app.planetOpen(i)) i,
+        for (final p in themePlanets) if (app.planetOpen(p.id)) p.id,
       ];
       if (ids.isEmpty) return;
       _ambId = ids[_rng.nextInt(ids.length)];
@@ -278,7 +278,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                                 painter: _PathPainter([for (var i = 0; i < 10; i++) _center(i, w)], app.planetsDone, _pulse.value,
                                     branches: [
                                       for (final p in themePlanets)
-                                        (_center(AppState.themeParent[p.id]! - 1, w), _nodePos(p, w), app.planetUnlocked(p.id))
+                                        (_center(AppState.themeParent[p.id]! - 1, w), _nodePos(p, w), app.planetOpen(p.id))
                                     ]),
                               ),
                             ),
@@ -319,7 +319,9 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
 
   List<Widget> _themeNode(Planet p, double w) {
     final c = _nodePos(p, w);
-    final open = app.planetUnlocked(p.id);
+    // look follows real progress; developer mode only lets a locked planet be opened
+    final open = app.planetOpen(p.id);
+    final canTap = app.planetUnlocked(p.id);
     final done = app.planetDone(p.id);
     const size = 88.0;
     final (sc, rot) = _ambXform(p.id);
@@ -354,7 +356,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
         child: GestureDetector(
           onTapUp: (d) {
             HapticFeedback.lightImpact();
-            if (!open) {
+            if (!canTap) {
               final parent = planets[AppState.themeParent[p.id]! - 1];
               ScaffoldMessenger.of(context).showSnackBar(SnackBar(
                 content: Text(tr('Ukończ planetę „{0}”, a otworzy się {1} {2}', [parent.name, p.name, themeEmoji(p.id)]), style: nunito(15, color: Colors.white)),
@@ -371,6 +373,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
           ),
         ),
       ),
+      if (done) Positioned(left: c.dx + size * .22, top: c.dy - size * .5, child: IgnorePointer(child: _DoneBadge(size: 24))),
       Positioned(
         left: c.dx - 70,
         top: c.dy + size / 2 - 6,
@@ -391,7 +394,8 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   List<Widget> _planet(int i, double w, int cur, int stage) {
     final p = planets[i];
     final c = _center(i, w);
-    final unlocked = app.planetUnlocked(p.id);
+    final unlocked = app.planetOpen(p.id); // look follows real progress
+    final canTap = app.planetUnlocked(p.id); // developer mode can still open it
     final done = app.planetDone(p.id);
     final isCur = p.id == cur && !done;
     final size = isCur ? 150.0 : 124.0;
@@ -436,7 +440,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
         child: GestureDetector(
           onTapUp: (d) {
             HapticFeedback.lightImpact();
-            if (!unlocked) {
+            if (!canTap) {
               ScaffoldMessenger.of(context).showSnackBar(SnackBar(
                 content: Text(tr('Najpierw ukończ planetę „{0}”', [planets[i - 1].name]), style: nunito(15, color: Colors.white)),
                 backgroundColor: C.night,
@@ -449,6 +453,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
           child: Transform.rotate(angle: rot, child: Transform.scale(scale: sc, child: Hero(tag: 'planet-${p.id}', child: img))),
         ),
       ),
+      if (done) Positioned(left: c.dx + size * .24, top: c.dy - size * .48, child: IgnorePointer(child: _DoneBadge(size: 30))),
       Positioned(
         left: c.dx - 90,
         top: c.dy + size / 2 - 4,
@@ -704,4 +709,22 @@ class _LabBanner extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Green tick on a finished planet, so passed and not-yet-passed planets differ at a glance.
+class _DoneBadge extends StatelessWidget {
+  final double size;
+  const _DoneBadge({required this.size});
+  @override
+  Widget build(BuildContext context) => Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: C.ok,
+          border: Border.all(color: Colors.white, width: 2),
+          boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .35), blurRadius: 6, offset: Offset(0, 2))],
+        ),
+        child: Icon(Icons.check_rounded, size: size * .62, color: Colors.white),
+      );
 }
