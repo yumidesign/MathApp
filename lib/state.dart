@@ -2,6 +2,7 @@ import 'dart:ui' show PlatformDispatcher;
 import 'dart:convert';
 import 'dart:math';
 import 'i18n.dart';
+import 'world.dart' show petStage;
 
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -357,6 +358,21 @@ class AppState extends ChangeNotifier {
         stars['$p:$st'] = max(starsAt(p, st), 3);
       }
     }
+    save();
+  }
+
+  /// Developer helper: rolls mission progress back so the child is on [planet] again.
+  /// Main planets before it stay passed (3 stars), [planet] and everything after it,
+  /// plus all theme planets, become not passed. Points, rewards and stickers stay.
+  void devRollbackTo(int planet) {
+    stars.clear();
+    for (var p = 1; p < planet; p++) {
+      for (var st = 1; st <= 5; st++) {
+        stars['$p:$st'] = 3;
+      }
+    }
+    petSeen = petStage(planetsDone);
+    seenUnlocks.removeWhere((p) => !planetUnlocked(p));
     save();
   }
 
