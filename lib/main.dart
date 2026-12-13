@@ -9,6 +9,7 @@ import 'pet.dart';
 import 'pet_picker.dart';
 import 'robux.dart';
 import 'planet.dart';
+import 'progress.dart';
 import 'parent.dart';
 import 'profile.dart';
 import 'settings.dart';
@@ -46,6 +47,8 @@ Widget _start() {
       return const JourneyScreen();
     case 'day':
       return const DayScreen();
+    case 'streak':
+      return const StreakScene();
     case 'pets':
       return const PetPickerScreen();
     case 'settings':

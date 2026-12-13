@@ -12,6 +12,7 @@ import 'parent.dart';
 import 'pet.dart';
 import 'planet.dart';
 import 'profile.dart';
+import 'progress.dart';
 import 'robux.dart';
 import 'sound.dart';
 import 'questions.dart';
@@ -21,6 +22,10 @@ import 'widgets.dart';
 import 'world.dart';
 
 const _rowH = 210.0;
+
+/// "New planet!" scene after a theme planet opens. Off for now (Yumi's request): planets
+/// still open and glow on the map, and unseen ones are kept, so turning this back on shows them.
+const kUnlockScene = false;
 
 /// Home = galaxy map. Planet 1 at the bottom, the path climbs up to the Star of Masters.
 class HomeScreen extends StatefulWidget {
@@ -58,6 +63,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
 
   /// Plays the unlock scene for each theme planet that opened since last time.
   Future<void> _showUnlocks() async {
+    if (!kUnlockScene) return;
     final fresh = app.freshUnlocks;
     if (fresh.isEmpty) return;
     // Developer mode opens everything at once: no celebration queue then.
@@ -100,6 +106,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     await Navigator.of(context).push(WarpRoute(page: PlanetScreen(planet: p), origin: origin, glow: p.glow));
     if (!mounted) return;
     await maybeEvolve(context);
+    if (mounted) await maybeShowStreak(context);
     if (mounted) setState(() {});
     await _showUnlocks();
   }
@@ -138,6 +145,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     await Navigator.of(context).push(MaterialPageRoute(builder: (_) => w));
     if (!mounted) return;
     await maybeEvolve(context);
+    if (mounted) await maybeShowStreak(context);
     if (mounted) setState(() {});
     await _showUnlocks();
   }
@@ -181,8 +189,8 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                   GestureDetector(
                     onTap: () => _go(ProfileScreen()),
                     child: Container(
-                      width: 56,
-                      height: 56,
+                      width: 48,
+                      height: 48,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         gradient: RadialGradient(colors: [Color(0xFF6B4FD8), Color(0xFF2B1F6B)]),
@@ -192,68 +200,31 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                       child: ClipOval(child: Image.asset(petAsset(stage), fit: BoxFit.cover)),
                     ),
                   ),
-                  SizedBox(width: 10),
+                  SizedBox(width: 8),
                   Expanded(
                     child: GestureDetector(
                       behavior: HitTestBehavior.opaque,
                       onTap: () => _go(ProfileScreen()),
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text(app.name.isEmpty ? tr('Cześć!') : tr('Cześć, {0}!', [app.name]),
-                          maxLines: 1, overflow: TextOverflow.ellipsis, style: baloo(24, color: Colors.white)),
-                      Text(tr('Dziś: {0}/2 misje{1}', [min(app.todayStations, 2), app.streak() > 1 ? ' · 🔥 ${app.streak()}' : '']),
-                          style: nunito(14, weight: FontWeight.w700, color: Colors.white70)),
+                          maxLines: 1, overflow: TextOverflow.ellipsis, style: baloo(21, color: Colors.white)),
+                      Text(tr('Dziś: {0}/2 misje', [min(app.todayStations, 2)]),
+                          maxLines: 1, overflow: TextOverflow.ellipsis,
+                          style: nunito(13, weight: FontWeight.w700, color: Colors.white70)),
                     ]),
                     ),
                   ),
-                  BalancePill(app.bal),
-                  SizedBox(width: 8),
+                  StreakChip(onTap: () => _go(DayScreen())),
+                  SizedBox(width: 6),
+                  BalancePill(app.bal, hero: true),
+                  SizedBox(width: 6),
                   ParentShield(label: false),
                 ]),
               ),
-              // ---------- robux goal + chest ----------
-              Padding(
-                padding: EdgeInsets.fromLTRB(14, 2, 14, 6),
-                child: Row(children: [
-                  Expanded(
-                    child: GestureDetector(
-                      onTap: () {
-                        HapticFeedback.lightImpact();
-                        _go(RobuxScreen());
-                      },
-                      child: Container(
-                        padding: EdgeInsets.fromLTRB(10, 7, 10, 8),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: .10),
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(color: C.coin.withValues(alpha: .5)),
-                        ),
-                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Row(children: [
-                            Expanded(
-                              child: Text(app.robuxHint(),
-                                  maxLines: 2, overflow: TextOverflow.ellipsis,
-                                  style: nunito(13, weight: FontWeight.w800, color: Colors.white)),
-                            ),
-                            SizedBox(width: 4),
-                            Text(tr('Nagrody ›'), style: nunito(13, weight: FontWeight.w900, color: C.coin)),
-                          ]),
-                          SizedBox(height: 5),
-                          ClipRRect(
-                            borderRadius: BorderRadius.circular(99),
-                            child: LinearProgressIndicator(
-                              value: app.robuxProgress,
-                              minHeight: 10,
-                              backgroundColor: Colors.white.withValues(alpha: .15),
-                              valueColor: AlwaysStoppedAnimation(C.coin),
-                            ),
-                          ),
-                        ]),
-                      ),
-                    ),
-                  ),
-                  SizedBox(width: 12),
-                  _ChestButton(onOpen: () => _openChest(context)),
-                ]),
+              // ---------- rank, rewards track, hint + chest ----------
+              RewardsCard(
+                trailing: _ChestButton(onOpen: () => _openChest(context)),
+                onChanged: () => setState(() {}),
               ),
               // ---------- today ----------
               DayCard(onTap: () => _go(DayScreen())),
