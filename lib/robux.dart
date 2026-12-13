@@ -78,7 +78,9 @@ class ParentShield extends StatelessWidget {
 /// Rewards shop styled like an in-game store: rarity cards, illustrations,
 /// a featured "next reward" banner and category tabs.
 class RobuxScreen extends StatefulWidget {
-  const RobuxScreen({super.key});
+  /// Reward tapped on the home track: if the child can afford it, the exchange dialog opens right away.
+  final Offer? focus;
+  const RobuxScreen({super.key, this.focus});
   @override
   State<RobuxScreen> createState() => _RobuxScreenState();
 }
@@ -86,6 +88,17 @@ class RobuxScreen extends StatefulWidget {
 class _RobuxScreenState extends State<RobuxScreen> with SingleTickerProviderStateMixin {
   late final AnimationController _t = AnimationController(vsync: this, duration: Duration(seconds: 4))..repeat();
   String _tab = 'all';
+
+  @override
+  void initState() {
+    super.initState();
+    final f = widget.focus;
+    if (f != null && f.cost <= app.bal) {
+      Future.delayed(Duration(milliseconds: 560), () {
+        if (mounted) _ask(f);
+      });
+    }
+  }
 
   @override
   void dispose() {
@@ -215,7 +228,7 @@ class _RobuxScreenState extends State<RobuxScreen> with SingleTickerProviderStat
                           Row(children: [
                             CloseBtn(onTap: () => Navigator.of(context).pop(), label: '‹'),
                             Spacer(),
-                            _BalancePill(),
+                            Hero(tag: 'balance', child: Material(type: MaterialType.transparency, child: _BalancePill())),
                             SizedBox(width: 8),
                             ParentShield(),
                           ]),
