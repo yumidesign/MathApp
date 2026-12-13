@@ -23,6 +23,9 @@ class PlanetScreen extends StatefulWidget {
   State<PlanetScreen> createState() => _PlanetScreenState();
 }
 
+/// Grey, still playable: a station the child has not passed yet.
+const _slate = Candy([Color(0xFFB4BED3), Color(0xFF8E9AB4), Color(0xFF6F7B96)], Color(0xFF4A5470), Colors.white);
+
 class _PlanetScreenState extends State<PlanetScreen> with SingleTickerProviderStateMixin {
   late final AnimationController _c = AnimationController(vsync: this, duration: Duration(seconds: 6))..repeat();
 
@@ -139,11 +142,45 @@ class _PlanetScreenState extends State<PlanetScreen> with SingleTickerProviderSt
   }
 
   Widget _station(Planet p, int s) {
-    final unlocked = app.stationUnlocked(p.id, s);
+    // Look follows real progress; developer mode only lets locked stations be tapped.
+    final open = app.stationOpen(p.id, s);
+    final canTap = app.stationUnlocked(p.id, s);
     final stars = app.starsAt(p.id, s);
     final passed = stars > 0;
-    final isNext = unlocked && !passed;
+    final isNext = open && !passed;
+    // only the first playable station gets the ring, so one thing calls for attention
+    final firstNext = isNext && ![for (var x = 1; x < s; x++) x].any((x) => app.stationOpen(p.id, x) && !app.passed(p.id, x));
+    final paused = app.resumeFor(p.id, s) != null && canTap;
     final boss = s == 5;
+    final w = boss ? 76.0 : 66.0;
+    // passed: gold · open but not passed: grey, playable · locked: dark with a lock
+    final Widget node = passed || isNext
+        ? Tactile(
+            candy: passed ? Candy.gold : _slate,
+            onTap: () => _tapStation(p, s),
+            radius: 40,
+            lip: 6,
+            semanticLabel: tr('Stacja {0}: {1}', [s, p.stationName(s)]),
+            child: SizedBox(
+              height: boss ? 70 : 60,
+              child: Center(child: Text(p.stationIcon(s), style: TextStyle(fontSize: boss ? 32 : 26))),
+            ),
+          )
+        : GestureDetector(
+            onTap: () => canTap ? _tapStation(p, s) : _lockedHint(p, s),
+            child: Semantics(
+              label: tr('Stacja {0}: {1}', [s, p.stationName(s)]),
+              child: Container(
+                height: (boss ? 70 : 60) + 6,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(40),
+                  color: Colors.white.withValues(alpha: .06),
+                  border: Border.all(color: Colors.white.withValues(alpha: .14), width: 1.5),
+                ),
+                child: Center(child: Text('🔒', style: TextStyle(fontSize: boss ? 26 : 22, color: Colors.white.withValues(alpha: .7)))),
+              ),
+            ),
+          );
     return Padding(
       padding: EdgeInsets.only(bottom: 4),
       child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
@@ -161,49 +198,51 @@ class _PlanetScreenState extends State<PlanetScreen> with SingleTickerProviderSt
                   borderRadius: BorderRadius.circular(3),
                 )),
               ),
-            Positioned(
-              top: 0,
-              child: SizedBox(
-                width: boss ? 76 : 66,
-                child: Tactile(
-                  candy: !unlocked
-                      ? Candy.porcelain
-                      : passed
-                          ? Candy.gold
-                          : (boss ? Candy.red : Candy.purple),
-                  onTap: unlocked
-                      ? () {
-                          HapticFeedback.lightImpact();
-                          _open(buildStation(p, s));
-                        }
-                      : null,
-                  radius: 40,
-                  lip: 6,
-                  semanticLabel: tr('Stacja {0}: {1}', [s, p.stationName(s)]),
-                  child: SizedBox(
-                    height: boss ? 70 : 60,
-                    child: Center(
-                      child: Text(unlocked ? p.stationIcon(s) : '🔒', style: TextStyle(fontSize: boss ? 32 : 26)),
+            // soft ring around the station to play next
+            if (firstNext)
+              Positioned(
+                top: -5,
+                child: AnimatedBuilder(
+                  animation: _c,
+                  builder: (_, __) => Container(
+                    width: w + 10,
+                    height: (boss ? 70 : 60) + 16,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(46),
+                      border: Border.all(color: C.coin.withValues(alpha: .55 + .35 * sin(_c.value * 6 * pi)), width: 2.5),
                     ),
                   ),
                 ),
               ),
-            ),
+            Positioned(top: 0, child: SizedBox(width: w, child: node)),
+            if (passed)
+              Positioned(
+                top: -2,
+                right: boss ? 2 : 6,
+                child: Container(
+                  width: 24,
+                  height: 24,
+                  decoration: BoxDecoration(shape: BoxShape.circle, color: C.ok, border: Border.all(color: Colors.white, width: 2)),
+                  child: Icon(Icons.check_rounded, size: 15, color: Colors.white),
+                ),
+              ),
           ]),
         ),
         SizedBox(width: 10),
         Expanded(
           child: Opacity(
-            opacity: unlocked ? 1 : .5,
+            opacity: open ? 1 : .45,
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(boss ? tr('Boss planety') : p.stationName(s), style: baloo(24, color: Colors.white)),
               Text(
                   passed
-                      ? tr('Zaliczone · możesz poprawić gwiazdki')
-                      : isNext
-                          ? (boss ? tr('Potrzebujesz 80%, żeby polecieć dalej') : (p.isLab ? tr('Animowana teoria + 8 zadań') : p.isTheme && s == 1 ? tr('Najpierw przeczytaj tekst') : tr('Następna misja · około 8 minut')))
-                          : tr('Zablokowane'),
-                  style: nunito(14, weight: FontWeight.w700, color: isNext ? C.coin : Colors.white60)),
+                      ? (paused ? tr('▶ Dokończ misję') : tr('Zaliczone · możesz poprawić gwiazdki'))
+                      : paused
+                          ? tr('▶ Dokończ misję')
+                          : isNext
+                              ? (boss ? tr('Potrzebujesz 80%, żeby polecieć dalej') : (p.isLab ? tr('Animowana teoria + 8 zadań') : p.isTheme && s == 1 ? tr('Najpierw przeczytaj tekst') : tr('Następna misja · około 8 minut')))
+                              : tr('Zablokowane'),
+                  style: nunito(14, weight: FontWeight.w700, color: isNext || paused ? C.coin : Colors.white60)),
               SizedBox(height: 2),
               Text(List.generate(3, (i) => i < stars ? '★' : '☆').join(' '),
                   style: TextStyle(fontSize: 18, color: stars > 0 ? C.coin : Colors.white38, letterSpacing: 2)),
@@ -212,5 +251,21 @@ class _PlanetScreenState extends State<PlanetScreen> with SingleTickerProviderSt
         ),
       ]),
     );
+  }
+
+  void _tapStation(Planet p, int s) {
+    HapticFeedback.lightImpact();
+    _open(buildStation(p, s));
+  }
+
+  void _lockedHint(Planet p, int s) {
+    HapticFeedback.lightImpact();
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text(
+          p.isLab && s == 5 ? tr('Najpierw zalicz 4 pierwsze misje') : tr('Najpierw zalicz poprzednią misję'),
+          style: nunito(15, color: Colors.white)),
+      backgroundColor: C.night,
+      behavior: SnackBarBehavior.floating,
+    ));
   }
 }

@@ -432,6 +432,25 @@ class _ParentScreenState extends State<ParentScreen> {
             }, kind: BtnKind.secondary, expand: true, cyrillic: true),
           if (app.dev) ...[
             SizedBox(height: 8),
+            Btn(tr('Повернути прогрес до планети…'), () async {
+              final n = await showDialog<int>(
+                context: context,
+                builder: (c) => SimpleDialog(
+                  title: Text(tr('З якої планети продовжити?')),
+                  children: [
+                    for (var p = 1; p <= 10; p++)
+                      SimpleDialogOption(
+                        onPressed: () => Navigator.pop(c, p),
+                        child: Text(tr('Планета {0}', [p]), style: nunito(16, weight: FontWeight.w700)),
+                      ),
+                  ],
+                ),
+              );
+              if (n != null) setState(() => app.devRollbackTo(n));
+            }, kind: BtnKind.secondary, expand: true, cyrillic: true),
+          ],
+          if (app.dev) ...[
+            SizedBox(height: 8),
             Btn(tr('Скинути зірки місій'), () async {
               final ok = await showDialog<bool>(
                 context: context,

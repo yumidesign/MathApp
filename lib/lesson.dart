@@ -49,6 +49,80 @@ class _LessonScreenState extends State<LessonScreen> {
   Stage? get stage => si < stages.length ? stages[si] : null;
   Q get q => stage!.qs[qi];
 
+  /// Missions (not free training or previews) keep their place, so the child can
+  /// close the app or the lesson and continue later from the same question.
+  bool get _resumable => widget.lesson.station > 0 && !widget.skipIntro;
+  bool resumed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final r = _resumable ? app.resumeFor(widget.lesson.planet, widget.lesson.station) : null;
+    if (r != null) _restore(r);
+  }
+
+  void _restore(Map<String, dynamic> r) {
+    try {
+      final st = [for (final x in r['stages'] as List) Stage.fromJson(x as Map)];
+      final w = [for (final x in (r['wrong'] as List? ?? const [])) Q.fromJson(x as Map)];
+      final s0 = (r['si'] as num).toInt(), q0 = (r['qi'] as num).toInt();
+      if (st.isEmpty || s0 < 0 || s0 > st.length || (s0 < st.length && (q0 < 0 || q0 >= st[s0].qs.length))) {
+        throw FormatException('bad resume');
+      }
+      stages
+        ..clear()
+        ..addAll(st);
+      wrong
+        ..clear()
+        ..addAll(w);
+      si = s0;
+      qi = s0 < st.length ? q0 : 0;
+      review = r['review'] == true;
+      firstOk = (r['firstOk'] as num? ?? 0).toInt();
+      firstBad = (r['firstBad'] as num? ?? 0).toInt();
+      ok = (r['ok'] as num? ?? 0).toInt();
+      bad = (r['bad'] as num? ?? 0).toInt();
+      earned = (r['earned'] as num? ?? 0).toInt();
+      showIntro = qi == 0;
+      resumed = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || finished) return;
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(tr('▶ Kontynuujesz misję od miejsca, w którym była przerwana'), style: nunito(15, color: Colors.white)),
+          backgroundColor: C.night,
+          behavior: SnackBarBehavior.floating,
+          duration: Duration(seconds: 3),
+        ));
+      });
+      // Every question was answered before closing: go straight to the fix-up round or the result.
+      if (stage == null) _reviewOrEnd();
+    } catch (_) {
+      app.resume = null;
+      app.save();
+    }
+  }
+
+  /// Saves where the child is now: [s]/[q] is the next question to answer.
+  void _saveResume(int s, int q) {
+    if (!_resumable || finished) return;
+    app.resume = {
+      'planet': widget.lesson.planet,
+      'station': widget.lesson.station,
+      'stages': [for (final x in stages) x.toJson()],
+      'wrong': [for (final x in wrong) x.toJson()],
+      'si': s,
+      'qi': q,
+      'review': review,
+      'firstOk': firstOk,
+      'firstBad': firstBad,
+      'ok': ok,
+      'bad': bad,
+      'earned': earned,
+      'day': today(),
+    };
+    app.save();
+  }
+
   @override
   void dispose() {
     _auto?.cancel();
@@ -122,6 +196,9 @@ class _LessonScreenState extends State<LessonScreen> {
     } else {
       app.save();
     }
+    // Remember the place right away: the next question is where the child continues.
+    final last = qi + 1 >= stage!.qs.length;
+    _saveResume(last ? si + 1 : si, last ? 0 : qi + 1);
     if (correct) {
       _auto?.cancel();
       _auto = Timer(Duration(milliseconds: question.isChoice ? 1300 : 900), () {
@@ -142,6 +219,7 @@ class _LessonScreenState extends State<LessonScreen> {
         showIntro = true;
       }
       if (stage == null) _reviewOrEnd();
+      if (!finished) _saveResume(si, qi);
     });
   }
 
@@ -171,6 +249,7 @@ class _LessonScreenState extends State<LessonScreen> {
 
   void _finish() {
     finished = true;
+    if (_resumable) app.resume = null;
     final d = app.day();
     final l = widget.lesson;
     final stBefore = app.stickersHave;

@@ -2,6 +2,7 @@ import 'dart:ui' show PlatformDispatcher;
 import 'dart:convert';
 import 'dart:math';
 import 'i18n.dart';
+import 'world.dart' show petStage;
 
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -100,6 +101,9 @@ class AppState extends ChangeNotifier {
   bool onboarded = false;
   Map<String, int> stars = {}; // 'planet:station' -> best stars (0 = not passed)
   int petSeen = 0; // last pet stage the child has seen (for the evolution scene)
+  /// Unfinished mission (planet, station, questions and position), so the child
+  /// can continue where she stopped. Null when nothing is in progress.
+  Map<String, dynamic>? resume;
   List<String> badges = [];
   String chestDay = '';
   Map<String, int> anomalyGems = {}; // day -> gems earned in anomaly game
@@ -160,6 +164,7 @@ class AppState extends ChangeNotifier {
         'onboarded': onboarded,
         'stars': stars,
         'petSeen': petSeen,
+        'resume': resume,
       };
 
   void fromJson(Map j) {
@@ -215,6 +220,7 @@ class AppState extends ChangeNotifier {
     onboarded = j['onboarded'] == true;
     stars = ((j['stars'] ?? {}) as Map).map((k, v) => MapEntry(k as String, (v as num).toInt()));
     petSeen = (j['petSeen'] ?? 0) as int;
+    resume = j['resume'] is Map ? Map<String, dynamic>.from(j['resume'] as Map) : null;
     badges = ((j['badges'] ?? []) as List).map((e) => e as String).toList();
     chestDay = (j['chestDay'] ?? '') as String;
     anomalyGems = ((j['anomalyGems'] ?? {}) as Map).map((k, v) => MapEntry(k as String, (v as num).toInt()));
@@ -287,7 +293,10 @@ class AppState extends ChangeNotifier {
   /// Math planets 1..10 unlock one after another. Theme planets (11+) unlock
   /// as math planets are finished: Las is open from the start, then one more per math planet.
   /// Theme planets (11+) branch off a math planet and open when that planet is finished.
-  bool planetUnlocked(int p) => dev || p == 19 ? true : (p > 10 ? planetDone(themeParent[p] ?? 1) : p <= currentPlanet);
+  bool planetUnlocked(int p) => dev || planetOpen(p);
+  /// Whether the planet is open by the child's real progress (developer mode ignored).
+  /// Used for the look: locked planets stay grey with a lock even in developer mode.
+  bool planetOpen(int p) => p == 19 || (p > 10 ? planetDone(themeParent[p] ?? 1) : p <= currentPlanet);
   static const themeParent = {19: 1, 11: 1, 12: 2, 15: 3, 13: 4, 14: 5, 16: 6, 17: 7, 18: 8};
   int get themesDone => [for (final p in themeParent.keys) if (planetDone(p)) p].length;
 
@@ -330,9 +339,17 @@ class AppState extends ChangeNotifier {
   int get okTotal => days.values.fold(0, (a, d) => a + d.ok);
   int get lessonsTotal => days.values.fold(0, (a, d) => a + d.st);
   int get minutesTotal => days.values.fold(0, (a, d) => a + d.min);
-  bool stationUnlocked(int p, int s) =>
-      dev ||
-      planetUnlocked(p) && (p == 19 ? (s < 5 || [1, 2, 3, 4].every((x) => passed(p, x))) : (s == 1 || passed(p, s - 1)));
+  bool stationUnlocked(int p, int s) => dev || stationOpen(p, s);
+  /// Whether the station is open by real progress (developer mode ignored).
+  bool stationOpen(int p, int s) =>
+      planetOpen(p) && (p == 19 ? (s < 5 || [1, 2, 3, 4].every((x) => passed(p, x))) : (s == 1 || passed(p, s - 1)));
+
+  /// The saved unfinished mission for planet [p], station [s], or null.
+  Map<String, dynamic>? resumeFor(int p, int s) {
+    final r = resume;
+    if (r == null || r['planet'] != p || r['station'] != s) return null;
+    return r;
+  }
   int planetStars(int p) => [for (var s = 1; s <= 5; s++) starsAt(p, s)].fold(0, (a, b) => a + b);
 
   /// Records a finished station. Returns (stars, passedNow, firstPass, planetFinished).
@@ -360,11 +377,28 @@ class AppState extends ChangeNotifier {
     save();
   }
 
+  /// Developer helper: rolls mission progress back so the child is on [planet] again.
+  /// Main planets before it stay passed (3 stars), [planet] and everything after it,
+  /// plus all theme planets, become not passed. Points, rewards and stickers stay.
+  void devRollbackTo(int planet) {
+    stars.clear();
+    for (var p = 1; p < planet; p++) {
+      for (var st = 1; st <= 5; st++) {
+        stars['$p:$st'] = 3;
+      }
+    }
+    petSeen = petStage(planetsDone);
+    seenUnlocks.removeWhere((p) => !planetOpen(p));
+    resume = null;
+    save();
+  }
+
   /// Developer helper: clears mission stars (points, rewards and stickers stay).
   void devResetStars() {
     stars.clear();
     petSeen = 0;
     seenUnlocks.clear();
+    resume = null;
     save();
   }
 
