@@ -6,16 +6,14 @@ import 'tokens.dart';
 /// How a creature leaves its egg: every planet has its own material and rhythm.
 enum HatchStyle { crystal, sun, blossom }
 
-/// A biome of the Home planet with its egg and creature. Positions are fractions of the planet
-/// picture and come from tools/home_world (layout.json).
+/// A biome of the Home planet with its egg and creature. Positions are fractions of the Home picture.
 class Biome {
   final String id, planet, sound;
   final HatchStyle style;
   final Offset egg; // where the egg touches the ground
-  final Rect layer; // area covered by the frozen / bloom layers
   final Color light;
   final Duration incubation; // experimental, to be balanced
-  const Biome(this.id, this.planet, this.sound, this.style, this.egg, this.layer, this.light, this.incubation);
+  const Biome(this.id, this.planet, this.sound, this.style, this.egg, this.light, this.incubation);
 
   String art(String part) => 'assets/lost_worlds/${id}_$part.webp';
   String get creature => switch (style) {
@@ -30,14 +28,20 @@ class Biome {
       };
 }
 
-const homeArt = 'assets/lost_worlds/home.webp', orionArt = 'assets/lost_worlds/orion.webp';
-const homeAspect = 1.5; // height / width of the planet picture
-const orionSpot = Offset(0.5054, 0.3753);
+// Art cut from the approved screens and from the Orion evolution sheet v3.1 (never redrawn).
+const _dir = 'assets/lost_worlds';
+const homeArt = '$_dir/home.webp', skyArt = '$_dir/sky.webp', welcomeArt = '$_dir/welcome.webp', storyArt = '$_dir/story.webp';
+const birthArt = '$_dir/birth.webp', shellArt = '$_dir/shell_front.webp', universeArt = '$_dir/universe.webp', tetraArt = '$_dir/tetra.webp';
+const orionBaby = '$_dir/orion_baby.webp', orionYoung = '$_dir/orion_young.webp';
+const introFilm = '$_dir/birth_of_the_universe.mp4';
+const homeAspect = 1960 / 952; // height / width of the Home picture
+const homeTop = .15, homeBottom = .72; // where the island starts and ends in the picture
+const orionSpot = Offset(.375, .553);
 
 const biomes = [
-  Biome('tetra', 'Tetra · 4', 'smok', HatchStyle.crystal, Offset(0.2377, 0.4634), Rect.fromLTRB(0.0, 0.1866, 0.5109, 0.6413), OT.highlight, Duration(hours: 2)),
-  Biome('triomi', 'Triomi · 3', 'lumi', HatchStyle.blossom, Offset(0.4329, 0.6474), Rect.fromLTRB(0.1349, 0.4403, 0.7302, 0.8145), OT.magic, Duration(minutes: 30)),
-  Biome('deca', 'Deca · 10', 'lis', HatchStyle.sun, Offset(0.7504, 0.4167), Rect.fromLTRB(0.4705, 0.1457, 1.0, 0.5974), OT.reward, Duration(hours: 6)),
+  Biome('tetra', 'Tetra · 4', 'smok', HatchStyle.crystal, Offset(.148, .533), OT.highlight, Duration(hours: 2)),
+  Biome('triomi', 'Triomi · 3', 'lumi', HatchStyle.blossom, Offset(.857, .530), OT.magic, Duration(minutes: 30)),
+  Biome('deca', 'Deca · 10', 'lis', HatchStyle.sun, Offset(.612, .522), OT.reward, Duration(hours: 6)),
 ];
 
 Biome biomeById(String id) => biomes.firstWhere((b) => b.id == id);

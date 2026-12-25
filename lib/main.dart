@@ -6,6 +6,7 @@ import 'home.dart';
 import 'lesson.dart';
 import 'lost_worlds/home_screen.dart';
 import 'lost_worlds/incubation.dart';
+import 'lost_worlds/intro.dart';
 import 'lost_worlds/worlds.dart';
 import 'onboarding.dart';
 import 'pet.dart';
@@ -76,9 +77,14 @@ Widget _start() {
     for (final (i, id) in ['tetra', 'triomi', 'deca'].indexed) {
       s.place(id, biomeById(id).incubation, startAt: double.tryParse(at[i]) ?? 0);
     }
-    return Scaffold(resizeToAvoidBottomInset: false, body: HomePlanetScreen(store: s));
+    s.finishIntro('');
+    return Scaffold(resizeToAvoidBottomInset: false, body: LostWorldsApp(store: s));
   }
-  return Scaffold(resizeToAvoidBottomInset: false, body: HomePlanetScreen(store: home));
+  // `?intro=welcome|film|story|birth` starts the opening at that step, without saving
+  for (final step in IntroStep.values) {
+    if (q['intro'] == step.name) return Scaffold(resizeToAvoidBottomInset: false, body: IntroFlow(start: step, onDone: (_) {}));
+  }
+  return Scaffold(resizeToAvoidBottomInset: false, body: LostWorldsApp(store: home));
 }
 
 class TabliczkaApp extends StatelessWidget {

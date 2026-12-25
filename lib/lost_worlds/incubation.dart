@@ -38,6 +38,8 @@ class HomeStore extends ChangeNotifier {
   HomeStore({int Function()? clock}) : _clock = clock ?? (() => DateTime.now().millisecondsSinceEpoch);
 
   final List<Incubation> eggs = [];
+  bool introDone = false; // the opening story is shown once
+  String orion = 'Orion'; // the name the child gave
   int _latest = 0; // the clock never runs backwards, even if the device time is changed
   SharedPreferences? _prefs;
 
@@ -55,7 +57,7 @@ class HomeStore extends ChangeNotifier {
     }
   }
 
-  String dump() => jsonEncode({'eggs': [for (final e in eggs) e.toJson()], 'latest': _latest});
+  String dump() => jsonEncode({'eggs': [for (final e in eggs) e.toJson()], 'latest': _latest, 'intro': introDone, 'orion': orion});
   void restore(String s) {
     final j = jsonDecode(s) as Map;
     final loaded = [for (final e in j['eggs'] as List) Incubation.fromJson(e as Map)];
@@ -63,6 +65,8 @@ class HomeStore extends ChangeNotifier {
       ..clear()
       ..addAll(loaded);
     _latest = (j['latest'] as num).toInt();
+    introDone = j['intro'] == true;
+    orion = (j['orion'] ?? 'Orion') as String;
   }
 
   void _save() {
@@ -95,6 +99,12 @@ class HomeStore extends ChangeNotifier {
     _save();
   }
 
+  void finishIntro(String name) {
+    introDone = true;
+    if (name.trim().isNotEmpty) orion = name.trim();
+    _save();
+  }
+
   // ---- preview tools (prototype only) ----
 
   /// Moves every unhatched egg forward by [part] of its own duration.
@@ -105,9 +115,8 @@ class HomeStore extends ChangeNotifier {
     _save();
   }
 
-  void clear() {
-    eggs.clear();
-    _latest = 0;
+  void replayIntro() {
+    introDone = false;
     _save();
   }
 }

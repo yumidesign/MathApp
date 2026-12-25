@@ -50,6 +50,17 @@ void main() {
     expect(s.of('tetra')!.progress(s.now), .5);
   });
 
+  test('the opening is shown once and keeps the name', () {
+    expect(s.introDone, isFalse);
+    s.finishIntro(' Luna ');
+    final again = HomeStore(clock: () => now)..restore(s.dump());
+    expect(again.introDone, isTrue);
+    expect(again.orion, 'Luna');
+    again.replayIntro();
+    again.finishIntro('  ');
+    expect(again.orion, 'Luna');
+  });
+
   test('the same egg is placed once', () {
     s.place('tetra', const Duration(hours: 2));
     s.place('tetra', const Duration(hours: 1));

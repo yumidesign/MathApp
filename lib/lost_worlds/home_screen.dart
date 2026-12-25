@@ -7,12 +7,14 @@ import 'package:flutter/services.dart';
 
 import '../i18n.dart';
 import '../sound.dart';
-import '../state.dart';
 import 'egg_view.dart';
 import 'hatching.dart';
 import 'incubation.dart';
+import 'intro.dart';
 import 'name_sheet.dart';
 import 'tokens.dart';
+import 'ui.dart';
+import 'universe.dart';
 import 'worlds.dart';
 
 /// Preview buttons that move time forward. Switch off before the app reaches children.
@@ -27,11 +29,43 @@ void seedPrototype(HomeStore s) {
   }
 }
 
+/// The new concept from first launch on: the opening story, then the tabs.
+class LostWorldsApp extends StatefulWidget {
+  final HomeStore store;
+  const LostWorldsApp({super.key, required this.store});
+  @override
+  State<LostWorldsApp> createState() => _LostWorldsAppState();
+}
+
+class _LostWorldsAppState extends State<LostWorldsApp> {
+  int _tab = 0;
+
+  void _go(int i) {
+    if (i == _tab) return;
+    if (i > 1) return soon(context, i == 2 ? tr('Przyjaciele') : tr('Nagrody'));
+    setState(() => _tab = i);
+  }
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: widget.store,
+        builder: (context, _) => AnimatedSwitcher(
+          duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : OT.sheet,
+          child: !widget.store.introDone
+              ? IntroFlow(key: const ValueKey('intro'), onDone: widget.store.finishIntro)
+              : _tab == 0
+                  ? HomePlanetScreen(key: const ValueKey('home'), store: widget.store, onTab: _go)
+                  : UniverseScreen(key: const ValueKey('universe'), store: widget.store, onTab: _go),
+        ),
+      );
+}
+
 /// Home: the planet itself is the incubator. Eggs stand in their native biomes, each with its own
 /// countdown; a ready egg waits for a tap, then the camera flies in and it hatches on the spot.
 class HomePlanetScreen extends StatefulWidget {
   final HomeStore store;
-  const HomePlanetScreen({super.key, required this.store});
+  final ValueChanged<int>? onTab;
+  const HomePlanetScreen({super.key, required this.store, this.onTab});
   @override
   State<HomePlanetScreen> createState() => _HomePlanetScreenState();
 }
@@ -47,6 +81,7 @@ class _HomePlanetScreenState extends State<HomePlanetScreen> with TickerProvider
   String? _tapped; // egg whose state name is shown for a moment
   Timer? _tapTimer;
   int _beat = 0;
+  final _petted = ValueNotifier(0); // Orion hops when the child cares for it
 
   HomeStore get store => widget.store;
   bool get _calm => MediaQuery.disableAnimationsOf(context);
@@ -66,7 +101,7 @@ class _HomePlanetScreenState extends State<HomePlanetScreen> with TickerProvider
     _calm ? _idle.stop() : _idle.repeat();
     precacheImage(const AssetImage(homeArt), context);
     for (final b in biomes) {
-      for (final p in ['0', '1', '2', 'ice', 'light', 'crack1', 'crack2', 'frozen', 'bloom']) {
+      for (final p in ['0', '1', '2', 'ice', 'light', 'crack1', 'crack2']) {
         precacheImage(AssetImage(b.art(p)), context);
       }
     }
@@ -87,6 +122,7 @@ class _HomePlanetScreenState extends State<HomePlanetScreen> with TickerProvider
     _camera.dispose();
     _scene.dispose();
     _piece?.dispose();
+    _petted.dispose();
     super.dispose();
   }
 
@@ -190,12 +226,12 @@ class _HomePlanetScreenState extends State<HomePlanetScreen> with TickerProvider
     return Material(
       color: OT.space,
       child: Stack(fit: StackFit.expand, children: [
-        // night sky in the violet key of the new concept
-        Image.asset('assets/img/space_bg.webp', fit: BoxFit.cover, excludeFromSemantics: true, color: const Color(0xFF6F5FC4), colorBlendMode: BlendMode.modulate, opacity: const AlwaysStoppedAnimation(.75)),
+        const Sky(),
         LayoutBuilder(builder: (context, box) {
-          final top = pad.top + 44, bottom = pad.bottom + 56.0; // the picture has empty margins, so it may reach under the bars
-          final w = [box.maxWidth, (box.maxHeight - top - bottom) / homeAspect, 560.0].reduce(min);
-          final rect = Rect.fromLTWH((box.maxWidth - w) / 2, top + (box.maxHeight - top - bottom - w * homeAspect) / 2 + w * .05, w, w * homeAspect);
+          // the island stands between the top bar and the tiles, as large as the screen allows
+          final top = pad.top + 72, bottom = pad.bottom + 74 + 104, room = box.maxHeight - top - bottom;
+          final w = [box.maxWidth, room / ((homeBottom - homeTop) * homeAspect) * 1.12, 560.0].reduce(min), h = w * homeAspect;
+          final rect = Rect.fromLTWH((box.maxWidth - w) / 2, top + room / 2 - h * (homeTop + homeBottom) / 2, w, h);
           return _world(rect, box.biggest);
         }),
         // interface: steps aside while the camera is away
@@ -205,9 +241,28 @@ class _HomePlanetScreenState extends State<HomePlanetScreen> with TickerProvider
             opacity: cine ? 0 : 1,
             duration: OT.change,
             child: Stack(children: [
-              Positioned(left: OT.s16, right: OT.s16, top: pad.top + OT.s8, child: const _TopBar()),
-              if (kPreviewTools) Positioned(right: OT.s16, top: pad.top + 64, child: _PreviewTools(store: store)),
-              Positioned(left: 0, right: 0, bottom: 0, child: _BottomNav(bottom: pad.bottom)),
+              Positioned(left: OT.s16, right: OT.s16, top: pad.top + OT.s8, child: const TopBar()),
+              if (kPreviewTools) Positioned(left: OT.s16 + 6, top: pad.top + 76, child: _PreviewTools(store: store)),
+              Positioned(
+                left: OT.s16, right: OT.s16, bottom: pad.bottom + 74 + OT.s12,
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 480),
+                    child: Row(children: [
+                      for (final (i, (icon, label)) in [
+                        (Icons.favorite_border_rounded, tr('Pogłaszcz')),
+                        (Icons.spa_outlined, tr('Dekoruj')),
+                        (Icons.layers_outlined, tr('Buduj')),
+                        (Icons.event_available_outlined, tr('Misje')),
+                      ].indexed) ...[
+                        if (i > 0) const SizedBox(width: OT.s8 + 2),
+                        Expanded(child: OTile(icon, label, onTap: () => i == 0 ? _petted.value++ : soon(context, label))),
+                      ],
+                    ]),
+                  ),
+                ),
+              ),
+              Positioned(left: 0, right: 0, bottom: 0, child: BottomNav(index: 0, onTap: widget.onTab ?? (_) {})),
             ]),
           ),
         ),
@@ -237,8 +292,10 @@ class _HomePlanetScreenState extends State<HomePlanetScreen> with TickerProvider
             final to = Offset(screen.width / 2, screen.height * .44);
             final s = 1 + (2.35 + .15 * _scene.value - 1) * k;
             final at = Offset.lerp(from, to, k)!;
+            // on a phone the picture always covers the screen, also when the camera is near its edge
+            final dx = r.left < 1 ? min(-r.left * s, max(screen.width - r.right * s, at.dx - from.dx * s)) : at.dx - from.dx * s;
             m = Matrix4.identity()
-              ..translateByDouble(at.dx - from.dx * s, at.dy - from.dy * s + float * (1 - k), 0, 1)
+              ..translateByDouble(dx, at.dy - from.dy * s + float * (1 - k), 0, 1)
               ..scaleByDouble(s, s, 1, 1);
           }
           return Transform(transform: m, child: _planet(r, k));
@@ -250,16 +307,8 @@ class _HomePlanetScreenState extends State<HomePlanetScreen> with TickerProvider
     final eggs = [for (final e in store.eggs) (biomeById(e.planet), e)]..sort((a, b) => a.$1.egg.dy.compareTo(b.$1.egg.dy));
     final active = eggs.where((e) => e.$1 == _focus);
     return Stack(clipBehavior: Clip.none, children: [
-      Positioned.fromRect(rect: r, child: const Art(homeArt)),
-      for (final (b, e) in eggs)
-        Positioned.fromRect(
-          rect: Rect.fromLTRB(r.left + b.layer.left * r.width, r.top + b.layer.top * r.height, r.left + b.layer.right * r.width, r.top + b.layer.bottom * r.height),
-          child: _eased(b, e, now, (p) => Stack(fit: StackFit.expand, children: [
-                Art(b.art('frozen'), opacity: EggLook(p).frost),
-                Art(b.art('bloom'), opacity: EggLook(p).bloom),
-              ])),
-        ),
-      _spot(r, orionSpot, .25, .97, _Orion(idle: _idle.value)),
+      Positioned.fromRect(rect: r, child: _island(r)),
+      standing(r, orionSpot, .27, 760 / 725, _Orion(idle: _idle.value, name: store.orion, petted: _petted)),
       for (final (b, e) in eggs)
         if (b != _focus) _inhabitant(r, b, e, now),
       // the rest of the planet dims behind the hatching egg
@@ -283,7 +332,18 @@ class _HomePlanetScreenState extends State<HomePlanetScreen> with TickerProvider
     ]);
   }
 
+  /// Her island; on wide screens its edges melt into the sky.
+  Widget _island(Rect r) => r.left < 1
+      ? const Art(homeArt)
+      : ShaderMask(
+          blendMode: BlendMode.dstIn,
+          shaderCallback: (b) =>
+              const LinearGradient(colors: [Colors.transparent, Colors.white, Colors.white, Colors.transparent], stops: [0, .06, .94, 1]).createShader(b),
+          child: const Art(homeArt));
+
   static const screenPad = 400.0;
+
+  static const _eggSize = .29; // of the picture's width
 
   /// Progress that glides to its new value when it jumps (after a pause or with preview tools).
   Widget _eased(Biome b, Incubation e, int now, Widget Function(double p) build) => TweenAnimationBuilder<double>(
@@ -301,7 +361,7 @@ class _HomePlanetScreenState extends State<HomePlanetScreen> with TickerProvider
 
   Widget _inhabitant(Rect r, Biome b, Incubation e, int now) {
     final p = e.progress(now), ready = !e.hatched && p >= 1, playing = _hatching && b == _focus;
-    final s = r.width * .31;
+    final s = r.width * _eggSize;
     final phase = (_idle.value + b.egg.dx) % 1;
     final showUi = _focus == null;
     final still = _calm;
@@ -309,7 +369,8 @@ class _HomePlanetScreenState extends State<HomePlanetScreen> with TickerProvider
       Positioned(
         left: r.left + b.egg.dx * r.width - s * .42,
         top: r.top + b.egg.dy * r.height - s * .13,
-        child: IgnorePointer(child: GroundShadow(width: s * .84)),
+        // a frozen egg cools the ground around it
+        child: IgnorePointer(child: GroundShadow(width: s * .84, color: Color.lerp(const Color(0xB0120C40), OT.ice.withValues(alpha: .75), e.hatched ? 0 : EggLook(p).frost)!)),
       ),
       if (ready && !playing)
         Positioned(
@@ -319,7 +380,7 @@ class _HomePlanetScreenState extends State<HomePlanetScreen> with TickerProvider
               child: GroundShadow(width: s * 1.2, color: OT.reward.withValues(alpha: .55 + (still ? 0 : .3 * sin(phase * 4 * pi))))),
         ),
       _spot(
-        r, b.egg, .31, .94,
+        r, b.egg, _eggSize, .94,
         playing
             ? HatchScene(biome: b, t: _scene.value, piece: _piece)
             : e.hatched
@@ -335,9 +396,8 @@ class _HomePlanetScreenState extends State<HomePlanetScreen> with TickerProvider
       ),
       if (!playing && !_naming)
         Positioned(
-          left: r.left + b.egg.dx * r.width - 80,
+          left: (r.left + b.egg.dx * r.width - 80).clamp(OT.s4 - 34, max(0.0, MediaQuery.sizeOf(context).width - 160 + 34 - OT.s4)).toDouble(),
           width: 160,
-          bottom: null,
           top: r.top + b.egg.dy * r.height - s * .94 + s * _topOf(b, e, p) - 64,
           height: 64,
           child: IgnorePointer(
@@ -407,21 +467,25 @@ class NameTag extends StatelessWidget {
       );
 }
 
+/// Hatchling Orion from the approved sheet.
 class _Orion extends StatelessWidget {
   final double idle;
-  const _Orion({required this.idle});
+  final String name;
+  final ValueNotifier<int> petted;
+  const _Orion({required this.idle, required this.name, required this.petted});
   @override
   Widget build(BuildContext context) => Stack(clipBehavior: Clip.none, children: [
-        Positioned.fill(top: null, bottom: -6, child: LayoutBuilder(builder: (_, b) => Center(child: GroundShadow(width: b.maxWidth * .8)))),
+        Positioned.fill(top: null, bottom: -12, child: LayoutBuilder(builder: (_, b) => Center(child: GroundShadow(width: b.maxWidth * .95, color: const Color(0xC0120C40))))),
         Positioned.fill(
           child: Semantics(
             button: true,
-            label: 'Orion',
+            label: name,
             child: _Pressable(
               hop: true,
+              also: petted,
               onTap: () => Sfx.pet('kot'),
               child: Transform.scale(
-                  scaleY: 1 + sin(idle * 2 * pi) * .016, scaleX: 1 - sin(idle * 2 * pi) * .008, alignment: Alignment.bottomCenter, child: const Art(orionArt)),
+                  scaleY: 1 + sin(idle * 2 * pi) * .016, scaleX: 1 - sin(idle * 2 * pi) * .008, alignment: Alignment.bottomCenter, child: const Art(orionBaby)),
             ),
           ),
         ),
@@ -433,7 +497,8 @@ class _Pressable extends StatefulWidget {
   final Widget child;
   final VoidCallback onTap;
   final bool hop;
-  const _Pressable({required this.child, required this.onTap, this.hop = false});
+  final Listenable? also; // the same reaction, started by a button elsewhere
+  const _Pressable({required this.child, required this.onTap, this.hop = false, this.also});
   @override
   State<_Pressable> createState() => _PressableState();
 }
@@ -442,7 +507,19 @@ class _PressableState extends State<_Pressable> with SingleTickerProviderStateMi
   bool _down = false;
   late final _hop = AnimationController(vsync: this, duration: const Duration(milliseconds: 520));
   @override
+  void initState() {
+    super.initState();
+    widget.also?.addListener(_react);
+  }
+
+  void _react() {
+    if (widget.hop && !MediaQuery.disableAnimationsOf(context)) _hop.forward(from: 0);
+    widget.onTap();
+  }
+
+  @override
   void dispose() {
+    widget.also?.removeListener(_react);
     _hop.dispose();
     super.dispose();
   }
@@ -453,10 +530,7 @@ class _PressableState extends State<_Pressable> with SingleTickerProviderStateMi
         onTapDown: (_) => setState(() => _down = true),
         onTapCancel: () => setState(() => _down = false),
         onTapUp: (_) => setState(() => _down = false),
-        onTap: () {
-          if (widget.hop && !MediaQuery.disableAnimationsOf(context)) _hop.forward(from: 0);
-          widget.onTap();
-        },
+        onTap: _react,
         child: AnimatedBuilder(
           animation: _hop,
           builder: (_, child) => Transform.translate(offset: Offset(0, -16 * sin(Curves.easeOut.transform(_hop.value) * pi)), child: child),
@@ -465,123 +539,35 @@ class _PressableState extends State<_Pressable> with SingleTickerProviderStateMi
       );
 }
 
-class _TopBar extends StatelessWidget {
-  const _TopBar();
-  @override
-  Widget build(BuildContext context) => Row(children: [
-        Semantics(
-          label: tr('Profil'),
-          child: Container(
-            width: OT.target,
-            height: OT.target,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: OT.elevated,
-              border: Border.all(color: OT.highlight, width: 2),
-              image: const DecorationImage(image: AssetImage('assets/lost_worlds/avatar.webp'), fit: BoxFit.cover),
-            ),
-          ),
-        ),
-        const SizedBox(width: OT.s8),
-        Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-          Text(tr('Poziom {0}', [app.rank]), style: OT.caption()),
-          const SizedBox(height: OT.s4),
-          EggProgressBar(value: app.rankProgress, color: OT.action, height: 6, width: 72),
-        ]),
-        const Spacer(),
-        _Resource(icon: Icons.bolt_rounded, color: OT.energy, value: app.bal, label: tr('Kosmiczna energia')),
-        const SizedBox(width: OT.s8),
-        _Resource(icon: Icons.star_rounded, color: OT.reward, value: app.totalStars, label: tr('Złote gwiazdki')),
-      ]);
-}
-
-class _Resource extends StatelessWidget {
-  final IconData icon;
-  final Color color;
-  final int value;
-  final String label;
-  const _Resource({required this.icon, required this.color, required this.value, required this.label});
-  @override
-  Widget build(BuildContext context) => Semantics(
-        label: '$label: $value',
-        excludeSemantics: true,
-        child: Container(
-          height: 36,
-          padding: const EdgeInsets.fromLTRB(OT.s8, 0, OT.s12, 0),
-          decoration: BoxDecoration(color: OT.surface, borderRadius: BorderRadius.circular(OT.rFull), border: Border.all(color: OT.border)),
-          child: Row(mainAxisSize: MainAxisSize.min, children: [
-            Icon(icon, size: 20, color: color),
-            const SizedBox(width: OT.s4),
-            Text('$value', style: OT.caption().copyWith(fontSize: 14)),
-          ]),
-        ),
-      );
-}
-
+/// One small button, so that the picture stays as designed.
 class _PreviewTools extends StatelessWidget {
   final HomeStore store;
   const _PreviewTools({required this.store});
   @override
-  Widget build(BuildContext context) {
-    Widget b(IconData i, String label, VoidCallback f) => TextButton.icon(
-        onPressed: f,
-        style: TextButton.styleFrom(foregroundColor: OT.text, minimumSize: const Size(OT.target, OT.target), padding: const EdgeInsets.symmetric(horizontal: OT.s12)),
-        icon: Icon(i, size: 18, color: OT.highlight),
-        label: Text(label, style: OT.caption()));
-    return Container(
-      decoration: BoxDecoration(color: OT.surface.withValues(alpha: .8), borderRadius: BorderRadius.circular(OT.r20)),
-      child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-        b(Icons.fast_forward_rounded, 'Demo +25%', () => store.skip(.25)),
-        if (store.eggs.any((e) => e.hatched))
-          b(Icons.replay_rounded, 'Od nowa', () {
-            store.clear();
-            seedPrototype(store);
-          }),
-      ]),
-    );
-  }
-}
-
-class _BottomNav extends StatelessWidget {
-  final double bottom;
-  const _BottomNav({required this.bottom});
-  @override
-  Widget build(BuildContext context) {
-    final tabs = [(Icons.home_rounded, tr('Dom')), (Icons.public_rounded, tr('Wszechświat')), (Icons.pets_rounded, tr('Przyjaciele')), (Icons.card_giftcard_rounded, tr('Nagrody'))];
-    return Container(
-      padding: EdgeInsets.fromLTRB(OT.s8, OT.s8, OT.s8, bottom + OT.s8),
-      decoration: const BoxDecoration(color: OT.surface, border: Border(top: BorderSide(color: OT.border)), borderRadius: BorderRadius.vertical(top: Radius.circular(OT.r28))),
-      child: Row(children: [
-        for (final (i, (icon, label)) in tabs.indexed)
-          Expanded(
-            child: Semantics(
-              button: true,
-              selected: i == 0,
-              child: InkWell(
-                borderRadius: BorderRadius.circular(OT.r20),
-                onTap: i == 0
-                    ? null
-                    : () => ScaffoldMessenger.maybeOf(context)
-                      ?..hideCurrentSnackBar()
-                      ..showSnackBar(SnackBar(
-                        backgroundColor: OT.elevated,
-                        behavior: SnackBarBehavior.floating,
-                        margin: const EdgeInsets.fromLTRB(OT.s16, 0, OT.s16, OT.s12),
-                        duration: const Duration(seconds: 2),
-                        content: Text(tr('„{0}” powstanie w następnym kroku.', [label]), style: OT.body()),
-                      )),
-                child: SizedBox(
-                  height: 56,
-                  child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                    Icon(icon, size: 26, color: i == 0 ? OT.highlight : OT.textMuted),
-                    const SizedBox(height: 2),
-                    FittedBox(child: Text(label, style: OT.caption(i == 0 ? OT.text : OT.textMuted))),
-                  ]),
-                ),
-              ),
-            ),
-          ),
-      ]),
-    );
-  }
+  Widget build(BuildContext context) => PopupMenuButton<VoidCallback>(
+        tooltip: 'Demo',
+        color: OT.elevated,
+        onSelected: (f) => f(),
+        itemBuilder: (_) => [
+          for (final (icon, label, f) in <(IconData, String, VoidCallback)>[
+            (Icons.fast_forward_rounded, 'Przyspiesz jajka o 25%', () => store.skip(.25)),
+            (Icons.replay_rounded, 'Jajka od nowa', () {
+              store.eggs.clear();
+              seedPrototype(store);
+            }),
+            (Icons.movie_outlined, 'Pokaż wstęp jeszcze raz', store.replayIntro),
+          ])
+            PopupMenuItem(value: f, child: Row(children: [Icon(icon, color: OT.highlight), const SizedBox(width: OT.s12), Text(label, style: OT.body())])),
+        ],
+        child: Container(
+          height: 32,
+          padding: const EdgeInsets.symmetric(horizontal: OT.s12),
+          decoration: BoxDecoration(color: OT.surface.withValues(alpha: .8), borderRadius: BorderRadius.circular(OT.rFull), border: Border.all(color: OT.border)),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            const Icon(Icons.fast_forward_rounded, size: 18, color: OT.highlight),
+            const SizedBox(width: OT.s4),
+            Text('Demo', style: OT.caption()),
+          ]),
+        ),
+      );
 }

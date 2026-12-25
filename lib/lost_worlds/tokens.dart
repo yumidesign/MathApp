@@ -1,25 +1,30 @@
 import 'package:flutter/material.dart';
 
-/// Design tokens of "oomi — The Lost Worlds" (spec v1.0, section 27).
+/// Design tokens of "oomi — The Lost Worlds", sampled from Yumi's approved screens.
 /// Semantic names only: screens never use raw hex values.
 abstract final class OT {
   // surfaces
-  static const space = Color(0xFF0C0D20);
-  static const surface = Color(0xFF191A36);
-  static const elevated = Color(0xFF292747);
-  static const border = Color(0xFF494461);
+  static const space = Color(0xFF0A0A30);
+  static const surface = Color(0xFF18134B);
+  static const elevated = Color(0xFF2A2068);
+  static const border = Color(0xFF5B45A8);
   // text
   static const text = Color(0xFFF1EEFF);
-  static const textMuted = Color(0xFF9291B0);
-  static const onAccent = Color(0xFF17142E); // dark ink on lavender, mint and gold
+  static const textMuted = Color(0xFFB9B1E3);
+  static const onAccent = Color(0xFF1B1259); // dark ink on lavender, mint and gold
   // meaning
-  static const action = Color(0xFFA18AF4);
-  static const highlight = Color(0xFFC6A6FF);
+  static const action = Color(0xFF8A55F2);
+  static const highlight = Color(0xFFD893FA);
   static const energy = Color(0xFF8DDCD4);
-  static const reward = Color(0xFFFFD58A);
-  static const magic = Color(0xFFED9CBF);
-  static const locked = Color(0xFF676681);
+  static const reward = Color(0xFFFFC94A);
+  static const magic = Color(0xFFF08BD8);
+  static const locked = Color(0xFF7A72A8);
   static const ice = Color(0xFFBFE0FF);
+
+  // main button and outlined tiles
+  static const button = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFC17AFB), Color(0xFF8E5AF4), Color(0xFF7345EC), Color(0xFF8A58F2)], stops: [0, .3, .78, 1]);
+  static const buttonEdge = Color(0xFFEBC6FF);
+  static const line = Color(0xFF9A63E8);
 
   // spacing
   static const s4 = 4.0, s8 = 8.0, s12 = 12.0, s16 = 16.0, s24 = 24.0, s32 = 32.0, s48 = 48.0;
