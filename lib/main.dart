@@ -4,6 +4,9 @@ import 'theory.dart';
 import 'daily.dart';
 import 'home.dart';
 import 'lesson.dart';
+import 'lost_worlds/home_screen.dart';
+import 'lost_worlds/incubation.dart';
+import 'lost_worlds/worlds.dart';
 import 'onboarding.dart';
 import 'pet.dart';
 import 'pet_picker.dart';
@@ -21,6 +24,8 @@ import 'world.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await app.load();
+  await home.load();
+  if (home.eggs.isEmpty) seedPrototype(home);
   runApp(const TabliczkaApp());
 }
 
@@ -64,7 +69,16 @@ Widget _start() {
       if (b != null) app.bal = b; // in memory only, for viewing
       return const RobuxScreen();
   }
-  return app.onboarded ? const HomeScreen() : const OnboardingScreen();
+  if (q['preview'] == 'old') return app.onboarded ? const HomeScreen() : const OnboardingScreen();
+  // `?eggs=.1,.6,1` shows tetra, triomi and deca at the given progress, without saving
+  if (q['eggs']?.split(',') case final at? when at.length == 3) {
+    final s = HomeStore();
+    for (final (i, id) in ['tetra', 'triomi', 'deca'].indexed) {
+      s.place(id, biomeById(id).incubation, startAt: double.tryParse(at[i]) ?? 0);
+    }
+    return Scaffold(resizeToAvoidBottomInset: false, body: HomePlanetScreen(store: s));
+  }
+  return Scaffold(resizeToAvoidBottomInset: false, body: HomePlanetScreen(store: home));
 }
 
 class TabliczkaApp extends StatelessWidget {
@@ -74,10 +88,13 @@ class TabliczkaApp extends StatelessWidget {
         listenable: app,
         builder: (context, _) => MaterialApp(
         key: ValueKey(app.lang),
-        title: 'Lumi',
+        title: 'oomi',
         debugShowCheckedModeBanner: false,
         theme: appTheme(),
-        builder: (context, child) => SpaceBackground(child: child ?? const SizedBox.shrink()),
+        // screens of the first concept bring their own animated sky
+        builder: (context, child) => Uri.base.queryParameters.containsKey('preview')
+            ? SpaceBackground(child: child ?? const SizedBox.shrink())
+            : child ?? const SizedBox.shrink(),
         home: _start(),
       ),
       );

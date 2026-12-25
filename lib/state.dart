@@ -45,7 +45,7 @@ class Offer {
 }
 
 class AppState extends ChangeNotifier {
-  static const _key = 'mathrobux_exp'; // separate progress from the stable version
+  static const _key = 'oomi_lost_worlds'; // separate progress from both versions of the first concept
   final _rng = Random();
 
   String name = '';
