@@ -17,37 +17,37 @@ void main() {
   });
 
   test('eggs incubate independently, also while the app is closed', () {
-    s.place('tetra', const Duration(hours: 2));
-    s.place('deca', const Duration(hours: 6));
+    s.place('crystal', const Duration(hours: 2));
+    s.place('sun', const Duration(hours: 6));
     final saved = s.dump();
     now += 3 * hour;
     final later = HomeStore(clock: () => now)..restore(saved);
-    expect(later.of('tetra')!.state(later.now), EggState.ready);
-    expect(later.of('tetra')!.remainingMs(later.now), 0);
-    expect(later.of('deca')!.progress(later.now), .5);
+    expect(later.of('crystal')!.state(later.now), EggState.ready);
+    expect(later.of('crystal')!.remainingMs(later.now), 0);
+    expect(later.of('sun')!.progress(later.now), .5);
   });
 
   test('a ready egg waits for the tap and never hatches by itself', () {
-    s.place('tetra', const Duration(hours: 2));
-    expect(s.hatch('tetra', defaultName: 'A'), isFalse);
+    s.place('crystal', const Duration(hours: 2));
+    expect(s.hatch('crystal', defaultName: 'A'), isFalse);
     now += 24 * 365 * hour;
-    expect(s.of('tetra')!.hatched, isFalse);
+    expect(s.of('crystal')!.hatched, isFalse);
     expect(s.anyIncubating, isFalse);
-    expect(s.hatch('tetra', defaultName: 'A'), isTrue);
-    s.rename('tetra', '  ');
-    expect(s.of('tetra')!.name, 'A');
-    s.rename('tetra', ' Iskra ');
+    expect(s.hatch('crystal', defaultName: 'A'), isTrue);
+    s.rename('crystal', '  ');
+    expect(s.of('crystal')!.name, 'A');
+    s.rename('crystal', ' Iskra ');
     final again = HomeStore(clock: () => now)..restore(s.dump());
-    expect(again.of('tetra')!.hatched, isTrue);
-    expect(again.of('tetra')!.name, 'Iskra');
+    expect(again.of('crystal')!.hatched, isTrue);
+    expect(again.of('crystal')!.name, 'Iskra');
   });
 
   test('moving the device clock back does not undo progress', () {
-    s.place('tetra', const Duration(hours: 2));
+    s.place('crystal', const Duration(hours: 2));
     now += hour;
-    expect(s.of('tetra')!.progress(s.now), .5);
+    expect(s.of('crystal')!.progress(s.now), .5);
     now -= 5 * hour;
-    expect(s.of('tetra')!.progress(s.now), .5);
+    expect(s.of('crystal')!.progress(s.now), .5);
   });
 
   test('the opening is shown once and keeps the name', () {
@@ -62,8 +62,8 @@ void main() {
   });
 
   test('the same egg is placed once', () {
-    s.place('tetra', const Duration(hours: 2));
-    s.place('tetra', const Duration(hours: 1));
+    s.place('crystal', const Duration(hours: 2));
+    s.place('crystal', const Duration(hours: 1));
     expect(s.eggs.length, 1);
   });
 }

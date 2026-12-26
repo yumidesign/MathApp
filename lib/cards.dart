@@ -152,7 +152,7 @@ class _FactCardsState extends State<FactCards> {
         child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
           Text(title, textAlign: TextAlign.center, style: baloo(24, color: col[1])),
           SizedBox(height: 10),
-          Text(text, textAlign: TextAlign.center, style: nunito(17, weight: FontWeight.w700).copyWith(height: 1.35)),
+          Text(text, textAlign: TextAlign.center, style: nunito(17, weight: FontWeight.w700, color: C.onLight).copyWith(height: 1.35)),
         ]),
       );
 }

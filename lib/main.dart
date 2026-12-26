@@ -26,7 +26,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await app.load();
   await home.load();
-  if (home.eggs.isEmpty) seedPrototype(home);
+  syncEggs(home);
   runApp(const TabliczkaApp());
 }
 
@@ -71,10 +71,20 @@ Widget _start() {
       return const RobuxScreen();
   }
   if (q['preview'] == 'old') return app.onboarded ? const HomeScreen() : const OnboardingScreen();
-  // `?eggs=.1,.6,1` shows tetra, triomi and deca at the given progress, without saving
+  if (int.tryParse(q['done'] ?? '') case final n? when n > 0 && !_seeded) {
+    _seeded = true; // the app rebuilds this on every change: seed once
+    for (final id in AppState.journey.take(n)) {
+      for (var i = 1; i <= 5; i++) {
+        app.stars['$id:$i'] = 3; // in memory only
+      }
+    }
+    app.petSeen = orionStageAt(app.planetsDone);
+  }
+  // `?done=3` starts with that many rescued planets and `?eggs=.1,.6,1` shows the crystal, star and sun
+  // eggs at the given progress; both without saving
   if (q['eggs']?.split(',') case final at? when at.length == 3) {
     final s = HomeStore();
-    for (final (i, id) in ['tetra', 'triomi', 'deca'].indexed) {
+    for (final (i, id) in ['crystal', 'star', 'sun'].indexed) {
       s.place(id, biomeById(id).incubation, startAt: double.tryParse(at[i]) ?? 0);
     }
     s.finishIntro('');
@@ -87,6 +97,8 @@ Widget _start() {
   return Scaffold(resizeToAvoidBottomInset: false, body: LostWorldsApp(store: home));
 }
 
+bool _seeded = false;
+
 class TabliczkaApp extends StatelessWidget {
   const TabliczkaApp({super.key});
   @override
@@ -97,10 +109,7 @@ class TabliczkaApp extends StatelessWidget {
         title: 'oomi',
         debugShowCheckedModeBanner: false,
         theme: appTheme(),
-        // screens of the first concept bring their own animated sky
-        builder: (context, child) => Uri.base.queryParameters.containsKey('preview')
-            ? SpaceBackground(child: child ?? const SizedBox.shrink())
-            : child ?? const SizedBox.shrink(),
+        builder: (context, child) => SpaceBackground(child: child ?? const SizedBox.shrink()),
         home: _start(),
       ),
       );

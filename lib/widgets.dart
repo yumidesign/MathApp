@@ -14,13 +14,15 @@ import 'theme.dart';
 
 class Candy {
   final List<Color> body;
-  final Color lip, text;
-  const Candy(this.body, this.lip, this.text);
-  static const red = Candy([Color(0xFFFF8466), Color(0xFFFF4E31), Color(0xFFE5381C)], Color(0xFFA9260F), Colors.white);
-  static const green = Candy([Color(0xFF5BE39A), Color(0xFF25BD6A), Color(0xFF179654)], Color(0xFF0F6B3A), Colors.white);
-  static const purple = Candy([Color(0xFFA48CFF), Color(0xFF7C5CFF), Color(0xFF5C3EE0)], Color(0xFF3F2AA3), Colors.white);
-  static const gold = Candy([Color(0xFFFFE68A), Color(0xFFFFC928), Color(0xFFE8A200)], Color(0xFFA26C00), C.ink);
-  static const porcelain = Candy([Color(0xFFFFFFFF), Color(0xFFF3F6FB), Color(0xFFE3EAF4)], Color(0xFFAEBCD0), C.ink);
+  final Color edge, glow, text;
+  const Candy(this.body, this.edge, this.glow, this.text);
+  /// Main action: the violet pill of the approved screens.
+  static const red = Candy([Color(0xFFC17AFB), Color(0xFF8E5AF4), Color(0xFF7345EC)], Color(0xFFEBC6FF), Color(0x998A55F2), Colors.white);
+  static const purple = red;
+  static const green = Candy([Color(0xFF5FE0A6), Color(0xFF2FB985), Color(0xFF1F9A78)], Color(0xFFC4FFE4), Color(0x6635C08C), Colors.white);
+  static const wrong = Candy([Color(0xFFF58BB8), Color(0xFFD9578F), Color(0xFFB53C7B)], Color(0xFFFFD0E2), Color(0x55D9578F), Colors.white);
+  static const gold = Candy([Color(0xFFFFE68A), Color(0xFFFFC94A), Color(0xFFF0A92E)], Color(0xFFFFF3C4), Color(0x66FFC94A), C.onLight);
+  static const porcelain = Candy([Color(0xFF2E2472), Color(0xFF221A5C), Color(0xFF1C154F)], Color(0xFF9A63E8), Color(0x00000000), C.ink);
 }
 
 const e1 = [
@@ -117,33 +119,12 @@ class _TactileState extends State<Tactile> with TickerProviderStateMixin {
                       decoration: BoxDecoration(
                         borderRadius: r,
                         gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: c.body),
-                        boxShadow: [
-                          BoxShadow(color: c.lip, offset: Offset(0, lip)),
-                          BoxShadow(
-                              color: Colors.black.withValues(alpha: .28 * (1 - .5 * p)),
-                              offset: Offset(0, lip + 6 - 4 * p),
-                              blurRadius: max(2, 16 - 8 * p)),
-                        ],
+                        border: Border.all(color: c.edge, width: 1.6),
+                        boxShadow: [BoxShadow(color: c.glow, blurRadius: 16 - 6 * p)],
                       ),
                       child: ClipRRect(
                         borderRadius: r,
                         child: Stack(children: [
-                          Positioned(
-                            left: 6,
-                            right: 6,
-                            top: 3,
-                            height: 18,
-                            child: DecoratedBox(
-                              decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(max(4, widget.radius - 4)),
-                                gradient: LinearGradient(
-                                  begin: Alignment.topCenter,
-                                  end: Alignment.bottomCenter,
-                                  colors: [Colors.white.withValues(alpha: .55), Colors.white.withValues(alpha: 0)],
-                                ),
-                              ),
-                            ),
-                          ),
                           if (_ripple.isAnimating)
                             Positioned.fill(
                               child: CustomPaint(painter: _RipplePainter(_at, Curves.easeOut.transform(_ripple.value))),
@@ -201,9 +182,7 @@ class Btn extends StatelessWidget {
     final text = Text(
       label,
       textAlign: TextAlign.center,
-      style: nunito(18, weight: FontWeight.w800, color: candy.text).copyWith(
-        shadows: candy.text == Colors.white ? [Shadow(color: candy.lip, offset: Offset(0, 1.5))] : null,
-      ),
+      style: nunito(18, weight: FontWeight.w800, color: candy.text),
     );
     final b = Tactile(
       candy: candy,
@@ -218,7 +197,7 @@ class Btn extends StatelessWidget {
   }
 }
 
-/// Porcelain card.
+/// Dark card with a thin violet outline.
 class Panel extends StatelessWidget {
   final Widget child;
   final Color color;
@@ -232,12 +211,8 @@ class Panel extends StatelessWidget {
       padding: padding,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(22),
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: white ? [Color(0xFFFFFFFF), Color(0xFFEEF3FA)] : [Color.lerp(color, Colors.white, .3)!, color],
-        ),
-        boxShadow: e1,
+        color: white ? color.withValues(alpha: .92) : color,
+        border: Border.all(color: white ? Color(0xFF9A63E8) : Color(0xFF9A63E8).withValues(alpha: .45), width: white ? 1.5 : 1),
       ),
       child: child,
     );
@@ -257,7 +232,7 @@ class Keypad extends StatelessWidget {
       child: Padding(
         padding: EdgeInsets.fromLTRB(5, 3, 5, 5),
         child: Tactile(
-          candy: go ? Candy.green : Candy.porcelain,
+          candy: go ? Candy.red : Candy.porcelain,
           onTap: () => onKey(k),
           radius: 18,
           lip: 5,
@@ -269,9 +244,7 @@ class Keypad extends StatelessWidget {
               child: FittedBox(
                 fit: BoxFit.scaleDown,
                 child: Text(label,
-                    style: baloo(go && label.length > 2 ? 24 : 32, color: go ? Colors.white : C.ink).copyWith(
-                      shadows: [Shadow(color: go ? Candy.green.lip : Colors.white, offset: Offset(0, 1.5))],
-                    )),
+                    style: baloo(go && label.length > 2 ? 24 : 32, color: C.ink)),
               ),
             ),
           ),
@@ -305,12 +278,12 @@ class CloseBtn extends StatelessWidget {
         child: Tactile(
           candy: Candy.porcelain,
           onTap: onTap,
-          radius: 14,
-          lip: 4,
+          radius: 23,
+          lip: 2,
           semanticLabel: label == '✕' ? tr('Zamknij') : tr('Wstecz'),
           child: SizedBox(
             height: 42,
-            child: Center(child: Text(label, style: nunito(label == '✕' ? 18 : 28, weight: FontWeight.w800, height: 1))),
+            child: Icon(label == '✕' ? Icons.close_rounded : Icons.chevron_left_rounded, color: C.ink, size: 28),
           ),
         ),
       );
@@ -320,11 +293,12 @@ class CloseBtn extends StatelessWidget {
 // Gold coin
 // ============================================================================
 
+/// Cosmic energy: the points of the app, drawn as in the approved screens.
 class CoinIcon extends StatelessWidget {
   final double size;
   const CoinIcon({super.key, this.size = 26});
   @override
-  Widget build(BuildContext context) => CustomPaint(size: Size.square(size), painter: CoinPainter());
+  Widget build(BuildContext context) => Image.asset('assets/lost_worlds/bolt.webp', width: size, height: size, excludeFromSemantics: true);
 }
 
 class CoinPainter extends CustomPainter {
@@ -405,19 +379,13 @@ class BalancePill extends StatelessWidget {
   }
 
   Widget _pill() => Container(
-        padding: EdgeInsets.fromLTRB(5, 5, 10, 5),
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-              begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Colors.white, Color(0xFFE9EFF7)]),
-          borderRadius: BorderRadius.circular(99),
-          boxShadow: e1,
-        ),
+        height: 40,
+        padding: EdgeInsets.symmetric(horizontal: 12),
+        decoration: BoxDecoration(color: C.card, borderRadius: BorderRadius.circular(99), border: Border.all(color: Color(0xFF9A63E8), width: 1.5)),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
-          CoinIcon(size: 28),
+          Image.asset('assets/lost_worlds/bolt.webp', height: 22),
           SizedBox(width: 6),
-          Text('${points}', style: nunito(17, weight: FontWeight.w800)),
-          SizedBox(width: 4),
-          Text('›', style: nunito(17, weight: FontWeight.w900, color: C.coinDark)),
+          Text('${points}', style: nunito(16, weight: FontWeight.w800)),
         ]),
       );
 }
@@ -642,23 +610,13 @@ class Shake extends StatelessWidget {
       );
 }
 
-/// Deep space photo background with a gentle dark veil.
+/// The night sky of the new concept, behind every screen.
 class SpaceBackground extends StatelessWidget {
   final Widget child;
   const SpaceBackground({super.key, required this.child});
   @override
   Widget build(BuildContext context) => Stack(fit: StackFit.expand, children: [
-        ColoredBox(color: Color(0xFF070D1E)),
-        Image.asset('assets/img/space_bg.webp', fit: BoxFit.cover),
-        DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [Color(0x33070D1E), Color(0x00070D1E), Color(0x66070D1E)],
-            ),
-          ),
-        ),
+        Image.asset('assets/lost_worlds/sky.webp', fit: BoxFit.cover, excludeFromSemantics: true),
         child,
       ]);
 }

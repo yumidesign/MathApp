@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../i18n.dart';
+import '../profile.dart';
+import '../progress.dart' show openShop;
 import '../sound.dart';
 import '../state.dart';
 import 'tokens.dart';
@@ -173,9 +175,12 @@ class NameField extends StatelessWidget {
 class TopBar extends StatelessWidget {
   const TopBar({super.key});
   @override
-  Widget build(BuildContext context) => Row(children: [
-        Semantics(
+  Widget build(BuildContext context) => ListenableBuilder(listenable: app, builder: (context, _) => _bar(context));
+
+  Widget _bar(BuildContext context) => Row(children: [
+        Press(
           label: tr('Profil'),
+          onTap: () => Navigator.of(context).push(softRoute(context, const ProfileScreen())),
           child: Container(
             width: 60,
             height: 60,
@@ -203,7 +208,18 @@ class TopBar extends StatelessWidget {
           ),
         ]),
         const Spacer(),
-        Container(
+        const ResourcePill(),
+      ]);
+}
+
+/// Energy (points) and stars; opens the rewards.
+class ResourcePill extends StatelessWidget {
+  const ResourcePill({super.key});
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(listenable: app, builder: (context, _) => Press(
+        label: tr('Kosmiczna energia: {0}, gwiazdki: {1}', [app.bal, app.totalStars]),
+        onTap: () => openShop(context),
+        child: SizedBox(height: OT.target, child: Center(child: Container(
           height: 36,
           padding: const EdgeInsets.symmetric(horizontal: OT.s12),
           decoration: BoxDecoration(color: OT.surface, borderRadius: BorderRadius.circular(OT.rFull), border: Border.all(color: OT.line, width: 1.5)),
@@ -212,8 +228,8 @@ class TopBar extends StatelessWidget {
             const SizedBox(width: OT.s12),
             _res('star', app.totalStars, tr('Złote gwiazdki')),
           ]),
-        ),
-      ]);
+        ))),
+      ));
 
   Widget _res(String art, int value, String label) => Semantics(
         label: '$label: $value',
@@ -300,7 +316,9 @@ class _RingedPlanet extends CustomPainter {
 }
 
 /// An honest note for the parts of the prototype that are not built yet.
-void soon(BuildContext context, String what) => ScaffoldMessenger.maybeOf(context)
+void soon(BuildContext context, String what) => hint(context, tr('„{0}” powstanie w następnym kroku.', [what]));
+
+void hint(BuildContext context, String text) => ScaffoldMessenger.maybeOf(context)
   ?..hideCurrentSnackBar()
   ..showSnackBar(SnackBar(
     backgroundColor: OT.elevated,
@@ -308,8 +326,68 @@ void soon(BuildContext context, String what) => ScaffoldMessenger.maybeOf(contex
     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(OT.r20), side: const BorderSide(color: OT.line)),
     margin: const EdgeInsets.fromLTRB(OT.s16, 0, OT.s16, OT.s12),
     duration: const Duration(seconds: 2),
-    content: Text(tr('„{0}” powstanie w następnym kroku.', [what]), style: OT.body()),
+    content: Text(text, style: OT.body()),
   ));
+
+/// Screens grow softly out of the one below.
+Route<T> softRoute<T>(BuildContext context, Widget screen) => PageRouteBuilder<T>(
+      transitionDuration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : OT.sheet,
+      reverseTransitionDuration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : OT.change,
+      pageBuilder: (_, __, ___) => screen,
+      transitionsBuilder: (_, a, __, child) {
+        final c = CurvedAnimation(parent: a, curve: OT.easeOut);
+        return FadeTransition(opacity: c, child: ScaleTransition(scale: Tween(begin: .96, end: 1.0).animate(c), child: child));
+      },
+    );
+
+/// Outlined card.
+class OCard extends StatelessWidget {
+  final Widget child;
+  final EdgeInsets padding;
+  const OCard({super.key, required this.child, this.padding = const EdgeInsets.all(OT.s12)});
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: padding,
+        decoration: BoxDecoration(color: OT.surface.withValues(alpha: .92), borderRadius: BorderRadius.circular(OT.r20), border: Border.all(color: OT.line, width: 1.5)),
+        child: child,
+      );
+}
+
+/// Progress in the main style.
+class OBar extends StatelessWidget {
+  final double value, height;
+  const OBar(this.value, {super.key, this.height = 14});
+  @override
+  Widget build(BuildContext context) => Container(
+        height: height,
+        padding: const EdgeInsets.all(2),
+        decoration: BoxDecoration(color: OT.space, borderRadius: BorderRadius.circular(OT.rFull), border: Border.all(color: OT.line)),
+        alignment: Alignment.centerLeft,
+        child: value <= 0
+            ? null
+            : FractionallySizedBox(
+                widthFactor: value.clamp(.08, 1.0).toDouble(),
+                child: Container(decoration: BoxDecoration(gradient: OT.button, borderRadius: BorderRadius.circular(OT.rFull)))),
+      );
+}
+
+/// The app's words next to Orion: a light bubble, as in the approved screens.
+class Bubble extends StatelessWidget {
+  final String title, text;
+  const Bubble(this.title, this.text, {super.key});
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: OT.s16, vertical: OT.s8 + 2),
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFF3E9FF), Color(0xFFDCC8FB)]),
+          borderRadius: BorderRadius.only(topLeft: Radius.circular(18), topRight: Radius.circular(18), bottomRight: Radius.circular(18), bottomLeft: Radius.circular(4)),
+        ),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+          Text(title, style: OT.label(OT.onAccent).copyWith(fontSize: 15, height: 1.25)),
+          Text(text, style: OT.body(OT.onAccent).copyWith(fontSize: 14, height: 1.25)),
+        ]),
+      );
+}
 
 /// The night sky behind every screen.
 class Sky extends StatelessWidget {

@@ -33,7 +33,7 @@ class Incubation {
 
 /// Everything that lives on the Home planet.
 class HomeStore extends ChangeNotifier {
-  static const _key = 'oomi_lost_worlds_home';
+  static const _key = 'oomi_lost_worlds_home_2';
   final int Function() _clock;
   HomeStore({int Function()? clock}) : _clock = clock ?? (() => DateTime.now().millisecondsSinceEpoch);
 
@@ -112,6 +112,15 @@ class HomeStore extends ChangeNotifier {
     for (final e in eggs) {
       if (!e.hatched) e.startedMs -= (e.durationMs * part).round();
     }
+    _save();
+  }
+
+  /// Starts from the opening again, with an empty Home.
+  void reset() {
+    eggs.clear();
+    _latest = 0;
+    introDone = false;
+    orion = 'Orion';
     _save();
   }
 

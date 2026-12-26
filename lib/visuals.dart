@@ -43,7 +43,7 @@ class _ClockPainter extends CustomPainter {
     final r = s.width / 2 - 2;
     c.drawCircle(ctr, r, Paint()..color = Colors.white);
     c.drawCircle(ctr, r, Paint()
-      ..color = C.ink
+      ..color = C.onLight
       ..style = PaintingStyle.stroke
       ..strokeWidth = 3);
     for (var i = 0; i < 60; i++) {
@@ -52,13 +52,13 @@ class _ClockPainter extends CustomPainter {
       final p1 = ctr + Offset(sin(a), -cos(a)) * (r - (big ? 9 : 5));
       final p2 = ctr + Offset(sin(a), -cos(a)) * (r - 2);
       c.drawLine(p1, p2, Paint()
-        ..color = C.ink.withValues(alpha: big ? 1 : .4)
+        ..color = C.onLight.withValues(alpha: big ? 1 : .4)
         ..strokeWidth = big ? 2.2 : 1);
     }
     for (var n = 1; n <= 12; n++) {
       final a = n * pi / 6;
       final tp = TextPainter(
-        text: TextSpan(text: '${n}', style: TextStyle(fontSize: r * .26, fontWeight: FontWeight.w800, color: C.ink)),
+        text: TextSpan(text: '${n}', style: TextStyle(fontSize: r * .26, fontWeight: FontWeight.w800, color: C.onLight)),
         textDirection: TextDirection.ltr,
       )..layout();
       final pos = ctr + Offset(sin(a), -cos(a)) * (r * .7);
@@ -67,7 +67,7 @@ class _ClockPainter extends CustomPainter {
     final ha = ((h % 12) + m / 60) * pi / 6;
     final ma = m * pi / 30;
     c.drawLine(ctr, ctr + Offset(sin(ha), -cos(ha)) * r * .48, Paint()
-      ..color = C.ink
+      ..color = C.onLight
       ..strokeWidth = 5
       ..strokeCap = StrokeCap.round);
     c.drawLine(ctr, ctr + Offset(sin(ma), -cos(ma)) * r * .8, Paint()
@@ -104,7 +104,7 @@ class _ThermoPainter extends CustomPainter {
     final body = RRect.fromRectAndRadius(Rect.fromLTRB(cx - tubeW, top - 4, cx + tubeW, bottom + 4), Radius.circular(tubeW));
     c.drawRRect(body, Paint()..color = Colors.white);
     c.drawRRect(body, Paint()
-      ..color = C.ink.withValues(alpha: .5)
+      ..color = C.onLight.withValues(alpha: .5)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.5);
     final col = t < 0 ? C.sky : C.red;
@@ -114,13 +114,13 @@ class _ThermoPainter extends CustomPainter {
       final y = yOf(v);
       final big = v % 10 == 0;
       c.drawLine(Offset(cx + tubeW, y), Offset(cx + tubeW + (big ? 9 : 5), y), Paint()
-        ..color = C.ink
+        ..color = C.onLight
         ..strokeWidth = big ? 1.8 : 1);
       if (big) {
         final tp = TextPainter(
           text: TextSpan(
               text: v == 0 ? '0' : '${v}',
-              style: TextStyle(fontSize: s.width * .14, fontWeight: v == 0 ? FontWeight.w900 : FontWeight.w600, color: C.ink)),
+              style: TextStyle(fontSize: s.width * .14, fontWeight: v == 0 ? FontWeight.w900 : FontWeight.w600, color: C.onLight)),
           textDirection: TextDirection.ltr,
         )..layout();
         tp.paint(c, Offset(cx - tubeW - 3 - tp.width, y - tp.height / 2));
@@ -128,7 +128,7 @@ class _ThermoPainter extends CustomPainter {
     }
     // zero line accent
     c.drawLine(Offset(cx - tubeW, yOf(0)), Offset(cx + tubeW, yOf(0)), Paint()
-      ..color = C.ink.withValues(alpha: .35)
+      ..color = C.onLight.withValues(alpha: .35)
       ..strokeWidth = 1);
   }
 

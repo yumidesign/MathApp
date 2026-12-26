@@ -340,7 +340,7 @@ class _StickerPopupState extends State<_StickerPopup> with TickerProviderStateMi
                         margin: EdgeInsets.only(top: 8),
                         padding: EdgeInsets.all(18),
                         decoration: BoxDecoration(
-                          color: Color(0xFFFFFBF2),
+                          color: C.card,
                           borderRadius: BorderRadius.circular(24),
                           border: Border.all(color: p.color, width: 3),
                         ),

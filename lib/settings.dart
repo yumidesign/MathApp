@@ -4,8 +4,8 @@ import 'package:flutter/services.dart';
 
 import 'i18n.dart';
 import 'lang_picker.dart';
-import 'pet.dart';
-import 'pet_picker.dart';
+import 'lost_worlds/home_screen.dart' show home;
+import 'lost_worlds/worlds.dart';
 import 'sound.dart';
 import 'state.dart';
 import 'theme.dart';
@@ -110,21 +110,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 SizedBox(height: 12),
                 Panel(
                   child: Row(children: [
-                    LumiView(stage: petStage(app.planetsDone), size: 76, float: false),
+                    Image.asset(orionFace('smile'), width: 76),
                     SizedBox(width: 12),
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        _label(tr('Moje zwierzątko')),
-                        Text('${app.petName} · ${mySpecies.type}', style: nunito(17, weight: FontWeight.w900)),
+                        _label(tr('Mój towarzysz')),
+                        Text('${home.orion} · ${orionStages[orionStageAt(app.planetsDone)].name}', style: nunito(17, weight: FontWeight.w900)),
                       ]),
                     ),
                   ]),
                 ),
                 SizedBox(height: 8),
-                Btn(tr('Zmień zwierzątko lub imię'),
-                    () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => PetPickerScreen())),
-                    kind: BtnKind.secondary, expand: true),
-                SizedBox(height: 12),
                 Panel(
                   child: Column(children: [
                     SwitchListTile(

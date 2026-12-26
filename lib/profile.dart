@@ -3,8 +3,8 @@ import 'package:flutter/services.dart';
 import 'i18n.dart';
 
 import 'lang_picker.dart';
-import 'pet.dart';
-import 'pet_picker.dart';
+import 'lost_worlds/home_screen.dart' show home;
+import 'lost_worlds/worlds.dart';
 import 'questions.dart';
 import 'robux.dart';
 import 'settings.dart';
@@ -49,7 +49,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     return ListenableBuilder(
       listenable: app,
       builder: (context, _) {
-        final stage = petStage(app.planetsDone);
+        final stage = orionStageAt(app.planetsDone);
         return Scaffold(
           body: SafeArea(
             child: Center(
@@ -68,19 +68,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ]),
                   SizedBox(height: 8),
                   // ---------- avatar + nick ----------
-                  Center(child: LumiView(stage: stage, size: 150, interactive: true)),
-                  GestureDetector(
-                    onTap: () => _go(LumiScreen()),
-                    child: Text('${app.petName} · ${mySpecies.type} · ${petNames[stage]} ›',
-                        textAlign: TextAlign.center, style: nunito(13, weight: FontWeight.w800, color: Colors.white70)),
-                  ),
-                  SizedBox(height: 8),
-                  Center(
-                    child: SizedBox(
-                      width: 260,
-                      child: Btn(tr('✨ Cała przemiana'), () => _go(JourneyScreen()), kind: BtnKind.success, expand: true),
-                    ),
-                  ),
+                  Center(child: Image.asset(orionStages[stage].art, height: 170)),
+                  SizedBox(height: 6),
+                  Text('${home.orion} · ${orionStages[stage].name}', textAlign: TextAlign.center, style: nunito(15, weight: FontWeight.w800, color: C.sky)),
                   SizedBox(height: 10),
                   Panel(
                     child: Row(children: [

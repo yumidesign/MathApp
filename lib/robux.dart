@@ -13,10 +13,10 @@ import 'widgets.dart';
 
 /// Rarity tier by price — drives the card colours like in real game shops.
 (List<Color>, Color, String) _tier(int cost) {
-  if (cost < 500) return ([Color(0xFF5CC8FF), Color(0xFF2A7FE0)], Color(0xFFBFE8FF), tr('Zwykła'));
-  if (cost < 1500) return ([Color(0xFFB08CFF), Color(0xFF6B45E0)], Color(0xFFE2D6FF), tr('Rzadka'));
-  if (cost < 5000) return ([Color(0xFFFFA94D), Color(0xFFE2541B)], Color(0xFFFFE0C2), tr('Epicka'));
-  return ([Color(0xFFFFE066), Color(0xFFE0A000)], Color(0xFFFFF6C8), tr('Legendarna'));
+  if (cost < 500) return ([Color(0xFF4C6FE8), Color(0xFF2A3596)], Color(0xFF9DB4FF), tr('Zwykła'));
+  if (cost < 1500) return ([Color(0xFF9A63E8), Color(0xFF4F2FB4)], Color(0xFFD893FA), tr('Rzadka'));
+  if (cost < 5000) return ([Color(0xFFD968C8), Color(0xFF7A2F9E)], Color(0xFFFFB8EE), tr('Epicka'));
+  return ([Color(0xFFFFC94A), Color(0xFFB0662E)], Color(0xFFFFF0B8), tr('Legendarna'));
 }
 
 /// Opens the parent panel (PIN-protected inside).
@@ -43,9 +43,8 @@ class ParentShield extends StatelessWidget {
             padding: EdgeInsets.symmetric(horizontal: label ? 12 : 9, vertical: 8),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(99),
-              gradient: LinearGradient(colors: [Color(0xFF3B4C78), Color(0xFF26345A)]),
-              border: Border.all(color: Colors.white24, width: 1.5),
-              boxShadow: [BoxShadow(color: Colors.black38, blurRadius: 8, offset: Offset(0, 3))],
+              color: C.card,
+              border: Border.all(color: Color(0xFF9A63E8), width: 1.5),
             ),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
               Text('🛡️', style: TextStyle(fontSize: 18)),
@@ -209,13 +208,6 @@ class _RobuxScreenState extends State<RobuxScreen> with SingleTickerProviderStat
         ];
         return Scaffold(
           body: Container(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [Color(0xFF2B1F5C), Color(0xFF1B2A4A), Color(0xFF13203B)],
-              ),
-            ),
             child: SafeArea(
               child: Center(
                 child: ConstrainedBox(
@@ -228,7 +220,7 @@ class _RobuxScreenState extends State<RobuxScreen> with SingleTickerProviderStat
                           Row(children: [
                             CloseBtn(onTap: () => Navigator.of(context).pop(), label: '‹'),
                             Spacer(),
-                            Hero(tag: 'balance', child: Material(type: MaterialType.transparency, child: _BalancePill())),
+                            Hero(tag: 'balance', child: Material(type: MaterialType.transparency, child: IgnorePointer(child: BalancePill(app.bal)))),
                             SizedBox(width: 8),
                             ParentShield(),
                           ]),
@@ -335,24 +327,6 @@ class _RobuxScreenState extends State<RobuxScreen> with SingleTickerProviderStat
       ];
 }
 
-class _BalancePill extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) => Container(
-        padding: EdgeInsets.fromLTRB(6, 4, 14, 4),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(99),
-          gradient: LinearGradient(colors: [Color(0xFFFFF0A8), Color(0xFFFFC928)]),
-          border: Border.all(color: Color(0xFFFFF8D6), width: 2),
-          boxShadow: [BoxShadow(color: C.coin.withValues(alpha: .5), blurRadius: 12)],
-        ),
-        child: Row(mainAxisSize: MainAxisSize.min, children: [
-          Image.asset('assets/img/shop_starcoin.webp', width: 30, height: 30),
-          SizedBox(width: 4),
-          Text('${app.bal}', style: baloo(22, color: Color(0xFF7A4A00))),
-        ]),
-      );
-}
-
 class _Header extends StatelessWidget {
   final Animation<double> anim;
   const _Header({required this.anim});
@@ -371,8 +345,8 @@ class _Header extends StatelessWidget {
               padding: EdgeInsets.symmetric(horizontal: 22, vertical: 6),
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(14),
-                gradient: LinearGradient(colors: [Color(0xFFFF6B8B), Color(0xFFD9365E)]),
-                border: Border.all(color: Color(0xFFFFC2D0), width: 2),
+                gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: Candy.red.body),
+                border: Border.all(color: Candy.red.edge, width: 2),
                 boxShadow: [BoxShadow(color: Colors.black45, blurRadius: 10, offset: Offset(0, 4))],
               ),
               child: Text(tr('Sklep nagród'), style: baloo(24, color: Colors.white)),
@@ -454,10 +428,10 @@ class _Chip extends StatelessWidget {
           padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(99),
-            color: on ? C.coin : Colors.white.withValues(alpha: .1),
-            border: Border.all(color: on ? Color(0xFFFFF0A8) : Colors.white24, width: 1.5),
+            color: on ? C.sky : C.bg,
+            border: Border.all(color: Color(0xFF9A63E8), width: 1.5),
           ),
-          child: Text(label, style: nunito(15, weight: FontWeight.w900, color: on ? Color(0xFF5A3600) : Colors.white)),
+          child: Text(label, style: nunito(15, weight: FontWeight.w900, color: on ? C.onLight : Colors.white)),
         ),
       );
 }
@@ -629,7 +603,7 @@ class _ItemCardState extends State<_ItemCard> {
         ),
         child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
           if (!can) ...[Text('🔒', style: TextStyle(fontSize: 13)), SizedBox(width: 4)],
-          Image.asset('assets/img/shop_starcoin.webp', width: 22, height: 22),
+          Image.asset('assets/lost_worlds/bolt.webp', width: 22, height: 22),
           SizedBox(width: 4),
           Text('${o.cost}', style: baloo(19, color: Colors.white)),
         ]),

@@ -60,6 +60,15 @@ const stationIcons = ['📖', '✏️', '➗', '🚀', '👾'];
 /// Accuracy needed to pass a station (boss needs more).
 int passPercent(int station) => station == 5 ? 80 : 60;
 
+/// Mistakes a boss of [n] questions forgives (it needs 80 %).
+int bossHearts(int n) {
+  var bad = 0;
+  while (((n - bad - 1) * 100 / n).round() >= passPercent(5)) {
+    bad++;
+  }
+  return bad;
+}
+
 int starsFor(int acc) => acc >= 90 ? 3 : (acc >= 75 ? 2 : 1);
 
 /// Lumi's evolution stage (0 egg … 5 cosmic) from the number of finished planets.
@@ -91,8 +100,9 @@ Species get mySpecies => species.firstWhere((e) => e.id == app.petKind, orElse: 
 // Station builder
 // ---------------------------------------------------------------------------
 
-List<int> _tablesUpTo(int planetId) =>
-    [for (final p in planets) if (p.id <= planetId && p.table > 0) p.table];
+/// Tables of the first [n] planets of the journey.
+List<int> _tablesUpTo(int n) =>
+    [for (final id in AppState.journey.take(n)) if (planetById(id).table > 0) planetById(id).table];
 
 Q _extra(String kind, Planet p) {
   final t = p.table == 0 ? pick(_tablesUpTo(9)) : p.table;
@@ -126,7 +136,7 @@ Q _extra(String kind, Planet p) {
 Lesson buildStation(Planet p, int s) {
   if (p.isLab) return buildLabStation(s);
   if (p.isTheme) return buildThemeStation(p, s);
-  final known = _tablesUpTo(p.id - 1);
+  final known = _tablesUpTo(AppState.journey.indexOf(p.id));
   final t = p.table == 0 ? pick(_tablesUpTo(9)) : p.table;
   List<int> ks(int n) => p.table == 0 ? [for (var i = 0; i < n; i++) 1 + rnd(10)] : app.weightedK(t, n);
   int tt() => p.table == 0 ? pick(_tablesUpTo(9)) : t;

@@ -1,29 +1,20 @@
 import 'package:flutter/material.dart';
 
 import '../i18n.dart';
-import 'incubation.dart';
+import '../planet.dart';
+import '../state.dart';
+import '../world.dart';
+import 'journey.dart';
 import 'tokens.dart';
 import 'ui.dart';
+import 'world_screens.dart';
 import 'worlds.dart';
 
-/// Planets of the main journey: name, number, place in the picture.
-const _planets = [
-  ('Deca', 10, Offset(.496, .355)),
-  ('Nona', 9, Offset(.347, .406)),
-  ('Octa', 8, Offset(.251, .462)),
-  ('Septa', 7, Offset(.198, .522)),
-  ('Hexa', 6, Offset(.243, .585)),
-  ('Penta', 5, Offset(.377, .641)),
-  ('Tetra', 4, Offset(.540, .705)),
-  ('Triomi', 3, Offset(.398, .775)),
-  ('Duomi', 2, Offset(.245, .831)),
-];
-
-/// The Universe tab: the journey rises from Duomi to the Golden Kingdom.
+/// The Universe tab: the journey rises from Duomi to the Golden Kingdom. A planet opens when the
+/// one below it is rescued; the side worlds branch off the journey.
 class UniverseScreen extends StatefulWidget {
-  final HomeStore store;
   final ValueChanged<int> onTab;
-  const UniverseScreen({super.key, required this.store, required this.onTab});
+  const UniverseScreen({super.key, required this.onTab});
   @override
   State<UniverseScreen> createState() => _UniverseScreenState();
 }
@@ -31,16 +22,9 @@ class UniverseScreen extends StatefulWidget {
 class _UniverseScreenState extends State<UniverseScreen> {
   bool _side = false;
 
-  void _open(String name) {
-    if (name != 'Tetra') return soon(context, name);
-    Navigator.of(context).push(PageRouteBuilder(
-      transitionDuration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : OT.sheet,
-      pageBuilder: (_, __, ___) => const Scaffold(body: TetraScreen()),
-      transitionsBuilder: (_, a, __, child) {
-        final c = CurvedAnimation(parent: a, curve: OT.easeOut);
-        return FadeTransition(opacity: c, child: ScaleTransition(scale: Tween(begin: .94, end: 1.0).animate(c), child: child));
-      },
-    ));
+  void _open(World w) {
+    if (!app.planetUnlocked(w.id)) return hint(context, tr('Najpierw uratuj planetę {0}.', [worldBefore(w).name]));
+    Navigator.of(context).push(softRoute(context, WorldScreen(world: w)));
   }
 
   @override
@@ -74,28 +58,29 @@ class _UniverseScreenState extends State<UniverseScreen> {
                   ),
                 ),
                 Positioned(
-                  left: r.left + r.width * .69, width: r.width * .30, top: r.top + r.height * .225,
-                  child: Column(children: [
-                    FittedBox(child: Text(tr('Złote\nKrólestwo'), textAlign: TextAlign.center, style: OT.label(OT.reward).copyWith(height: 1.15))),
-                    const SizedBox(height: 4),
-                    const Icon(Icons.lock_rounded, color: OT.text, size: 20),
-                  ]),
+                  left: r.left + r.width * .30, width: r.width * .69, top: r.top + r.height * .205, height: r.height * .12,
+                  child: Press(
+                    label: goldenKingdom.name,
+                    onTap: () => _open(goldenKingdom),
+                    child: Align(
+                      alignment: Alignment.centerRight,
+                      child: SizedBox(
+                        width: r.width * .30,
+                        child: Column(children: [
+                          FittedBox(child: Text(tr('Złote\nKrólestwo'), textAlign: TextAlign.center, style: OT.label(OT.reward).copyWith(height: 1.15))),
+                          const SizedBox(height: 4),
+                          Icon(app.planetUnlocked(goldenKingdom.id) ? (app.planetDone(goldenKingdom.id) ? Icons.check_circle_rounded : Icons.lock_open_rounded) : Icons.lock_rounded, color: OT.text, size: 20),
+                        ]),
+                      ),
+                    ),
+                  ),
                 ),
-                for (final (name, n, at) in _planets) _planet(r, name, n, at),
+                for (final w in worlds) if (w.spot case final at?) _planet(r, w, at),
               ]);
             }),
           )
         else
-          Center(
-            child: Padding(
-              padding: const EdgeInsets.all(OT.s32),
-              child: Column(mainAxisSize: MainAxisSize.min, children: [
-                const Icon(Icons.travel_explore_rounded, size: 56, color: OT.highlight),
-                const SizedBox(height: OT.s16),
-                Text(tr('Poboczne światy jeszcze śpią'), textAlign: TextAlign.center, style: OT.h2()),
-              ]),
-            ),
-          ),
+          Positioned.fill(top: top + 128, bottom: bottom, child: const _SideWorlds()),
         Positioned(
           left: OT.s16, right: OT.s16, top: top + OT.s12,
           child: Center(
@@ -141,27 +126,51 @@ class _UniverseScreenState extends State<UniverseScreen> {
     );
   }
 
-  Widget _planet(Rect r, String name, int n, Offset at) {
-    final now = name == 'Tetra';
+  Widget _planet(Rect r, World w, Offset at) {
+    final open = app.planetUnlocked(w.id), done = app.planetDone(w.id), now = app.currentPlanet == w.id && !done;
     final h = r.height * .0585; // rows touch each other, so every planet gets the largest possible target
     return Positioned(
-      left: r.left + (at.dx - .115) * r.width, width: r.width * .58,
+      left: r.left + (at.dx - .115) * r.width, width: r.width * .62,
       top: r.top + at.dy * r.height - h / 2, height: h,
       child: Press(
-        onTap: () => _open(name),
-        label: '$name, $n',
+        onTap: () => _open(w),
+        label: '${w.title}, ${done ? tr('uratowana') : open ? tr('otwarta') : tr('zamknięta')}',
         child: Row(children: [
           SizedBox(
             width: r.width * .23,
-            child: Center(child: now ? null : Text('$n', style: OT.label(OT.onAccent).copyWith(fontSize: r.width * .042, height: 1))),
+            child: Center(
+              child: Container(
+                width: r.width * .185,
+                height: r.height * .046,
+                alignment: Alignment.center,
+                decoration: now
+                    ? ShapeDecoration(
+                        color: OT.action.withValues(alpha: .55),
+                        shape: const OvalBorder(side: BorderSide(color: OT.reward, width: 2.5)),
+                      )
+                    : null,
+                child: done
+                    ? const Icon(Icons.check_circle_rounded, color: Color(0xFF1F9A78), size: 22, shadows: [Shadow(color: Colors.white, blurRadius: 4)])
+                    : open
+                        ? Text('${w.number}', style: OT.label(now ? OT.text : OT.onAccent).copyWith(fontSize: r.width * .048, height: 1))
+                        : Icon(Icons.lock_rounded, color: OT.onAccent.withValues(alpha: .75), size: r.width * .042),
+              ),
+            ),
           ),
           const SizedBox(width: OT.s8),
           Expanded(
             child: Align(
               alignment: Alignment.centerLeft,
               child: FittedBox(
-                child: Text('$name · $n',
-                    style: OT.label().copyWith(fontSize: now ? 21 : 16, shadows: now ? const [Shadow(color: OT.highlight, blurRadius: 14)] : null)),
+                child: Row(children: [
+                  Text(w.title,
+                      style: OT.label(open ? OT.text : OT.textMuted).copyWith(fontSize: now ? 21 : 16, shadows: now ? const [Shadow(color: OT.highlight, blurRadius: 14)] : null)),
+                  if (done) ...[
+                    const SizedBox(width: 6),
+                    const Icon(Icons.star_rounded, color: OT.reward, size: 16),
+                    Text('${app.planetStars(w.id)}', style: OT.caption(OT.reward).copyWith(fontSize: 13)),
+                  ],
+                ]),
               ),
             ),
           ),
@@ -171,67 +180,46 @@ class _UniverseScreenState extends State<UniverseScreen> {
   }
 }
 
-/// Tetra · 4: the crystal world.
-class TetraScreen extends StatelessWidget {
-  const TetraScreen({super.key});
+/// Reading, measures, nature: every side world opens after a planet of the journey.
+class _SideWorlds extends StatelessWidget {
+  const _SideWorlds();
   @override
-  Widget build(BuildContext context) {
-    final pad = MediaQuery.paddingOf(context);
-    Widget row(IconData i, String a, String b) => Padding(
-          padding: const EdgeInsets.symmetric(vertical: OT.s8 + 2),
-          child: Row(children: [
-            Container(
-              width: 44, height: 44,
-              decoration: BoxDecoration(shape: BoxShape.circle, color: OT.elevated, border: Border.all(color: OT.line)),
-              child: Icon(i, color: OT.text, size: 24),
-            ),
-            const SizedBox(width: OT.s16),
-            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(a, style: OT.caption(OT.textMuted).copyWith(fontSize: 14)), Text(b, style: OT.label())])),
-          ]),
-        );
-    return Material(
-      color: OT.space,
-      child: Stack(fit: StackFit.expand, children: [
-        const Sky(),
-        const Plate(tetraArt, aspect: 1960 / 944, alignment: Alignment(0, .35)),
-        Positioned(
-          left: OT.s16, right: OT.s16, top: pad.top + OT.s12,
-          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            OIcon(Icons.chevron_left_rounded, tr('Wróć'), onTap: () => Navigator.of(context).pop()),
-            Expanded(
-              child: Column(children: [
-                const SizedBox(height: OT.s4),
-                Text('Tetra · 4', style: OT.display()),
-                Text(tr('Kryształowy świat'), style: OT.body().copyWith(fontSize: 18)),
-              ]),
-            ),
-            const SizedBox(width: OT.target),
-          ]),
-        ),
-        Positioned(
-          left: OT.s24, right: OT.s24, bottom: pad.bottom + OT.s24,
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 440),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: OT.s16, vertical: OT.s4),
-                  decoration: BoxDecoration(color: OT.surface.withValues(alpha: .92), borderRadius: BorderRadius.circular(OT.r20), border: Border.all(color: OT.line, width: 1.5)),
-                  child: Column(children: [
-                    row(Icons.category_outlined, tr('Temat'), tr('Mnożenie i geometria')),
-                    const Divider(height: 1, color: OT.border),
-                    row(Icons.donut_large_rounded, tr('Twój postęp'), '0%'),
-                    const Divider(height: 1, color: OT.border),
-                    row(Icons.flag_outlined, tr('Wyzwania'), '0 / 5'),
-                  ]),
+  Widget build(BuildContext context) => ListView(
+        padding: const EdgeInsets.fromLTRB(OT.s16, OT.s8, OT.s16, OT.s24),
+        children: [
+          for (final p in themePlanets)
+            () {
+              final open = app.planetUnlocked(p.id);
+              final parent = worlds.firstWhere((w) => w.id == AppState.themeParent[p.id]);
+              return Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 440),
+                  child: Padding(
+                    padding: const EdgeInsets.only(bottom: OT.s12),
+                    child: Press(
+                      label: p.name,
+                      onTap: () => open
+                          ? Navigator.of(context).push(softRoute(context, PlanetScreen(planet: p)))
+                          : hint(context, tr('Otworzy się, gdy uratujesz planetę {0}.', [parent.name])),
+                      child: OCard(
+                        child: Row(children: [
+                          Opacity(opacity: open ? 1 : .4, child: Image.asset(p.asset, width: 72, height: 72, excludeFromSemantics: true)),
+                          const SizedBox(width: OT.s12),
+                          Expanded(
+                            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                              Text(p.name, style: OT.label(open ? OT.text : OT.textMuted)),
+                              Text(open ? p.about : tr('Po planecie {0}', [parent.name]), maxLines: 2, overflow: TextOverflow.ellipsis, style: OT.caption(OT.textMuted).copyWith(fontSize: 13)),
+                              if (open) Text('★ ${app.planetStars(p.id)}/15', style: OT.caption(OT.reward).copyWith(fontSize: 13)),
+                            ]),
+                          ),
+                          Icon(open ? Icons.chevron_right_rounded : Icons.lock_rounded, color: OT.highlight),
+                        ]),
+                      ),
+                    ),
+                  ),
                 ),
-                const SizedBox(height: OT.s16),
-                OButton(tr('Kontynuuj'), onTap: () => soon(context, tr('Droga przez Tetrę'))),
-              ]),
-            ),
-          ),
-        ),
-      ]),
-    );
-  }
+              );
+            }(),
+        ],
+      );
 }

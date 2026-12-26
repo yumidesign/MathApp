@@ -6,6 +6,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'cards.dart';
+import 'lost_worlds/home_screen.dart' show kPreviewTools;
+import 'lost_worlds/worlds.dart' show orionFace;
 import 'effects.dart';
 import 'fx.dart';
 import 'progress.dart';
@@ -250,6 +252,8 @@ class _LessonScreenState extends State<LessonScreen> {
                     _header(),
                     SizedBox(height: 10),
                     _body(),
+                    // Orion keeps company while the child thinks
+                    if (!done && !showIntro) ...[SizedBox(height: 14), Image.asset(orionFace(widget.lesson.station == 5 ? 'brave' : 'curious'), height: 130, excludeFromSemantics: true)],
                   ],
                 ]),
                 if (popId > 0 && !finished)
@@ -277,11 +281,11 @@ class _LessonScreenState extends State<LessonScreen> {
             width: 44,
             height: 44,
             alignment: Alignment.center,
-            decoration: BoxDecoration(color: C.card, borderRadius: BorderRadius.circular(12)),
-            child: Text('✕', style: nunito(18, weight: FontWeight.w800)),
+            decoration: BoxDecoration(shape: BoxShape.circle, color: C.bg, border: Border.all(color: Color(0xFF9A63E8), width: 1.5)),
+            child: Icon(Icons.close_rounded, color: C.ink, size: 24, semanticLabel: tr('Zamknij')),
           ),
         ),
-        if (app.dev) ...[
+        if (app.dev || kPreviewTools) ...[
           SizedBox(width: 8),
           GestureDetector(
             onTap: _devSkip,
@@ -289,8 +293,8 @@ class _LessonScreenState extends State<LessonScreen> {
               height: 44,
               padding: EdgeInsets.symmetric(horizontal: 10),
               alignment: Alignment.center,
-              decoration: BoxDecoration(color: C.red, borderRadius: BorderRadius.circular(12)),
-              child: Text('⏭ DEV', style: nunito(14, weight: FontWeight.w900, color: Colors.white)),
+              decoration: BoxDecoration(color: C.card, borderRadius: BorderRadius.circular(99), border: Border.all(color: C.line)),
+              child: Text('Demo ⏭', style: nunito(13, weight: FontWeight.w800)),
             ),
           ),
         ],
@@ -301,7 +305,7 @@ class _LessonScreenState extends State<LessonScreen> {
               height: 10,
               margin: EdgeInsets.only(left: i == 0 ? 0 : 6),
               decoration: BoxDecoration(
-                color: i < si ? C.ok : (i == si ? C.sky : C.line),
+                color: i < si ? C.sky : (i == si ? C.gemDark : C.line),
                 borderRadius: BorderRadius.circular(9),
               ),
             ),
@@ -313,6 +317,7 @@ class _LessonScreenState extends State<LessonScreen> {
           child: Text(showingIntro ? s.name : '${s.name} · ${qi + 1}/${s.qs.length}',
               style: nunito(14, weight: FontWeight.w800, color: C.sky)),
         ),
+        if (widget.lesson.station == 5 && !review) _hearts(),
         if (!showingIntro && (q.theory ?? s.theory) != null)
           Padding(
             padding: EdgeInsets.only(left: 6),
@@ -377,12 +382,12 @@ class _LessonScreenState extends State<LessonScreen> {
 
   Widget _feedback(Q question) {
     if (correct) {
-      return Panel(color: C.okBg, padding: EdgeInsets.all(14), child: Text(praise, style: baloo(28, color: C.ok)));
+      return _orionSays('happy', C.okBg, Text(praise, style: baloo(28, color: C.ok)));
     }
-    return Panel(
-      color: C.badBg,
-      padding: EdgeInsets.all(14),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    return _orionSays(
+      'curious',
+      C.badBg,
+      Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(tr('Prawie! Poprawnie: {0}', [question.ansText]), style: baloo(26, color: C.bad)),
         SizedBox(height: 6),
         Text(question.expl, style: nunito(17)),
@@ -392,6 +397,32 @@ class _LessonScreenState extends State<LessonScreen> {
           Btn(tr('🎬 Zobacz na animacji'), () => showTheory(context, question.theory!, step: question.theoryStep),
               kind: BtnKind.secondary, expand: true),
         ],
+      ]),
+    );
+  }
+
+  /// Orion reacts next to the answer; the bubble holds the app's own words.
+  Widget _orionSays(String mood, Color color, Widget text) => Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+        Image.asset(orionFace(mood), width: 78, excludeFromSemantics: true),
+        SizedBox(width: 6),
+        Expanded(child: Panel(color: color, padding: EdgeInsets.all(14), child: text)),
+      ]);
+
+  /// Boss only: how many mistakes are still allowed, shown as hearts.
+  Widget _hearts() {
+    final n = widget.lesson.stages.first.qs.length, all = bossHearts(n), left = max(0, all - firstBad);
+    return Semantics(
+      label: tr('Serca: {0} z {1}', [left, all]),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        for (var i = 0; i < all; i++)
+          AnimatedScale(
+            scale: i < left ? 1 : .8,
+            duration: Duration(milliseconds: 250),
+            child: Padding(
+              padding: EdgeInsets.only(left: 4),
+              child: Icon(i < left ? Icons.favorite_rounded : Icons.heart_broken_rounded, size: 26, color: i < left ? Color(0xFFFF7FA8) : C.line),
+            ),
+          ),
       ]),
     );
   }
@@ -506,7 +537,7 @@ class _LessonScreenState extends State<LessonScreen> {
           ? Candy.porcelain
           : isRight
               ? Candy.green
-              : (picked ? Candy.red : Candy.porcelain);
+              : (picked ? Candy.wrong : Candy.porcelain);
       final label = Text('${'abcd'[i]}.', style: nunito(16, weight: FontWeight.w900, color: candy.text.withValues(alpha: .7)));
       return Tactile(
         candy: candy,
@@ -573,7 +604,9 @@ class _LessonScreenState extends State<LessonScreen> {
     return Panel(
       padding: EdgeInsets.symmetric(horizontal: 18, vertical: 26),
       child: Column(children: [
-        Text(title, textAlign: TextAlign.center, style: baloo(40)),
+        Image.asset(orionFace(l.station == 0 || stationPassed ? 'happy' : 'brave'), height: 120, excludeFromSemantics: true),
+        SizedBox(height: 4),
+        Text(title, textAlign: TextAlign.center, style: baloo(38)),
         if (l.station > 0) ...[
           SizedBox(height: 10),
           Row(mainAxisAlignment: MainAxisAlignment.center, children: [
@@ -617,13 +650,9 @@ class _LessonScreenState extends State<LessonScreen> {
               color: C.okBg,
               padding: EdgeInsets.all(12),
               child: Text(
-                  l.planet >= 10 ? tr('🏆 Gwiazda Mistrzów zdobyta! Jesteś mistrzynią!') : tr('🪐 Planeta ukończona! +50 pkt. Następna planeta czeka!'),
+                  l.planet >= 10 ? tr('🏆 Złote Królestwo uratowane!') : tr('🪐 Planeta uratowana! +50 pkt. Następna już czeka!'),
                   textAlign: TextAlign.center,
                   style: nunito(18, weight: FontWeight.w800, color: C.ok))),
-        ],
-        if (petStage(app.planetsDone) > app.petSeen) ...[
-          SizedBox(height: 10),
-          Text(tr('✨ {0} czuje, że coś się zmienia…', [app.petName]), textAlign: TextAlign.center, style: nunito(18, weight: FontWeight.w800, color: C.gem)),
         ],
         if (newSticker != null) ...[
           SizedBox(height: 10),
@@ -656,7 +685,7 @@ class _LessonScreenState extends State<LessonScreen> {
                 borderRadius: BorderRadius.circular(16),
                 gradient: LinearGradient(colors: [Color(0xFFFFE08A), Color(0xFFFF9A4D)]),
               ),
-              child: Text(r, textAlign: TextAlign.center, style: nunito(18, weight: FontWeight.w900, color: C.ink)),
+              child: Text(r, textAlign: TextAlign.center, style: nunito(18, weight: FontWeight.w900, color: C.onLight)),
             ),
           ),
         ],
@@ -671,7 +700,7 @@ class _LessonScreenState extends State<LessonScreen> {
         if (app.rank > _rank0) ...[
           SizedBox(height: 8),
           Panel(
-              color: Color(0xFFEDE7FF),
+              color: C.bg,
               padding: EdgeInsets.all(12),
               child: Text(tr('⭐ Nowy poziom {0}: {1}!', [app.rank, AppState.rankName(app.rank)]),
                   textAlign: TextAlign.center, style: nunito(18, weight: FontWeight.w900, color: C.gem))),
@@ -679,7 +708,7 @@ class _LessonScreenState extends State<LessonScreen> {
         SizedBox(height: 12),
         _ShopNudge(),
         SizedBox(height: 18),
-        Btn(stationPassed || l.station == 0 ? tr('Dalej') : tr('Wróć na planetę'), () => Navigator.of(context).pop(true), expand: true),
+        Btn(stationPassed || l.station == 0 ? tr('Dalej') : tr('Wróć na szlak'), () => Navigator.of(context).pop(true), expand: true),
       ]),
     );
   }
@@ -696,7 +725,7 @@ class _ShopNudge extends StatelessWidget {
       child: Container(
         padding: EdgeInsets.fromLTRB(12, 10, 12, 10),
         decoration: BoxDecoration(
-          color: Color(0xFFFFF6D6),
+          color: C.bg,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(color: C.coin, width: 1.5),
         ),

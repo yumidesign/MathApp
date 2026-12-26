@@ -8,7 +8,7 @@ import 'package:flutter/services.dart';
 
 import 'fx.dart';
 import 'lesson.dart';
-import 'pet.dart';
+import 'lost_worlds/worlds.dart';
 import 'questions.dart';
 import 'state.dart';
 import 'theme.dart';
@@ -34,15 +34,13 @@ class _PlanetScreenState extends State<PlanetScreen> with SingleTickerProviderSt
 
   Future<void> _open(Lesson l) async {
     await Navigator.of(context).push(MaterialPageRoute(builder: (_) => LessonScreen(lesson: l)));
-    if (!mounted) return;
-    await maybeEvolve(context);
     if (mounted) setState(() {});
   }
 
   @override
   Widget build(BuildContext context) {
     final p = widget.planet;
-    final stage = petStage(app.planetsDone);
+    final stage = orionStages[orionStageAt(app.planetsDone)];
     return Scaffold(
       body: Stack(children: [
         Positioned.fill(child: ThemeParticles(fx: fxFor(p.id), count: p.isTheme ? 26 : 16, opacity: p.isTheme ? .9 : .6)),
@@ -76,7 +74,7 @@ class _PlanetScreenState extends State<PlanetScreen> with SingleTickerProviderSt
                       Positioned(
                         right: 6,
                         bottom: 4 + 4 * sin(t + 1.5),
-                        child: LumiView(stage: stage, size: 96, float: false, interactive: true),
+                        child: Image.asset(stage.art, height: 96),
                       ),
                     ]);
                   },

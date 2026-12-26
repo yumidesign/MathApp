@@ -401,7 +401,7 @@ class _ParentScreenState extends State<ParentScreen> {
       _rewardsPanel(),
       SizedBox(height: 12),
       Panel(
-        color: Color(0xFFFFF1EE),
+        color: C.card,
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(tr('🛠 Режим розробника'), style: nunito(17, weight: FontWeight.w800)),
           SwitchListTile(

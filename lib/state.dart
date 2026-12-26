@@ -15,7 +15,7 @@ DateTime mondayOf(DateTime d) {
 }
 
 /// Order in which the times tables are learned.
-const tableOrder = [2, 10, 5, 3, 4, 6, 7, 8, 9];
+const tableOrder = [2, 3, 4, 5, 6, 7, 8, 9, 10];
 
 class DayLog {
   bool lesson;
@@ -238,7 +238,7 @@ class AppState extends ChangeNotifier {
     ('lessons10', '🏅', tr('10 lekcji')),
     ('table', '⭐', tr('Mistrzyni tabliczki')),
     ('robux', '💰', tr('Pierwsze Robuxy')),
-    ('hatch', '🐣', tr('Wyklucie!')),
+    ('hatch', '🪐', tr('Pierwsza planeta!')),
     ('planet3', '🪐', tr('3 planety')),
     ('cosmic', '🌌', tr('Kosmiczna forma')),
     ('reader', '📚', tr('Planeta wiedzy')),
@@ -277,21 +277,24 @@ class AppState extends ChangeNotifier {
   int starsAt(int p, int s) => stars['${p}:${s}'] ?? 0;
   bool passed(int p, int s) => starsAt(p, s) > 0;
   bool planetDone(int p) => passed(p, 5);
+  /// Planet ids in the order of the journey: Duomi (×2), Triomi (×3) … Deca (×10), the Golden Kingdom.
+  /// The ids themselves stay as in the first concept, so lessons and stars are found the same way.
+  static const journey = [1, 4, 5, 3, 6, 7, 8, 9, 2, 10];
   int get planetsDone {
     var n = 0;
-    while (n < 10 && planetDone(n + 1)) {
+    while (n < 10 && planetDone(journey[n])) {
       n++;
     }
     return n;
   }
 
-  /// Planet the child is on now (1..10).
-  int get currentPlanet => min(10, planetsDone + 1);
-  /// Math planets 1..10 unlock one after another. Theme planets (11+) unlock
+  /// Planet the child is on now.
+  int get currentPlanet => journey[min(9, planetsDone)];
+  /// Math planets unlock one after another along the journey. Theme planets (11+) unlock
   /// as math planets are finished: Las is open from the start, then one more per math planet.
   /// Theme planets (11+) branch off a math planet and open when that planet is finished.
-  bool planetUnlocked(int p) => dev || p == 19 ? true : (p > 10 ? planetDone(themeParent[p] ?? 1) : p <= currentPlanet);
-  static const themeParent = {19: 1, 11: 1, 12: 2, 15: 3, 13: 4, 14: 5, 16: 6, 17: 7, 18: 8};
+  bool planetUnlocked(int p) => dev || p == 19 ? true : (p > 10 ? planetDone(themeParent[p] ?? 1) : journey.indexOf(p) <= planetsDone);
+  static const themeParent = {19: 1, 11: 1, 12: 4, 15: 5, 13: 3, 14: 6, 16: 7, 17: 8, 18: 9};
   int get themesDone => [for (final p in themeParent.keys) if (planetDone(p)) p].length;
 
   // ---------- daily goal & streak rewards ----------
@@ -396,6 +399,12 @@ class AppState extends ChangeNotifier {
       saveOk = false;
     }
     notifyListeners();
+  }
+
+  /// Starts the game from the beginning (preview tools).
+  void reset() {
+    fromJson({});
+    save();
   }
 
   // ---------- backup ----------

@@ -40,7 +40,7 @@ String fracName(int k, int n) {
 }
 
 void _label(Canvas c, String s, Offset center, double size,
-    {Color color = C.ink, Color? bg, FontWeight weight = FontWeight.w900, String family = 'Nunito'}) {
+    {Color color = C.onLight, Color? bg, FontWeight weight = FontWeight.w900, String family = 'Nunito'}) {
   final tp = TextPainter(
     text: TextSpan(text: s, style: TextStyle(fontFamily: family, fontSize: size, fontWeight: weight, color: color)),
     textDirection: TextDirection.ltr,
@@ -56,7 +56,7 @@ void _label(Canvas c, String s, Offset center, double size,
 }
 
 /// Stacked school-style fraction k over n.
-void _frac(Canvas c, int k, int n, Offset center, double size, {Color color = C.ink}) {
+void _frac(Canvas c, int k, int n, Offset center, double size, {Color color = C.onLight}) {
   _label(c, '$k', center - Offset(0, size * .62), size, color: color, family: 'Baloo2');
   c.drawLine(center - Offset(size * .45, 0), center + Offset(size * .45, 0), Paint()
     ..color = color
@@ -102,7 +102,7 @@ void _vessel(Canvas c, Rect r, double level, double t,
   for (var i = 1; i <= marks.length; i++) {
     final y = r.bottom - r.height * i / marks.length;
     c.drawLine(Offset(r.right - r.width * .28, y), Offset(r.right - 2, y), Paint()
-      ..color = C.ink.withValues(alpha: .7)
+      ..color = C.onLight.withValues(alpha: .7)
       ..strokeWidth = 2);
     _label(c, marks[i - 1], Offset(r.right + 16, y), 11, color: Colors.white);
   }
@@ -431,7 +431,7 @@ class RibbonScene extends Scene {
       if (!big && !half && total > 20) continue;
       final x = x0 + v * k;
       c.drawLine(Offset(x, 170), Offset(x, 170 + (big ? 16 : 9)), Paint()
-        ..color = C.ink
+        ..color = C.onLight
         ..strokeWidth = big ? 2 : 1);
       if (big) _label(c, '$v', Offset(x, 198), 11);
     }
@@ -471,7 +471,7 @@ class RibbonScene extends Scene {
       }
       if (labelsT > 0 && n > 1) {
         _label(c, '${pieces[i]} $unit', Offset(r.center.dx, r.top - 16), pieces.length > 5 ? 10 : 13,
-            color: C.ink.withValues(alpha: labelsT), bg: Colors.white.withValues(alpha: labelsT));
+            color: C.onLight.withValues(alpha: labelsT), bg: Colors.white.withValues(alpha: labelsT));
       }
     }
     if (n == 1 && unroll >= 1) {
@@ -486,7 +486,7 @@ class RibbonScene extends Scene {
       if (ct <= 0 || gapT > .3) continue;
       for (var y = 108.0; y < 108 + 46 * ct; y += 6) {
         c.drawLine(Offset(x, y), Offset(x, y + 3), Paint()
-          ..color = C.ink
+          ..color = C.onLight
           ..strokeWidth = 2);
       }
       if (ct < 1) _label(c, '✂️', Offset(x + 2, 108 + 46 * ct), 22);
@@ -651,7 +651,7 @@ class GroupScene extends Scene {
     }
     if (glow > 0) {
       final cx = 15 + pw * .5 + (290 - pw * n) / 2;
-      _label(c, '$per', Offset(cx, 160 - (per / min(per, 3)).ceil() * 15), 22 * glow + 1, color: C.ink, bg: C.coin);
+      _label(c, '$per', Offset(cx, 160 - (per / min(per, 3)).ceil() * 15), 22 * glow + 1, color: C.onLight, bg: C.coin);
     }
   }
 }
@@ -681,7 +681,7 @@ class StepsScene extends Scene {
       _label(c, '${i + 1}', r.topLeft + Offset(18, 18), 14, color: Colors.white);
       _label(c, steps[i].$1, Offset(r.center.dx, r.top + 36), 30);
       final tp = TextPainter(
-        text: TextSpan(text: steps[i].$2, style: TextStyle(fontFamily: 'Nunito', fontSize: 13, fontWeight: FontWeight.w800, color: C.ink)),
+        text: TextSpan(text: steps[i].$2, style: TextStyle(fontFamily: 'Nunito', fontSize: 13, fontWeight: FontWeight.w800, color: C.onLight)),
         textDirection: TextDirection.ltr,
         textAlign: TextAlign.center,
       )..layout(maxWidth: r.width - 14);

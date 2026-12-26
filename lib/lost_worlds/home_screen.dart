@@ -7,14 +7,19 @@ import 'package:flutter/services.dart';
 
 import '../i18n.dart';
 import '../sound.dart';
+import '../state.dart';
 import 'egg_view.dart';
+import 'friends.dart';
 import 'hatching.dart';
 import 'incubation.dart';
 import 'intro.dart';
+import 'journey.dart';
 import 'name_sheet.dart';
+import 'rewards.dart';
 import 'tokens.dart';
 import 'ui.dart';
 import 'universe.dart';
+import 'world_screens.dart';
 import 'worlds.dart';
 
 /// Preview buttons that move time forward. Switch off before the app reaches children.
@@ -22,10 +27,13 @@ const kPreviewTools = true;
 
 final home = HomeStore();
 
-/// The first eggs of the prototype. Later they arrive from rescued planets.
-void seedPrototype(HomeStore s) {
-  for (final (id, at) in [('tetra', .9965), ('triomi', .58), ('deca', .06)]) {
-    s.place(id, biomeById(id).incubation, startAt: at);
+/// Which tab is open; screens above the tabs can send the child back to one of them.
+final homeTab = ValueNotifier(0);
+
+/// Every rescued planet has its egg on Home, also if the app was closed right after the boss.
+void syncEggs(HomeStore s) {
+  for (final b in biomes) {
+    if (app.planetDone(b.world)) s.place(b.id, b.incubation);
   }
 }
 
@@ -38,26 +46,38 @@ class LostWorldsApp extends StatefulWidget {
 }
 
 class _LostWorldsAppState extends State<LostWorldsApp> {
-  int _tab = 0;
-
-  void _go(int i) {
-    if (i == _tab) return;
-    if (i > 1) return soon(context, i == 2 ? tr('Przyjaciele') : tr('Nagrody'));
-    setState(() => _tab = i);
+  bool _loaded = false;
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_loaded) return;
+    _loaded = true;
+    // the next screens open with their pictures already there
+    for (final a in [universeArt, pathArt, planetArt, guardianArt, orionStages[orionStageAt(app.planetsDone)].art, orionFace('curious'), orionFace('happy'), orionFace('brave')]) {
+      precacheImage(AssetImage(a), context);
+    }
   }
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-        listenable: widget.store,
+        listenable: Listenable.merge([widget.store, homeTab, app]),
         builder: (context, _) => AnimatedSwitcher(
           duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : OT.sheet,
           child: !widget.store.introDone
               ? IntroFlow(key: const ValueKey('intro'), onDone: widget.store.finishIntro)
-              : _tab == 0
-                  ? HomePlanetScreen(key: const ValueKey('home'), store: widget.store, onTab: _go)
-                  : UniverseScreen(key: const ValueKey('universe'), store: widget.store, onTab: _go),
+              : KeyedSubtree(
+                  key: ValueKey(homeTab.value),
+                  child: switch (homeTab.value) {
+                    0 => HomePlanetScreen(store: widget.store, onTab: _go),
+                    1 => UniverseScreen(onTab: _go),
+                    2 => FriendsScreen(store: widget.store, onTab: _go),
+                    _ => RewardsScreen(onTab: _go),
+                  },
+                ),
         ),
       );
+
+  void _go(int i) => homeTab.value = i;
 }
 
 /// Home: the planet itself is the incubator. Eggs stand in their native biomes, each with its own
@@ -256,7 +276,12 @@ class _HomePlanetScreenState extends State<HomePlanetScreen> with TickerProvider
                         (Icons.event_available_outlined, tr('Misje')),
                       ].indexed) ...[
                         if (i > 0) const SizedBox(width: OT.s8 + 2),
-                        Expanded(child: OTile(icon, label, onTap: () => i == 0 ? _petted.value++ : soon(context, label))),
+                        Expanded(child: OTile(icon, label, onTap: () => switch (i) {
+                                  0 => _petted.value++,
+                                  // the next mission waits on the path of the current planet
+                                  3 => Navigator.of(context).push(softRoute(context, PathScreen(world: currentWorld))),
+                                  _ => soon(context, label),
+                                })),
                       ],
                     ]),
                   ),
@@ -306,9 +331,10 @@ class _HomePlanetScreenState extends State<HomePlanetScreen> with TickerProvider
     final now = store.now;
     final eggs = [for (final e in store.eggs) (biomeById(e.planet), e)]..sort((a, b) => a.$1.egg.dy.compareTo(b.$1.egg.dy));
     final active = eggs.where((e) => e.$1 == _focus);
+    final orion = orionStages[orionStageAt(app.planetsDone)];
     return Stack(clipBehavior: Clip.none, children: [
       Positioned.fromRect(rect: r, child: _island(r)),
-      standing(r, orionSpot, .27, 760 / 725, _Orion(idle: _idle.value, name: store.orion, petted: _petted)),
+      standing(r, orionSpot, orion.width, orion.aspect, _Orion(idle: _idle.value, art: orion.art, name: store.orion, petted: _petted)),
       for (final (b, e) in eggs)
         if (b != _focus) _inhabitant(r, b, e, now),
       // the rest of the planet dims behind the hatching egg
@@ -387,7 +413,7 @@ class _HomePlanetScreenState extends State<HomePlanetScreen> with TickerProvider
                 ? Creature(biome: b, name: e.name, idle: still ? 0 : phase, onTap: () => _tapEgg(b))
                 : Semantics(
                     button: true,
-                    label: '${b.planet}: ${stateName(e.state(now).index)}, ${ready ? tr('dotknij, żeby się wykluło') : shortTime(e.remainingMs(now))}',
+                    label: '${worldOf(b.world).name}: ${stateName(e.state(now).index)}, ${ready ? tr('dotknij, żeby się wykluło') : shortTime(e.remainingMs(now))}',
                     child: _Pressable(
                       onTap: () => _tapEgg(b),
                       child: _eased(b, e, now, (q) => EggView(biome: b, progress: q, idle: still ? 0 : phase)),
@@ -467,12 +493,12 @@ class NameTag extends StatelessWidget {
       );
 }
 
-/// Hatchling Orion from the approved sheet.
+/// Orion from the approved sheet, at the stage it has reached.
 class _Orion extends StatelessWidget {
   final double idle;
-  final String name;
+  final String art, name;
   final ValueNotifier<int> petted;
-  const _Orion({required this.idle, required this.name, required this.petted});
+  const _Orion({required this.idle, required this.art, required this.name, required this.petted});
   @override
   Widget build(BuildContext context) => Stack(clipBehavior: Clip.none, children: [
         Positioned.fill(top: null, bottom: -12, child: LayoutBuilder(builder: (_, b) => Center(child: GroundShadow(width: b.maxWidth * .95, color: const Color(0xC0120C40))))),
@@ -485,7 +511,7 @@ class _Orion extends StatelessWidget {
               also: petted,
               onTap: () => Sfx.pet('kot'),
               child: Transform.scale(
-                  scaleY: 1 + sin(idle * 2 * pi) * .016, scaleX: 1 - sin(idle * 2 * pi) * .008, alignment: Alignment.bottomCenter, child: const Art(orionBaby)),
+                  scaleY: 1 + sin(idle * 2 * pi) * .016, scaleX: 1 - sin(idle * 2 * pi) * .008, alignment: Alignment.bottomCenter, child: Art(art)),
             ),
           ),
         ),
@@ -551,11 +577,11 @@ class _PreviewTools extends StatelessWidget {
         itemBuilder: (_) => [
           for (final (icon, label, f) in <(IconData, String, VoidCallback)>[
             (Icons.fast_forward_rounded, 'Przyspiesz jajka o 25%', () => store.skip(.25)),
-            (Icons.replay_rounded, 'Jajka od nowa', () {
-              store.eggs.clear();
-              seedPrototype(store);
-            }),
             (Icons.movie_outlined, 'Pokaż wstęp jeszcze raz', store.replayIntro),
+            (Icons.replay_rounded, 'Nowa gra od początku', () {
+              app.reset();
+              store.reset();
+            }),
           ])
             PopupMenuItem(value: f, child: Row(children: [Icon(icon, color: OT.highlight), const SizedBox(width: OT.s12), Text(label, style: OT.body())])),
         ],
