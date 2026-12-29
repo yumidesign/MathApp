@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'cards.dart';
 import 'effects.dart';
 import 'fx.dart';
+import 'progress.dart';
 import 'questions.dart';
 import 'sound.dart';
 import 'theory.dart';
@@ -36,6 +37,7 @@ class _LessonScreenState extends State<LessonScreen> {
   bool done = false, correct = false, showIntro = true, review = false, finished = false;
   final wrong = <Q>[];
   final t0 = DateTime.now();
+  final int _rank0 = app.rank; // to celebrate a new rank on the result screen
   Timer? _auto;
   final _focus = FocusNode();
   String praise = _praise.first;
@@ -666,14 +668,62 @@ class _LessonScreenState extends State<LessonScreen> {
               child: Text(tr('{0} Nowa odznaka: {1}', [b.$2, b.$3]),
                   textAlign: TextAlign.center, style: nunito(17, weight: FontWeight.w800))),
         ],
+        if (app.rank > _rank0) ...[
+          SizedBox(height: 8),
+          Panel(
+              color: Color(0xFFEDE7FF),
+              padding: EdgeInsets.all(12),
+              child: Text(tr('⭐ Nowy poziom {0}: {1}!', [app.rank, AppState.rankName(app.rank)]),
+                  textAlign: TextAlign.center, style: nunito(18, weight: FontWeight.w900, color: C.gem))),
+        ],
         SizedBox(height: 12),
-        Text(
-            tr('Masz {0} pkt. {1}', [app.bal, app.robuxHint()]),
-            textAlign: TextAlign.center,
-            style: nunito(16, weight: FontWeight.w800)),
+        _ShopNudge(),
         SizedBox(height: 18),
         Btn(stationPassed || l.station == 0 ? tr('Dalej') : tr('Wróć na planetę'), () => Navigator.of(context).pop(true), expand: true),
       ]),
+    );
+  }
+}
+
+/// Result screen: balance, progress to the next reward and a way into the shop.
+class _ShopNudge extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    final can = app.affordable.length;
+    final next = app.nextOffer;
+    return GestureDetector(
+      onTap: () => openShop(context),
+      child: Container(
+        padding: EdgeInsets.fromLTRB(12, 10, 12, 10),
+        decoration: BoxDecoration(
+          color: Color(0xFFFFF6D6),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: C.coin, width: 1.5),
+        ),
+        child: Column(children: [
+          Row(children: [
+            CoinIcon(size: 26),
+            SizedBox(width: 6),
+            Expanded(child: Text(tr('Masz {0} pkt', [app.bal]), style: nunito(16, weight: FontWeight.w900))),
+            Text(tr('Sklep ›'), style: nunito(15, weight: FontWeight.w900, color: C.coinDark)),
+          ]),
+          if (next != null) ...[
+            SizedBox(height: 6),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(99),
+              child: LinearProgressIndicator(
+                value: app.robuxProgress,
+                minHeight: 8,
+                backgroundColor: C.line,
+                valueColor: AlwaysStoppedAnimation(C.coin),
+              ),
+            ),
+          ],
+          SizedBox(height: 6),
+          Text(can > 0 ? tr('🎁 Nagrody do odebrania: {0}!', [can]) + (next == null ? '' : ' ') + (next == null ? '' : tr('Do „{0}” brakuje {1} pkt', [next.title, next.cost - app.bal])) : app.motivation(),
+              textAlign: TextAlign.center, style: nunito(14, weight: FontWeight.w800, color: C.muted)),
+        ]),
+      ),
     );
   }
 }

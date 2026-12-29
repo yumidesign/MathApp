@@ -66,6 +66,7 @@ class AppState extends ChangeNotifier {
   List<int> seenUnlocks = []; // theme planets whose unlock animation was shown
   List<int> streakClaimed = []; // streak milestones already rewarded
   String goalDay = ''; // day when the daily goal bonus was given
+  String streakSeenDay = ''; // day when the streak scene was last shown
   int earned = 0; // all points ever earned (before spending)
   String pin = '1234';
   bool pinSet = false;
@@ -131,6 +132,7 @@ class AppState extends ChangeNotifier {
         'seenUnlocks': seenUnlocks,
         'streakClaimed': streakClaimed,
         'goalDay': goalDay,
+        'streakSeenDay': streakSeenDay,
         'earned': earned,
         'pin': pin,
         'pinSet': pinSet,
@@ -176,6 +178,7 @@ class AppState extends ChangeNotifier {
     seenUnlocks = ((j['seenUnlocks'] ?? []) as List).map((e) => (e as num).toInt()).toList();
     streakClaimed = ((j['streakClaimed'] ?? []) as List).map((e) => (e as num).toInt()).toList();
     goalDay = (j['goalDay'] ?? '') as String;
+    streakSeenDay = (j['streakSeenDay'] ?? '') as String;
     pin = (j['pin'] ?? '1234') as String;
     pinSet = j['pinSet'] == true;
     final rate = (j['rate'] ?? {}) as Map;
@@ -509,6 +512,79 @@ class AppState extends ChangeNotifier {
     if (next == null) return 1;
     final prev = offers.where((o) => o.cost <= bal).fold<int>(0, (a, o) => o.cost > a ? o.cost : a);
     return ((bal - prev) / (next.cost - prev)).clamp(0.0, 1.0).toDouble();
+  }
+
+  // ---------- rank: grows with all points ever earned (never goes down) ----------
+  /// Lifetime points needed to reach rank [r]: 0, 100, 300, 600, 1000, 1500…
+  static int rankFloor(int r) => 50 * r * (r - 1);
+  int get rank {
+    var r = 1;
+    while (earned >= rankFloor(r + 1)) {
+      r++;
+    }
+    return r;
+  }
+
+  int get toNextRank => rankFloor(rank + 1) - earned;
+  double get rankProgress {
+    final r = rank;
+    return ((earned - rankFloor(r)) / (rankFloor(r + 1) - rankFloor(r))).clamp(0.0, 1.0).toDouble();
+  }
+
+  static String rankName(int r) {
+    final names = [
+      tr('Kadet'), tr('Pilot'), tr('Odkrywca'), tr('Nawigator'), tr('Kapitan'),
+      tr('Komandor'), tr('Strażnik Gwiazd'), tr('Admirał'), tr('Mistrz Galaktyki'), tr('Legenda Kosmosu'),
+    ];
+    return names[(r - 1).clamp(0, names.length - 1)];
+  }
+
+  /// Average points one mission brings (from the child's own history).
+  int get ptsPerMission {
+    var pts = 0, st = 0;
+    for (final d in days.values) {
+      if (d.st > 0 && d.pts > 0) {
+        pts += d.pts;
+        st += d.st;
+      }
+    }
+    if (st < 3) return 30;
+    return max(10, (pts / st).round());
+  }
+
+  int missionsFor(int pts) => max(1, (pts / ptsPerMission).ceil());
+
+  /// Rewards the child can take right now.
+  List<Offer> get affordable => [for (final o in offers) if (o.cost <= bal) o];
+
+  /// Rewards for the home track: everything affordable (best first, up to 3) then the next ones to save for.
+  List<Offer> get rewardTrack {
+    final all = offers;
+    final can = all.where((o) => o.cost <= bal).toList().reversed.take(3).toList().reversed;
+    final next = all.where((o) => o.cost > bal).take(4);
+    return [...can, ...next];
+  }
+
+  /// One short motivating line for the home screen, most urgent first.
+  String motivation() {
+    final st = streak();
+    final doneToday = days[today()]?.lesson ?? false;
+    if (!doneToday && st > 0) return tr('🔥 Zrób dziś jedną misję, żeby seria nie zgasła!');
+    final left = dailyGoal - todayStations;
+    if (left > 0 && goalDay != today()) {
+      return left == 1
+          ? tr('🎯 Jeszcze 1 misja dziś i masz bonus +{0} pkt', [goalBonus])
+          : tr('🎯 Zrób {0} {1} dziś i zgarnij bonus +{2} pkt', [left, plt(left, 'misja|misje|misji'), goalBonus]);
+    }
+    final next = nextOffer;
+    if (next != null) {
+      final need = next.cost - bal;
+      final m = missionsFor(need);
+      return m <= 1
+          ? tr('🚀 Jeszcze {0} pkt (ok. 1 misja) do „{1}”!', [need, next.title])
+          : tr('🚀 Jeszcze {0} pkt (ok. {1} {2}) do „{3}”', [need, m, plt(m, 'misja|misje|misji'), next.title]);
+    }
+    return tr('🎉 Możesz wymienić każdą nagrodę!');
   }
 
   /// Child asks for a reward: points are taken now and the request waits for the parent.
