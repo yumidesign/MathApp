@@ -90,8 +90,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     switch (step) {
       case 0:
         return Column(children: [
-          const LanguagePicker(),
-          SizedBox(height: 10),
+          if (kLanguageChoice) ...[const LanguagePicker(), SizedBox(height: 10)],
           _hero(230),
           SizedBox(height: 18),
           Text(tr('To jest kosmiczne jajko!'), textAlign: TextAlign.center, style: baloo(40, color: Colors.white)),

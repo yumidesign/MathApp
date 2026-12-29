@@ -2,6 +2,11 @@
 // tr() returns the source string when no translation exists for the current language.
 import 'state.dart';
 
+/// Language choice is switched off while the app is in development: everything runs in Polish
+/// and new texts are written in Polish only. Existing translations stay below.
+/// Set to true before release to bring back the language picker.
+const bool kLanguageChoice = false;
+
 const languages = [('pl', 'Polski', '🇵🇱'), ('uk', 'Українська', '🇺🇦'), ('ru', 'Русский', '🌐'), ('en', 'English', '🇬🇧')];
 
 String tr(String s, [List<Object?> args = const []]) {

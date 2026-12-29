@@ -4,6 +4,7 @@ import 'i18n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'progress.dart' show openShop;
 import 'sound.dart';
 import 'theme.dart';
 
@@ -388,12 +389,23 @@ class CoinPainter extends CustomPainter {
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
+/// Coin balance. Tapping it opens the rewards shop; with [hero] the pill flies into the shop's pill.
 class BalancePill extends StatelessWidget {
   final int points;
-  const BalancePill(this.points, {super.key});
+  final bool hero;
+  const BalancePill(this.points, {super.key, this.hero = false});
   @override
-  Widget build(BuildContext context) => Container(
-        padding: EdgeInsets.fromLTRB(6, 5, 14, 5),
+  Widget build(BuildContext context) {
+    final pill = Semantics(
+      button: true,
+      label: tr('Sklep z nagrodami'),
+      child: GestureDetector(onTap: () => openShop(context), child: _pill()),
+    );
+    return hero ? Hero(tag: 'balance', child: Material(type: MaterialType.transparency, child: pill)) : pill;
+  }
+
+  Widget _pill() => Container(
+        padding: EdgeInsets.fromLTRB(5, 5, 10, 5),
         decoration: BoxDecoration(
           gradient: LinearGradient(
               begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Colors.white, Color(0xFFE9EFF7)]),
@@ -404,6 +416,8 @@ class BalancePill extends StatelessWidget {
           CoinIcon(size: 28),
           SizedBox(width: 6),
           Text('${points}', style: nunito(17, weight: FontWeight.w800)),
+          SizedBox(width: 4),
+          Text('›', style: nunito(17, weight: FontWeight.w900, color: C.coinDark)),
         ]),
       );
 }
