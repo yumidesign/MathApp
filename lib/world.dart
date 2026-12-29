@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'i18n.dart';
 
 import 'questions.dart';
+import 'stories.dart';
 import 'state.dart';
 import 'themes.dart';
 import 'measures.dart';
@@ -153,6 +154,7 @@ Lesson buildStation(Planet p, int s) {
       final qs = <Q>[for (var i = 0; i < 8; i++) _extra(p.extras[i % p.extras.length], p)];
       qs.add(qStory(tt(), 2 + rnd(9)));
       qs.add(qStory(tt(), 2 + rnd(9)));
+      qs.add(qLogic());
       stages.add(Stage(tr('Misja'), shuffled(qs), tip: p.about));
     default:
       final qs = <Q>[
@@ -161,6 +163,7 @@ Lesson buildStation(Planet p, int s) {
         _extra(p.extras.first, p),
         _extra(p.extras.last, p),
         qStory(tt(), 2 + rnd(9)),
+        qLogic(),
       ];
       if (known.isNotEmpty) {
         final a = pick(known);
