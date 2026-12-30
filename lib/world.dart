@@ -155,6 +155,7 @@ Lesson buildStation(Planet p, int s) {
       qs.add(qStory(tt(), 2 + rnd(9)));
       qs.add(qStory(tt(), 2 + rnd(9)));
       qs.add(qLogic());
+      qs.add(qFormat(tt()));
       stages.add(Stage(tr('Misja'), shuffled(qs), tip: p.about));
     default:
       final qs = <Q>[
@@ -164,6 +165,7 @@ Lesson buildStation(Planet p, int s) {
         _extra(p.extras.last, p),
         qStory(tt(), 2 + rnd(9)),
         qLogic(),
+        qFormat(tt()),
       ];
       if (known.isNotEmpty) {
         final a = pick(known);

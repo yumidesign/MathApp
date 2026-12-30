@@ -1142,3 +1142,126 @@ class _HelpAnimState extends State<HelpAnim> with SingleTickerProviderStateMixin
     );
   }
 }
+
+// ---------------------------------------------------------------------------
+// Varied formats on the same skills: find the wrong one, missing sign,
+// compare (<, =, >), choose the operation that fits a story.
+// ---------------------------------------------------------------------------
+
+/// A task in a different format, using table [t] and the tables the child knows.
+Q qFormat(int t, {String? kind}) {
+  final known = {...app.intro, t}.where((x) => x >= 2).toList();
+  if (known.isEmpty) known.add(2);
+  int f() => 2 + _rand.nextInt(8);
+  switch (kind ?? _pk(['wrong', 'wrong', 'sign', 'compare', 'pickop', 'pickop'])) {
+    case 'sign':
+      for (var tries = 0; tries < 20; tries++) {
+        final op = _pk(['×', ':', '+', '−']);
+        final a0 = _pk(known), b0 = f();
+        late int a, b, r;
+        switch (op) {
+          case '×':
+            (a, b, r) = (a0, b0, a0 * b0);
+          case ':':
+            (a, b, r) = (a0 * b0, a0, b0);
+          case '+':
+            (a, b, r) = (a0 * 3 + b0, b0 + 4, a0 * 3 + b0 * 2 + 4);
+          default:
+            (a, b, r) = (a0 * 5 + 10, b0, a0 * 5 + 10 - b0);
+        }
+        int? calc(String o) => switch (o) {
+              '×' => a * b,
+              ':' => b != 0 && a % b == 0 ? a ~/ b : null,
+              '+' => a + b,
+              _ => a - b,
+            };
+        if (['×', ':', '+', '−'].where((o) => calc(o) == r).length != 1) continue;
+        const opts = ['+', '−', '×', ':'];
+        final story = tr('Jaki znak pasuje? {0} ? {1} = {2}', [a, b, r]);
+        return Q(
+          key: 'fmt:sign',
+          ans: opts.indexOf(op),
+          pre: '',
+          story: story,
+          choices: opts,
+          expl: tr('{0} {1} {2} = {3}.', [a, op, b, r]),
+          help: StoryHelp(
+              story: story,
+              keys: const [],
+              think: tr('Wynik jest {0} niż {1}. Czy liczba urosła trochę, bardzo, zmalała trochę, czy dużo? Sprawdź każdy znak po kolei.',
+                  [r > a ? tr('większy') : tr('mniejszy'), a]),
+              mode: 'none',
+              rules: const [0, 1, 5, 6],
+              equation: '$a ? $b = $r'),
+        );
+      }
+      return qFormat(t, kind: 'compare');
+    case 'compare':
+      final a = _pk(known), b = f(), p = a * b;
+      final other = _rand.nextInt(3) == 0 ? p : p + (_rand.nextBool() ? 1 : -1) * (1 + _rand.nextInt(6));
+      const opts = ['<', '=', '>'];
+      final right = p < other ? '<' : (p == other ? '=' : '>');
+      final story = tr('Wstaw znak <, = albo >: {0} × {1} ? {2}', [a, b, other]);
+      return Q(
+        key: 'fmt:compare',
+        ans: opts.indexOf(right),
+        pre: '',
+        story: story,
+        choices: opts,
+        expl: tr('{0} × {1} = {2}, więc {3} {4} {5}.', [a, b, p, p, right, other]),
+        help: StoryHelp(
+            story: story,
+            keys: const [],
+            think: tr('Najpierw policz lewą stronę. Potem porównaj dwie liczby: dziób < > otwiera się do większej.'),
+            mode: 'none',
+            rules: const [0],
+            equation: '$a × $b = ?'),
+      );
+    case 'pickop':
+      final q = storyTask(t, f(), kind: _pk(['mul', 'share', 'fit', 'more', 'less']));
+      final eq = q.help!.equation.split(' = ').first; // e.g. "12 : 3"
+      final parts = eq.split(' ');
+      final x = parts.first, y = parts.last;
+      final opts = shuffled({eq, '$x × $y', '$x : $y', '$x + $y', '$x − $y'}.toList()).take(4).toList();
+      if (!opts.contains(eq)) opts[0] = eq;
+      return Q(
+        key: 'fmt:pickop',
+        ans: opts.indexOf(eq),
+        pre: '',
+        story: '${q.story}\n${tr('Jakim działaniem to policzysz?')}',
+        choices: opts,
+        expl: '${tr('Pasuje: {0}.', [eq])} ${q.expl}',
+        visual: q.visual,
+        help: q.help,
+      );
+    default: // wrong: one of four equations is wrong
+      final eqs = <String>[];
+      final used = <String>{};
+      while (eqs.length < 4) {
+        final a = _pk(known), b = f();
+        final div = _rand.nextInt(3) == 0;
+        final s = div ? '${a * b} : $a = $b' : '$a × $b = ${a * b}';
+        if (used.add(s)) eqs.add(s);
+      }
+      final w = _rand.nextInt(4);
+      final good = eqs[w];
+      final res = int.parse(good.split(' = ').last);
+      final bad = res + _pk([-2, -1, 1, 2, 5, -5].where((d) => res + d > 0).toList());
+      eqs[w] = '${good.split(' = ').first} = $bad';
+      return Q(
+        key: 'fmt:wrong',
+        ans: w,
+        pre: '',
+        story: tr('Jedno działanie jest złe. Znajdź je!'),
+        choices: eqs,
+        expl: tr('{0}, a nie {1}.', [good, bad]),
+        help: StoryHelp(
+            story: tr('Jedno działanie jest złe. Znajdź je!'),
+            keys: [tr('złe')],
+            think: tr('Sprawdź każde działanie po kolei. Dzielenie sprawdzisz mnożeniem: jeśli 12 : 3 = 4, to 3 × 4 musi dać 12.'),
+            mode: 'none',
+            rules: const [0, 1],
+            equation: '? × ? = ?'),
+      );
+  }
+}

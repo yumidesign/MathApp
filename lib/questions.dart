@@ -206,7 +206,7 @@ Lesson buildLesson() {
   st.add(Stage(tr('Dzielenie'), shuffled(dq),
       tip: tr('Dzielenie to mnożenie od tyłu: jeśli 3 × 4 = 12, to 12 : 3 = 4 i 12 : 4 = 3.')));
   final pool = [t, ...known];
-  st.add(Stage(tr('Zadania z treścią'), [qStory(t, 2 + rnd(9)), qStory(pick(pool), 2 + rnd(9)), qStory(pick(pool), 2 + rnd(9)), qLogic()]));
+  st.add(Stage(tr('Zadania z treścią'), [qStory(t, 2 + rnd(9)), qStory(pick(pool), 2 + rnd(9)), qStory(pick(pool), 2 + rnd(9)), qLogic(), qFormat(t)]));
   return Lesson(st);
 }
 
