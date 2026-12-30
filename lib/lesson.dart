@@ -13,6 +13,7 @@ import 'questions.dart';
 import 'sound.dart';
 import 'theory.dart';
 import 'stickers.dart';
+import 'stories.dart';
 import 'state.dart';
 import 'theme.dart';
 import 'visuals.dart';
@@ -358,7 +359,7 @@ class _LessonScreenState extends State<LessonScreen> {
           Text(question.story!, style: nunito(20, weight: FontWeight.w600)),
           SizedBox(height: 14),
         ],
-        if (question.visual != null) ...[taskVisual(question.visual!), SizedBox(height: 12)],
+        if (question.visual != null || question.help != null) ...[storyPrompt(context, question), SizedBox(height: 12)],
         FittedBox(
           fit: BoxFit.scaleDown,
           child: Row(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.end, children: [
@@ -534,7 +535,7 @@ class _LessonScreenState extends State<LessonScreen> {
           trigger: shakeId,
           child: Text(question.story ?? '', style: nunito(21, weight: FontWeight.w700).copyWith(height: 1.35)),
         ),
-        if (question.visual != null) ...[SizedBox(height: 12), Center(child: taskVisual(question.visual!))],
+        if (question.visual != null || question.help != null) ...[SizedBox(height: 12), Center(child: storyPrompt(context, question))],
         SizedBox(height: 16),
         if (pics)
           Row(crossAxisAlignment: CrossAxisAlignment.start, children: [

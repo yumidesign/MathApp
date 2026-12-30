@@ -2,6 +2,7 @@ import 'dart:math';
 import 'i18n.dart';
 
 import 'state.dart';
+import 'stories.dart';
 
 final _r = Random();
 int rnd(int n) => _r.nextInt(n);
@@ -46,7 +47,11 @@ class Q {
   /// Animated theory topic (see theory.dart) and the step that explains this task.
   final String? theory;
   final int theoryStep;
+
+  /// Step-by-step "?" help: from the words of the task to the operation (stories.dart).
+  final StoryHelp? help;
   Q({
+    this.help,
     this.theory,
     this.theoryStep = 0,
     this.choices,
@@ -108,47 +113,8 @@ Q qDiv(int t, int k) {
   );
 }
 
-List<String> get _names => [tr('Zosia'), tr('Ola'), tr('Kuba'), tr('Lena'), tr('Maja'), tr('Tymek'), tr('Antek'), tr('Hania')];
-
-typedef _Story = ({int ans, String txt, String ex});
-
-final List<_Story Function(int t, int k)> _stories = [
-  (t, k) => (
-        ans: t * k,
-        txt: tr('{0} ma {1} {2} kredek, a w każdym po {3} {4}. Ile kredek jest razem?', [pick(_names), t, plt(t, tr('pudełko|pudełka|pudełek')), k, plt(k, tr('kredkę|kredki|kredek'))]),
-        ex: tr('{0} pudełek po {1} → {2} × {3} = {4}', [t, k, t, k, t * k])
-      ),
-  (t, k) => (
-        ans: t * k,
-        txt: tr('W grze za każdy poziom dostajesz {0} {1}. Przechodzisz {2} {3}. Ile monet zbierzesz?', [k, plt(k, tr('monetę|monety|monet')), t, plt(t, tr('poziom|poziomy|poziomów'))]),
-        ex: tr('{0} poziomów po {1} monet → {2} × {3} = {4}', [t, k, t, k, t * k])
-      ),
-  (t, k) => (
-        ans: t * k,
-        txt: tr('Bilet do kina kosztuje {0} zł. Ile trzeba zapłacić za {1} {2}?', [k, t, plt(t, tr('bilet|bilety|biletów'))]),
-        ex: tr('{0} biletów po {1} zł → {2} × {3} = {4} zł', [t, k, t, k, t * k])
-      ),
-  (t, k) => (
-        ans: k,
-        txt: tr('{0} ma {1} {2} i dzieli je po równo między {3} {4}. Ile cukierków dostanie każda?', [pick(_names), t * k, plt(t * k, tr('cukierka|cukierki|cukierków')), t, plt(t, tr('koleżankę|koleżanki|koleżanek'))]),
-        ex: tr('Dzielimy {0} na {1} równe części → {2} : {3} = {4}, bo {5} × {6} = {7}', [t * k, t, t * k, t, k, t, k, t * k])
-      ),
-  (t, k) => (
-        ans: k,
-        txt: tr('Masz {0} {1}. Na każdej stronie albumu naklejasz po {2}. Ile stron zapełnisz?', [t * k, plt(t * k, tr('naklejkę|naklejki|naklejek')), t]),
-        ex: tr('Ile razy {0} mieści się w {1}? → {2} : {3} = {4}', [t, t * k, t * k, t, k])
-      ),
-  (t, k) => (
-        ans: t * k,
-        txt: tr('Na półce stoi {0} {1} książek, a w każdym rzędzie po {2} {3}. Ile książek stoi na półce?', [t, plt(t, tr('rząd|rzędy|rzędów')), k, plt(k, tr('książkę|książki|książek'))]),
-        ex: tr('{0} rzędów po {1} → {2} × {3} = {4}', [t, k, t, k, t * k])
-      ),
-];
-
-Q qStory(int t, int k) {
-  final s = pick(_stories)(t, k);
-  return Q(key: _fk(t, k), ans: s.ans, pre: tr('Odpowiedź:'), story: s.txt, expl: s.ex);
-}
+/// Word problem: many structures and contexts, see stories.dart.
+Q qStory(int t, int k) => storyTask(t, k);
 
 Q qAdd(int a, int b) => Q(
       key: 'add',
@@ -174,22 +140,8 @@ Q qDouble(int n) => Q(
       gridCols: n <= 10 ? n : 0,
     );
 
-Q qMoney(int price, int count) {
-  final items = pick([
-    'lizak|lizaki|lizaków',
-    'naklejka|naklejki|naklejek',
-    'batonik|batoniki|batoników',
-    'balon|balony|balonów',
-  ]);
-  return Q(
-    key: '${price}x${count}',
-    ans: price * count,
-    pre: tr('Razem:'),
-    post: tr('zł'),
-    story: tr('Jeden {0} kosztuje {1} zł. Ile zapłacisz za {2} {3}?', [tr(items).split('|')[0], price, count, plt(count, tr(items))]),
-    expl: tr('{0} razy po {1} zł → {2} × {3} = {4} zł.', [count, price, count, price, price * count]),
-  );
-}
+/// Money task: price × quantity, sometimes with change (reszta).
+Q qMoney(int price, int count) => storyTask(price, count, kind: pick(['cost', 'cost', 'change']));
 
 Q qTwoStep(int t, int k, int add) {
   final plus = _r.nextBool();
@@ -254,7 +206,7 @@ Lesson buildLesson() {
   st.add(Stage(tr('Dzielenie'), shuffled(dq),
       tip: tr('Dzielenie to mnożenie od tyłu: jeśli 3 × 4 = 12, to 12 : 3 = 4 i 12 : 4 = 3.')));
   final pool = [t, ...known];
-  st.add(Stage(tr('Zadania z treścią'), [qStory(t, 2 + rnd(9)), qStory(pick(pool), 2 + rnd(9)), qStory(pick(pool), 2 + rnd(9))]));
+  st.add(Stage(tr('Zadania z treścią'), [qStory(t, 2 + rnd(9)), qStory(pick(pool), 2 + rnd(9)), qStory(pick(pool), 2 + rnd(9)), qLogic(), qFormat(t)]));
   return Lesson(st);
 }
 
